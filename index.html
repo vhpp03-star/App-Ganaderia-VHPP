@@ -3598,5 +3598,120 @@
         });
     }
   </script>
+
+  <!-- ===== Capturar con Claude (foto o texto) ===== -->
+  <button type="button" id="capFab" onclick="capAbrir()" aria-label="Capturar con Claude" style="position:fixed;right:14px;bottom:78px;z-index:1200;border:none;border-radius:999px;padding:13px 18px;font-size:15px;font-weight:700;background:#6EE7B7;color:#0E1512;box-shadow:0 6px 18px rgba(0,0,0,.45);">📷 Capturar</button>
+  <div id="capModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:4000;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;">
+    <div style="width:100%;max-width:520px;background:#16211C;border:1px solid #24332C;border-radius:16px;padding:18px;color:#E8F0EB;margin:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><b style="font-size:18px;">Capturar con Claude</b><button type="button" onclick="capCerrar()" style="background:#2A3A32;color:#E8F0EB;border:none;border-radius:8px;padding:6px 12px;">Cerrar</button></div>
+      <label style="font-size:13px;color:#93A59B;">¿Qué vas a capturar?</label>
+      <select id="capTipo" style="width:100%;padding:11px;margin:4px 0 12px;background:#0E1512;color:#E8F0EB;border:1px solid #24332C;border-radius:10px;font-size:16px;"><option value="compra">Compra de animales</option><option value="venta">Venta de animales</option><option value="gasto">Gasto (factura o recibo)</option></select>
+      <label style="font-size:13px;color:#93A59B;">Foto (de la libreta, factura…)</label>
+      <input type="file" id="capFoto" accept="image/*" style="width:100%;margin:4px 0 6px;color:#E8F0EB;">
+      <div id="capVista" style="font-size:13px;color:#93A59B;margin-bottom:8px;"></div>
+      <label style="font-size:13px;color:#93A59B;">…o escribe / pega el texto</label>
+      <textarea id="capTexto" rows="4" placeholder="Ej. Compra a Don Pedro: arete 123 M 540 lb, arete 124 H 480 lb…" style="width:100%;box-sizing:border-box;margin:4px 0 10px;padding:10px;background:#0E1512;color:#E8F0EB;border:1px solid #24332C;border-radius:10px;font-size:15px;"></textarea>
+      <button type="button" id="capLeer" onclick="capLeer()" style="width:100%;padding:13px;font-size:16px;">Leer con Claude</button>
+      <div id="capMsg" style="margin-top:10px;font-size:14px;color:#F87171;"></div>
+      <div id="capResultado" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+<script>
+// ============================================================
+// CAPTURAR CON CLAUDE: lee foto/texto, tú revisas en la pantalla de siempre y tú guardas.
+// ============================================================
+const CAP_URL = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/leer-foto";
+let capUltimo = null;
+function capAbrir() { document.getElementById('capModal').style.display = 'flex'; }
+function capCerrar() { document.getElementById('capModal').style.display = 'none'; }
+function capReducir(file) {
+  return new Promise((ok, mal) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const max = 1800, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok({ tipo: 'image/jpeg', datos: c.toDataURL('image/jpeg', 0.85).split(',')[1] });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('No se pudo abrir la foto.')); };
+    img.src = url;
+  });
+}
+document.getElementById('capFoto').addEventListener('change', function () { document.getElementById('capVista').textContent = this.files[0] ? ('Foto lista: ' + this.files[0].name) : ''; });
+async function capLeer() {
+  const msg = document.getElementById('capMsg'), btn = document.getElementById('capLeer'), res = document.getElementById('capResultado');
+  msg.textContent = ''; res.innerHTML = '';
+  const tipo = document.getElementById('capTipo').value, texto = document.getElementById('capTexto').value.trim(), f = document.getElementById('capFoto').files[0];
+  if (!f && !texto) { msg.textContent = 'Toma una foto o escribe el texto.'; return; }
+  btn.disabled = true; btn.textContent = 'Leyendo… (puede tardar unos segundos)';
+  try {
+    const cuerpo = { token: sesionAdmin && sesionAdmin.token, tipo: tipo, texto: texto };
+    if (f) cuerpo.foto = await capReducir(f);
+    const r = await (await _fetchOriginal(CAP_URL, { method: 'POST', body: JSON.stringify(cuerpo) })).json();
+    if (r.sesionInvalida) { guardarSesionAdmin(null); capCerrar(); mostrarAcceso(r.error); return; }
+    if (r.error) { msg.textContent = r.error; }
+    else { capUltimo = r; capPintar(r); }
+  } catch (e) { msg.textContent = (e && e.message) || 'Sin conexión. Intenta de nuevo.'; }
+  btn.disabled = false; btn.textContent = 'Leer con Claude';
+}
+function capEsc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function capPintar(r) {
+  const d = r.datos, res = document.getElementById('capResultado');
+  let h = '';
+  (d.advertencias || []).forEach(a => { h += '<div style="background:#3B2F10;color:#FBD38D;padding:8px 10px;border-radius:8px;margin-bottom:6px;font-size:13px;">⚠️ ' + capEsc(a) + '</div>'; });
+  if (r.tipo === 'gasto') {
+    h += '<div style="font-size:14px;line-height:1.6;">Fecha: <b>' + capEsc(d.fecha || '—') + '</b><br>Proveedor: <b>' + capEsc(d.proveedor || '—') + '</b><br>Concepto: <b>' + capEsc(d.concepto || '—') + '</b><br>Monto: <b>Q ' + capEsc(d.monto == null ? '—' : d.monto) + '</b><br>Factura: <b>' + capEsc(d.factura || '—') + '</b><br>Categoría: <b>' + capEsc(d.categoria || '—') + '</b></div>';
+  } else {
+    const an = d.animales || [];
+    h += '<div style="font-size:13px;color:#93A59B;margin-bottom:6px;">' + an.length + ' animal(es) leído(s)' + (d.fecha ? ' · ' + capEsc(d.fecha) : '') + (d.vendedor ? ' · ' + capEsc(d.vendedor) : '') + (d.cliente ? ' · ' + capEsc(d.cliente) : '') + '</div>';
+    h += '<div style="overflow-x:auto;"><table style="width:100%;font-size:13px;border-collapse:collapse;"><tr style="color:#93A59B;text-align:left;"><th>Arete</th><th>Sexo</th><th>Lbs</th><th>Q</th><th>Rasgos</th></tr>';
+    an.forEach(a => { const dud = (a.confianza != null && a.confianza < 0.7); h += '<tr style="' + (dud ? 'background:#3B2F10;' : '') + '"><td>' + capEsc(a.arete || '—') + '</td><td>' + capEsc(a.sexo || '—') + '</td><td>' + capEsc(a.peso == null ? '—' : a.peso) + '</td><td>' + capEsc(a.precio == null ? '—' : a.precio) + '</td><td>' + capEsc(a.caracteristicas || '') + '</td></tr>'; });
+    h += '</table></div><div style="font-size:12px;color:#93A59B;margin-top:4px;">Las filas en amarillo son dudosas: revísalas.</div>';
+  }
+  h += '<button type="button" onclick="capLlevar()" style="width:100%;margin-top:12px;padding:13px;font-size:16px;">Llevar a la pantalla para revisar</button>';
+  h += '<div style="font-size:12px;color:#93A59B;margin-top:6px;">Todavía no se guarda nada. Allá revisas y tú confirmas.</div>';
+  res.innerHTML = h;
+}
+function capSexoCorto(x) { return String(x || '').charAt(0).toUpperCase() === 'H' ? 'Hembra' : String(x || '').charAt(0).toUpperCase() === 'M' ? 'Macho' : ''; }
+function capSet(id, v) { const el = document.getElementById(id); if (el && v !== null && v !== undefined && v !== '') el.value = v; }
+async function capLlevar() {
+  if (!capUltimo) return;
+  const d = capUltimo.datos, tipo = capUltimo.tipo;
+  capCerrar();
+  if (tipo === 'compra') {
+    cambiarVista('vista-compras');
+    capSet('compraFecha', d.fecha); capSet('compraModalidad', d.modalidad); capSet('compraPrecio', d.precio_referencia);
+    document.getElementById('tablaAnimalesBody').innerHTML = '';
+    (d.animales || []).forEach(a => {
+      agregarFilaAnimal({ arete: a.arete || '', peso: a.peso || '', precio: a.precio || '', id: a.id_interno || '', sexo: a.sexo === 'Hembra' ? 'H' : 'M', rasgos: a.caracteristicas || '', ubicacion: a.ubicacion || '' });
+      if (a.confianza != null && a.confianza < 0.7) { const tr = document.querySelector('#tablaAnimalesBody tr:last-child'); if (tr) tr.style.outline = '2px solid #FBD38D'; }
+    });
+    recalcularResumen();
+    alert('Listo: revisa las filas (las marcadas en amarillo son dudosas), elige el lote' + (d.vendedor ? ' (vendedor leído: ' + d.vendedor + ')' : '') + ' y guarda con el botón de siempre.');
+  } else if (tipo === 'venta') {
+    cambiarVista('vista-ventas');
+    capSet('ventaCliente', d.cliente); capSet('ventaFecha', d.fecha); capSet('ventaModalidad', d.modalidad); capSet('ventaPrecioRef', d.precio_referencia);
+    const lineas = (d.animales || []).map(a => ({ areteOrigen: a.arete || '', idInterno: a.id_interno || '', sexo: capSexoCorto(a.sexo), peso: a.peso == null ? '' : String(a.peso), precio: a.precio == null ? '' : String(a.precio) }));
+    if (!lineas.length) { alert('No se leyó ningún animal.'); return; }
+    try {
+      const res = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'BUSCAR_ANIMALES_VENTA', lineas: lineas }) })).json();
+      if (res.error) { alert('Error: ' + res.error); return; }
+      modoVenta = 'ingreso'; idVentaRectificando = null;
+      resultadosVentaGlobal = res.resultados.map(r => ({ ...r, pesoVenta: r.linea.peso || '', precioVenta: r.linea.precio || '' }));
+      renderizarTablaVenta();
+      alert('Listo: revisa los animales encontrados, completa lo que falte y confirma la venta.');
+    } catch (e) { alert('Error de red.'); }
+  } else if (tipo === 'gasto') {
+    cambiarVista('vista-gastos');
+    for (let i = 0; i < 40 && !GX.cat; i++) await new Promise(r => setTimeout(r, 250));
+    if (!GX.cat) { alert('Los datos de gastos no cargaron. Intenta de nuevo.'); return; }
+    gxNuevoGasto();
+    capSet('gxgFecha', d.fecha); capSet('gxgConcepto', d.concepto); capSet('gxgProveedor', d.proveedor); capSet('gxgMonto', d.monto); capSet('gxgFactura', d.factura);
+    if (d.categoria) { capSet('gxgCategoria', d.categoria); gxCambiaCategoria(); }
+  }
+}
+</script>
 </body>
 </html>
