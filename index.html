@@ -3654,7 +3654,7 @@ async function capLeer() {
     if (r.error) { msg.textContent = r.error; }
     else { capUltimo = r; capPintar(r); }
   } catch (e) { msg.textContent = (e && e.message) || 'Sin conexión. Intenta de nuevo.'; }
-  btn.disabled = false; btn.textContent = 'Leer con Claude';
+  btn.disabled = false; btn.textContent = capUltimo ? 'Leer de nuevo' : 'Leer con Claude';
 }
 function capEsc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function capPintar(r) {
@@ -3666,9 +3666,9 @@ function capPintar(r) {
   } else {
     const an = d.animales || [];
     h += '<div style="font-size:13px;color:#93A59B;margin-bottom:6px;">' + an.length + ' animal(es) leído(s)' + (d.fecha ? ' · ' + capEsc(d.fecha) : '') + (d.vendedor ? ' · ' + capEsc(d.vendedor) : '') + (d.cliente ? ' · ' + capEsc(d.cliente) : '') + '</div>';
-    h += '<div style="overflow-x:auto;"><table style="width:100%;font-size:13px;border-collapse:collapse;"><tr style="color:#93A59B;text-align:left;"><th>Arete</th><th>Sexo</th><th>Lbs</th><th>Q</th><th>Rasgos</th></tr>';
-    an.forEach(a => { const dud = (a.confianza != null && a.confianza < 0.7); h += '<tr style="' + (dud ? 'background:#3B2F10;' : '') + '"><td>' + capEsc(a.arete || '—') + '</td><td>' + capEsc(a.sexo || '—') + '</td><td>' + capEsc(a.peso == null ? '—' : a.peso) + '</td><td>' + capEsc(a.precio == null ? '—' : a.precio) + '</td><td>' + capEsc(a.caracteristicas || '') + '</td></tr>'; });
-    h += '</table></div><div style="font-size:12px;color:#93A59B;margin-top:4px;">Las filas en amarillo son dudosas: revísalas.</div>';
+    h += '<div style="overflow-x:auto;"><table style="width:100%;font-size:13px;border-collapse:collapse;"><tr style="color:#93A59B;text-align:left;"><th>ID</th><th>Arete</th><th>Sexo</th><th>Lbs</th><th>Q</th><th>Rasgos</th></tr>';
+    an.forEach(a => { const dud = (a.confianza != null && a.confianza < 0.7); h += '<tr style="' + (dud ? 'background:#3B2F10;' : '') + '"><td>' + capEsc(a.id_interno || '—') + '</td><td>' + capEsc(a.arete || '—') + '</td><td>' + capEsc(a.sexo || '—') + '</td><td>' + capEsc(a.peso == null ? '—' : a.peso) + '</td><td>' + capEsc(a.precio == null ? '—' : a.precio) + '</td><td>' + capEsc(a.caracteristicas || '') + '</td></tr>'; });
+    h += '</table></div><div style="font-size:12px;color:#93A59B;margin-top:4px;">Las filas en amarillo son dudosas: revísalas. ¿Algo mal? Ajusta el texto de arriba y toca «Leer de nuevo».</div>';
   }
   h += '<button type="button" onclick="capLlevar()" style="width:100%;margin-top:12px;padding:13px;font-size:16px;">Llevar a la pantalla para revisar</button>';
   h += '<div style="font-size:12px;color:#93A59B;margin-top:6px;">Todavía no se guarda nada. Allá revisas y tú confirmas.</div>';
