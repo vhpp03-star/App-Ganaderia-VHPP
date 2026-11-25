@@ -200,6 +200,7 @@
     .u-vacio { text-align:center; color:var(--apagado); padding:30px 10px; font-size:14px; }
   </style>
 
+  <script src="https://cdn.jsdelivr.net/npm/@simplewebauthn/browser@11.0.0/dist/bundle/index.umd.min.js"></script>
   <style id="estilo-acceso">
     /* ===== Pantalla de entrada con PIN de administrador ===== */
     #velAcceso { position:fixed; inset:0; background:#0E1512; display:none; align-items:center; justify-content:center; padding:16px; z-index:5000; overflow:auto; }
@@ -318,10 +319,16 @@
   <div id="velAcceso"><div class="caja-acceso">
     <div class="acceso-marca">HACIENDA PASO CABALLOS</div>
     <h2>Entrar</h2>
-    <p id="accesoMsg">Toca tu nombre y escribe tu PIN de 4 números.</p>
+    <p id="accesoMsg">Toca tu nombre y escribe tu PIN de 6 números.</p>
     <div id="accesoUsuarios"></div>
-    <input type="password" id="accesoPin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••">
+    <div id="accesoActiva" style="display:none;">
+      <input type="password" id="accesoCodigo" autocomplete="off" placeholder="Código de activación" style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;background:#0E1512;color:#E8F0EB;border:1px solid #24332C;border-radius:10px;font-size:16px;">
+      <input type="password" id="accesoPin1" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="Crea tu PIN (6 números)" style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;background:#0E1512;color:#E8F0EB;border:1px solid #24332C;border-radius:10px;font-size:16px;">
+      <input type="password" id="accesoPin2" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="Repite tu PIN" style="width:100%;box-sizing:border-box;padding:12px;background:#0E1512;color:#E8F0EB;border:1px solid #24332C;border-radius:10px;font-size:16px;">
+    </div>
+    <input type="password" id="accesoPin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••••">
     <div id="accesoError"></div>
+    <button type="button" id="accesoFace" style="display:none;width:100%;padding:13px;font-size:16px;margin-bottom:8px;">Entrar con Face ID</button>
     <button type="button" id="accesoBoton">Entrar</button>
   </div></div>
 
@@ -332,6 +339,7 @@
       <button type="button" id="usrBtn" onclick="toggleMenuUsuario(event)" aria-label="Menú de usuario"><span id="usrInicial">·</span></button>
       <div id="usrPanel">
         <div class="usr-nombre">Sesión de<b id="usrNombre">—</b></div>
+        <button type="button" onclick="registrarFaceId()">Registrar Face ID en este aparato</button>
         <button type="button" onclick="cerrarSesionAdmin()">Cerrar sesión en este aparato</button>
       </div>
     </div>
@@ -1051,7 +1059,7 @@
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbz_-dBAyfQKRIMTcR-GAjqMWqG33LnhTuL_pKdaaE9PuPHWZaHJSHw6H_jGbhGzIGJFBw/exec";
+    const API_URL = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/api";
 
     // ============================================================
     // ACCESO CON PIN DE ADMINISTRADOR
@@ -1102,20 +1110,30 @@
     };
 
     function mostrarAcceso(msg) {
-      document.getElementById('accesoMsg').textContent = msg || "Toca tu nombre y escribe tu PIN de 4 números.";
+      document.getElementById('accesoMsg').textContent = msg || "Toca tu nombre y escribe tu PIN de 6 números.";
       document.getElementById('accesoError').textContent = "";
       document.getElementById('accesoPin').value = "";
       document.getElementById('velAcceso').classList.add('ver');
       cargarUsuariosAcceso();
+    }
+    function usuarioElegido() { return usuariosAdmin.find(u => u.id === usuarioAdminElegido) || null; }
+    function actualizarModoAcceso() {
+      const u = usuarioElegido(), activar = !!(u && u.sinPin);
+      document.getElementById('accesoActiva').style.display = activar ? 'block' : 'none';
+      document.getElementById('accesoPin').style.display = (u && !activar) ? 'block' : 'none';
+      document.getElementById('accesoFace').style.display = (u && !activar && u.faceId && window.PublicKeyCredential) ? 'block' : 'none';
+      document.getElementById('accesoBoton').textContent = activar ? 'Activar y entrar' : 'Entrar';
+      document.getElementById('accesoBoton').style.display = u ? 'block' : 'none';
     }
     function pintarUsuariosAcceso() {
       const c = document.getElementById('accesoUsuarios'); c.innerHTML = "";
       usuariosAdmin.forEach(u => {
         const b = document.createElement('button');
         b.type = "button"; b.textContent = u.nombre; b.className = (usuarioAdminElegido === u.id) ? "" : "sec";
-        b.addEventListener('click', () => { usuarioAdminElegido = u.id; document.getElementById('accesoError').textContent = ""; document.getElementById('accesoPin').value = ""; pintarUsuariosAcceso(); document.getElementById('accesoPin').focus(); });
+        b.addEventListener('click', () => { usuarioAdminElegido = u.id; document.getElementById('accesoError').textContent = ""; document.getElementById('accesoPin').value = ""; pintarUsuariosAcceso(); actualizarModoAcceso(); const x = usuarioElegido(); if (x && !x.sinPin) document.getElementById('accesoPin').focus(); });
         c.appendChild(b);
       });
+      actualizarModoAcceso();
     }
     async function cargarUsuariosAcceso() {
       const err = document.getElementById('accesoError');
@@ -1124,37 +1142,76 @@
         const r = await resp.json();
         if (r.error) { err.textContent = r.error; return; }
         usuariosAdmin = r.usuarios || [];
-        if (!usuariosAdmin.length) { err.textContent = "No hay administradores con PIN. Asigna uno desde el menú Ganadería de la hoja."; return; }
+        if (!usuariosAdmin.length) { err.textContent = "No hay administradores habilitados."; return; }
         if (!usuariosAdmin.some(u => u.id === usuarioAdminElegido)) usuarioAdminElegido = usuariosAdmin.length === 1 ? usuariosAdmin[0].id : null;
         pintarUsuariosAcceso();
-        if (usuarioAdminElegido) document.getElementById('accesoPin').focus();
+        const x = usuarioElegido(); if (x && !x.sinPin) document.getElementById('accesoPin').focus();
       } catch (e) { err.textContent = "Sin conexión. Para entrar se necesita internet."; }
     }
+    function sesionIniciada(r) {
+      guardarSesionAdmin({ token: r.token, nombre: r.nombre, usuarioId: r.usuarioId });
+      document.getElementById('velAcceso').classList.remove('ver');
+      if (!appIniciada) iniciarApp();
+      else { cargarLotes(); obtenerInventarioCompleto(() => {}); cargarOrdenesVenta(); }
+    }
+    function nombreAparato() { return /iPhone/i.test(navigator.userAgent) ? 'iPhone' : /iPad/i.test(navigator.userAgent) ? 'iPad' : /Android/i.test(navigator.userAgent) ? 'Android' : 'Computadora'; }
     async function entrarAdmin() {
       const boton = document.getElementById('accesoBoton'), err = document.getElementById('accesoError'), pinEl = document.getElementById('accesoPin');
       if (boton.disabled) return;
-      if (!usuarioAdminElegido) { err.textContent = "Primero toca tu nombre."; pinEl.value = ""; return; }
-      const pin = pinEl.value;
-      if (pin.length !== 4) { err.textContent = "El PIN tiene 4 números."; return; }
+      const u = usuarioElegido();
+      if (!u) { err.textContent = "Primero toca tu nombre."; return; }
+      let cuerpo;
+      if (u.sinPin) {
+        const codigo = document.getElementById('accesoCodigo').value.trim(), p1 = document.getElementById('accesoPin1').value, p2 = document.getElementById('accesoPin2').value;
+        if (!codigo) { err.textContent = "Escribe el código de activación."; return; }
+        if (!/^\d{6}$/.test(p1)) { err.textContent = "El PIN debe tener 6 números."; return; }
+        if (p1 !== p2) { err.textContent = "Los dos PIN no son iguales."; return; }
+        cuerpo = { accion: 'ACTIVAR', usuarioId: u.id, codigo: codigo, pin: p1, aparato: nombreAparato() };
+      } else {
+        const pin = pinEl.value;
+        if (pin.length !== 6) { err.textContent = "El PIN tiene 6 números."; return; }
+        cuerpo = { accion: 'LOGIN', app: 'admin', usuarioId: u.id, pin: pin, aparato: nombreAparato() };
+      }
       boton.disabled = true; boton.textContent = "Verificando…"; err.textContent = "";
       try {
-        const resp = await _fetchOriginal(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'LOGIN', app: 'admin', usuarioId: usuarioAdminElegido, pin: pin }) });
+        const resp = await _fetchOriginal(API_URL, { method: 'POST', body: JSON.stringify(cuerpo) });
         const r = await resp.json();
         if (!r.ok) { err.textContent = r.error || "No se pudo entrar."; pinEl.value = ""; }
-        else {
-          guardarSesionAdmin({ token: r.token, nombre: r.nombre, usuarioId: r.usuarioId });
-          document.getElementById('velAcceso').classList.remove('ver');
-          if (!appIniciada) iniciarApp();
-          else { cargarLotes(); obtenerInventarioCompleto(() => {}); cargarOrdenesVenta(); }
-        }
+        else { document.getElementById('accesoCodigo').value = ""; document.getElementById('accesoPin1').value = ""; document.getElementById('accesoPin2').value = ""; sesionIniciada(r); if (u.sinPin) setTimeout(() => { if (window.PublicKeyCredential && confirm("Listo, tu PIN quedó guardado. ¿Registrar Face ID en este aparato ahora?")) registrarFaceId(); }, 400); }
       } catch (e) { err.textContent = "Sin conexión. Para entrar se necesita internet."; }
-      boton.disabled = false; boton.textContent = "Entrar";
+      boton.disabled = false; actualizarModoAcceso();
+    }
+    async function entrarConFaceId() {
+      const err = document.getElementById('accesoError'), u = usuarioElegido();
+      if (!u) { err.textContent = "Primero toca tu nombre."; return; }
+      if (!window.SimpleWebAuthnBrowser) { err.textContent = "Face ID no está disponible ahora. Usa tu PIN."; return; }
+      err.textContent = "";
+      try {
+        const o = await (await _fetchOriginal(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'PASSKEY_LOGIN_OPCIONES', usuarioId: u.id }) })).json();
+        if (o.error) { err.textContent = o.error; return; }
+        const resp = await SimpleWebAuthnBrowser.startAuthentication({ optionsJSON: o.opciones });
+        const r = await (await _fetchOriginal(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'PASSKEY_LOGIN_VERIFICAR', usuarioId: u.id, retoId: o.retoId, respuesta: resp, app: 'admin', aparato: nombreAparato() }) })).json();
+        if (!r.ok) err.textContent = r.error || "No se pudo verificar el Face ID."; else sesionIniciada(r);
+      } catch (e) { err.textContent = (e && e.name === 'NotAllowedError') ? "Face ID cancelado. Puedes usar tu PIN." : "No se pudo usar Face ID. Usa tu PIN."; }
+    }
+    async function registrarFaceId() {
+      try { document.getElementById('usrPanel').classList.remove('ver'); } catch (e) {}
+      if (!window.PublicKeyCredential || !window.SimpleWebAuthnBrowser) { alert("Este aparato o navegador no permite Face ID."); return; }
+      try {
+        const o = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'PASSKEY_REG_OPCIONES' }) })).json();
+        if (o.error) { alert(o.error); return; }
+        const resp = await SimpleWebAuthnBrowser.startRegistration({ optionsJSON: o.opciones });
+        const r = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'PASSKEY_REG_VERIFICAR', retoId: o.retoId, respuesta: resp, nombreAparato: nombreAparato() }) })).json();
+        alert(r.error || r.mensaje || "Face ID registrado.");
+      } catch (e) { alert((e && e.name === 'NotAllowedError') ? "Cancelaste el registro de Face ID." : "No se pudo registrar Face ID: " + ((e && e.message) || "error")); }
     }
     document.getElementById('accesoPin').addEventListener('input', function () {
       this.value = this.value.replace(/\D/g, ""); document.getElementById('accesoError').textContent = "";
-      if (this.value.length === 4) entrarAdmin();
+      if (this.value.length === 6) entrarAdmin();
     });
+    ['accesoPin1', 'accesoPin2'].forEach(id => document.getElementById(id).addEventListener('input', function () { this.value = this.value.replace(/\D/g, ""); }));
     document.getElementById('accesoBoton').addEventListener('click', entrarAdmin);
+    document.getElementById('accesoFace').addEventListener('click', entrarConFaceId);
     function cerrarSesionAdmin() {
       if (!confirm("¿Cerrar sesión en este aparato? Tus otros aparatos siguen con su sesión.")) return;
       guardarSesionAdmin(null); mostrarAcceso("Sesión cerrada. Entra con tu PIN.");
@@ -1284,7 +1341,7 @@
         const valores = [...new Set(inventarioCompletoCache.map(a => (a[campo] || '').toString().trim()).filter(v => v))].sort();
         construirChips(id, campo, valores);
       });
-      construirChips('chipsSexo', 'sexo', ['M', 'H']);
+      construirChips('chipsSexo', 'sexo', ['Macho', 'Hembra']);
       construirChips('chipsModalidad', 'modalidadCompra', ['Pesado', 'Precio Fijo']);
       construirChips('chipsDestino', 'destinoInicial', ['Engorde', 'Levante']);
     }
@@ -2800,7 +2857,7 @@
       const el = document.getElementById('ubicStats');
       const titulo = ubicFiltro || 'Todas las ubicaciones';
       if (!base.length) { el.innerHTML = `<h3>${_escU(titulo)}</h3><div class="u-vacio" style="padding:10px;">Sin animales activos aquí.</div>`; return; }
-      const h = base.filter(a => String(a.sexo).toUpperCase() === 'H').length, m = base.filter(a => String(a.sexo).toUpperCase() === 'M').length;
+      const h = base.filter(a => String(a.sexo).toUpperCase().charAt(0) === 'H').length, m = base.filter(a => String(a.sexo).toUpperCase().charAt(0) === 'M').length;
       const nEng = base.filter(a => a.etapa === 'Engorde').length, nLev = base.filter(a => a.etapa === 'Levante').length;
       const pesos = base.map(a => a.pesoCompra).filter(p => p > 0);
       const pIni = base.map(a => a.pesoInicioEngorda).filter(p => p > 0);
@@ -2834,7 +2891,7 @@
           return `<div class="u-fila ${sel ? 'sel' : ''}" data-uid="${_escU(a.uid)}" onclick="ubicToggle(this.dataset.uid)">` +
             `<input type="checkbox" ${sel ? 'checked' : ''} tabindex="-1" style="pointer-events:none;">` +
             `<div class="cen"><div class="u-ar">${_escU(a.arete || a.uid)}${tag}</div>` +
-            `<div class="u-sub">${_escU(a.loteId || '')} · ${_escU(String(a.sexo || '').toUpperCase())}${id}${ubicFiltro ? '' : ' · ' + _escU(_ubicDe(a))}</div></div>` +
+            `<div class="u-sub">${_escU(a.loteId || '')} · ${_escU(String(a.sexo || ''))}${id}${ubicFiltro ? '' : ' · ' + _escU(_ubicDe(a))}</div></div>` +
             `<div class="u-der"><b>${a.pesoCompra > 0 ? _fmtU(a.pesoCompra, 0) + ' lb' : '—'}</b>${d != null ? d + ' d aquí' : ''}</div></div>`;
         }).join('');
       }
@@ -2960,13 +3017,13 @@
       const tr = document.createElement('tr');
       const arete = datos.arete || ''; const peso = datos.peso || '';
       const precio = datos.precio || document.getElementById('compraPrecio').value || '';
-      const sexo = (datos.sexo || 'M').toUpperCase() === 'H' ? 'H' : 'M';
+      const sexo = String(datos.sexo || 'M').toUpperCase().charAt(0) === 'H' ? 'H' : 'M';
       tr.innerHTML = `
         <td><input type="text" placeholder="Origen" class="inp-arete" value="${arete}"></td>
         <td><input type="number" placeholder="Lbs" class="inp-peso" value="${peso}" oninput="recalcularResumen()"></td>
         <td><input type="number" placeholder="Q" class="inp-precio" value="${precio}" oninput="recalcularResumen()"></td>
         <td><input type="text" placeholder="ID Interno" class="inp-id" value="${datos.id || ''}"></td>
-        <td><select class="inp-sexo" onchange="recalcularResumen()"><option value="M" ${sexo==='M'?'selected':''}>M</option><option value="H" ${sexo==='H'?'selected':''}>H</option></select></td>
+        <td><select class="inp-sexo" onchange="recalcularResumen()"><option value="M" ${sexo==='M'?'selected':''}>Macho</option><option value="H" ${sexo==='H'?'selected':''}>Hembra</option></select></td>
         <td><input type="text" placeholder="Rasgos" class="inp-rasgos" value="${datos.rasgos || ''}"></td>
         <td><input type="text" placeholder="Ubicación" class="inp-ubicacion" value="${datos.ubicacion || ''}"></td>
         <td><button class="btn-eliminar" onclick="eliminarFila(this)">X</button></td>
@@ -3126,7 +3183,8 @@
 
     // --- FUNCIONES DE LOTES Y MINI OFICINA ---
     function cargarLotes() {
-      fetch(API_URL).then(res => res.json()).then(datos => {
+      fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'LISTAR_LOTES' }) }).then(res => res.json()).then(datos => {
+          if (!Array.isArray(datos)) { return; }
           datosGlobalesLotes = datos; // Guardamos todos los datos extraídos
           const select = document.getElementById('compraLote');
           const contenedorLotes = document.getElementById('contenedorLotes');
