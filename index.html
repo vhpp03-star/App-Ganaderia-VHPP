@@ -488,6 +488,21 @@
     <div style="height:90px"></div>
   </div>
 
+  <!-- VISTA REPESA DE LEVANTE -->
+  <div id="vista-repesa-levante" class="view-section">
+    <div class="header"><h1>Repesa de levante</h1><button type="button" onclick="rpCargar(true)" style="background-color:#2A3A32;">Actualizar</button></div>
+    <div id="rp-lev"></div>
+    <div style="height:90px"></div>
+  </div>
+
+  <!-- VISTA ENGORDE -->
+  <div id="vista-engorde" class="view-section">
+    <div class="header"><h1>Engorde</h1><button type="button" onclick="rpCargar(true)" style="background-color:#2A3A32;">Actualizar</button></div>
+    <div id="rp-ini"></div>
+    <div id="rp-eng"></div>
+    <div style="height:90px"></div>
+  </div>
+
   <!-- VISTA CONCENTRADO -->
   <div id="vista-concentrado" class="view-section">
     <div class="header"><h1>Concentrado</h1></div>
@@ -1986,7 +2001,7 @@
     // Barra de abajo = grupo (Animales / Alimentación; Administrativo se agregará con Gastos).
     // Franja de arriba = pestañas del grupo. Las pantallas (vista-...) no cambian por dentro.
     const GRUPOS = {
-      animales:     { tabs: [['vista-lotes', 'Lotes'], ['vista-compras', 'Compras'], ['vista-ubicaciones', 'Ubicación'], ['vista-ventas', 'Ventas']] },
+      animales:     { tabs: [['vista-lotes', 'Lotes'], ['vista-compras', 'Compras'], ['vista-ubicaciones', 'Ubicación'], ['vista-repesa-levante', 'Repesa levante'], ['vista-engorde', 'Engorde'], ['vista-ventas', 'Ventas']] },
       alimentacion: { tabs: [['vista-concentrado', 'Concentrado'], ['vista-alimentacion', 'Alimentación']] },
       administrativo: { tabs: [['vista-gastos', 'Gastos']] }
     };
@@ -2022,6 +2037,7 @@
       const menu = document.getElementById('usrPanel'); if (menu) menu.classList.remove('ver');
       window.scrollTo(0, 0);
       if (vistaId === 'vista-ubicaciones') cargarUbicaciones(false);
+      if (vistaId === 'vista-repesa-levante' || vistaId === 'vista-engorde') rpAlEntrar();
       if (vistaId === 'vista-concentrado') ccAlEntrar();
       if (vistaId === 'vista-alimentacion') acAlEntrar();
       if (vistaId === 'vista-gastos') gxAlEntrar();
@@ -3599,15 +3615,177 @@
     }
   </script>
 
+  <script>
+  // ============================================================
+  // REPESAS (levante y engorde) + INICIO DE ENGORDA
+  // Pesos siempre en libras, fechas siempre día/mes/año. Todo se revisa en pantalla y tú confirmas.
+  // ============================================================
+  const RP_URL = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/pesajes";
+  const RP = { datos: null, cargando: false, filas: { lev: [], eng: [], ini: [] }, fecha: { lev: '', eng: '', ini: '' }, corral: 'Corral 1', busca: { lev: '', eng: '' }, lote: { lev: '', eng: '' }, enviando: false, origen: { lev: 'Manual', eng: 'Manual', ini: 'Manual' } };
+  const RP_CFG = {
+    lev: { cont: 'rp-lev', etapa: 'Levante', titulo: 'Repesa de levante', hist: 'Repesas de levante registradas' },
+    eng: { cont: 'rp-eng', etapa: 'Engorde', titulo: 'Repesa de engorde', hist: 'Repesas de engorde registradas' }
+  };
+  const rpEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const rpF = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (iso || ''); };
+  const rpN = (v, d) => (v == null || v === '' || isNaN(Number(v))) ? '—' : Number(v).toLocaleString('es-GT', { minimumFractionDigits: d || 0, maximumFractionDigits: d == null ? 1 : d });
+  const rpNz = t => { const x = String(t == null ? '' : t).trim().toUpperCase(); return /^[0-9]+$/.test(x) ? (x.replace(/^0+/, '') || '0') : x; };
+  const rpInp = 'background:#0E1512;color:#E8F0EB;border:1px solid #24332C;border-radius:8px;padding:8px;font-size:15px;';
+
+  async function rpLlamar(cuerpo) {
+    cuerpo.token = sesionAdmin && sesionAdmin.token;
+    const r = await (await _fetchOriginal(RP_URL, { method: 'POST', body: JSON.stringify(cuerpo) })).json();
+    if (r.sesionInvalida) { guardarSesionAdmin(null); mostrarAcceso(r.error); throw new Error(r.error); }
+    return r;
+  }
+  function rpAlEntrar() { if (!RP.datos) rpCargar(false); else rpRender(); }
+  async function rpCargar(forzar) {
+    if (RP.cargando) return;
+    if (RP.datos && !forzar) { rpRender(); return; }
+    RP.cargando = true;
+    ['rp-lev', 'rp-ini', 'rp-eng'].forEach(id => { const e = document.getElementById(id); if (e && !RP.datos) e.innerHTML = '<p style="color:#93A59B;">Cargando…</p>'; });
+    try {
+      const r = await rpLlamar({ accion: 'LISTAR' });
+      if (r.error) throw new Error(r.error);
+      RP.datos = r;
+      ['lev', 'eng', 'ini'].forEach(k => { if (!RP.fecha[k]) RP.fecha[k] = r.hoy; });
+    } catch (e) {
+      ['rp-lev', 'rp-ini', 'rp-eng'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = '<div class="u-error">' + rpEsc((e && e.message) || 'No se pudo cargar. Intenta de nuevo.') + '</div>'; });
+      RP.cargando = false; return;
+    }
+    RP.cargando = false; rpRender();
+  }
+  function rpCandidatos(k) {
+    const as = (RP.datos && RP.datos.animales) || [];
+    if (k === 'ini') return as.filter(a => !a.fecha_ingreso_engorda);
+    return as.filter(a => a.etapa === RP_CFG[k].etapa);
+  }
+  function rpResolver(k, fila) {
+    const q = String(fila.q || '').trim();
+    fila.uid = ''; fila.cands = []; fila.estado = q ? 'ninguno' : 'vacio';
+    if (!q) return;
+    const base = rpCandidatos(k), x = rpNz(q);
+    let c = base.filter(a => a.id_interno && rpNz(a.id_interno) === x);
+    if (!c.length) c = base.filter(a => a.arete_origen && rpNz(a.arete_origen) === x);
+    if (c.length === 1) { fila.uid = c[0].llave; fila.estado = 'ok'; }
+    else if (c.length > 1) { fila.cands = c; fila.estado = 'varios'; }
+  }
+  function rpEtiqueta(a) { return (a.id_interno ? 'ID ' + a.id_interno : 'Arete ' + (a.arete_origen || '—')) + ' · ' + a.lote_id + (a.arete_origen && a.id_interno ? ' · arete ' + a.arete_origen : ''); }
+  function rpEstadoHtml(k, i) {
+    const f = RP.filas[k][i], a = (RP.datos.animales || []).find(z => z.llave === f.uid);
+    if (f.estado === 'ok' && a) return '<span style="color:#6EE7B7;">✓ ' + rpEsc(rpEtiqueta(a)) + (a.peso_compra ? ' · compra ' + rpN(a.peso_compra, 0) + ' lb' : '') + '</span>';
+    if (f.estado === 'varios') return '<select onchange="rpElegir(\'' + k + '\',' + i + ',this.value)" style="' + rpInp + 'width:100%;border-color:#F5B544;"><option value="">⚠ Hay varios: elige…</option>' + f.cands.map(c => '<option value="' + rpEsc(c.llave) + '">' + rpEsc(rpEtiqueta(c)) + '</option>').join('') + '</select>';
+    if (f.estado === 'ninguno') return '<span style="color:#F5B544;">⚠ No se encontró en ' + (k === 'ini' ? 'animales sin inicio de engorda' : RP_CFG[k].etapa.toLowerCase()) + '</span>';
+    return '<span style="color:#93A59B;">—</span>';
+  }
+  function rpElegir(k, i, uid) { const f = RP.filas[k][i]; f.uid = uid; f.estado = uid ? 'ok' : 'varios'; rpPintarEstado(k, i); }
+  function rpPintarEstado(k, i) { const e = document.getElementById('rpst-' + k + '-' + i); if (e) e.innerHTML = rpEstadoHtml(k, i); }
+  function rpFila(k, i, campo, v) {
+    const f = RP.filas[k][i]; f[campo] = v;
+    if (campo === 'q') { rpResolver(k, f); rpPintarEstado(k, i); }
+  }
+  function rpAgregar(k, n) { for (let j = 0; j < (n || 1); j++) RP.filas[k].push({ q: '', peso: '', uid: '', cands: [], estado: 'vacio' }); rpRender(); }
+  function rpQuitar(k, i) { RP.filas[k].splice(i, 1); rpRender(); }
+  function rpLimpiar(k) { RP.filas[k] = []; RP.origen[k] = 'Manual'; rpRender(); }
+
+  function rpFormHtml(k) {
+    const esIni = k === 'ini', filas = RP.filas[k];
+    let h = '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px;">';
+    h += '<div style="flex:1;min-width:150px;"><label style="font-size:12px;color:#93A59B;">Fecha de la pesada</label><input type="date" value="' + rpEsc(RP.fecha[k]) + '" max="' + rpEsc(RP.datos.hoy) + '" onchange="RP.fecha[\'' + k + '\']=this.value" style="' + rpInp + 'width:100%;box-sizing:border-box;margin-top:4px;"></div>';
+    if (esIni) h += '<div style="flex:1;min-width:150px;"><label style="font-size:12px;color:#93A59B;">Corral de engorde</label><select onchange="RP.corral=this.value" style="' + rpInp + 'width:100%;margin-top:4px;">' + [1, 2, 3, 4].map(n => '<option' + (RP.corral === 'Corral ' + n ? ' selected' : '') + '>Corral ' + n + '</option>').join('') + '</select></div>';
+    h += '</div>';
+    if (!filas.length) h += '<div style="color:#93A59B;font-size:14px;margin-bottom:8px;">Sin filas. Agrega animales con «+ Fila», o usa 📷 Capturar para leer una foto.</div>';
+    else {
+      h += '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:560px;"><tr style="color:#93A59B;font-size:11px;letter-spacing:.08em;text-align:left;"><th style="padding:6px;">ID interno o arete</th><th style="padding:6px;width:110px;">Peso (lb)</th><th style="padding:6px;">Animal</th><th></th></tr>';
+      filas.forEach((f, i) => {
+        h += '<tr style="border-top:1px solid #24332C;"><td style="padding:6px;"><input value="' + rpEsc(f.q) + '" oninput="rpFila(\'' + k + '\',' + i + ',\'q\',this.value)" placeholder="Ej. 123" style="' + rpInp + 'width:100%;box-sizing:border-box;"></td>' +
+          '<td style="padding:6px;"><input type="number" inputmode="decimal" step="0.1" min="0" value="' + rpEsc(f.peso) + '" oninput="rpFila(\'' + k + '\',' + i + ',\'peso\',this.value)" style="' + rpInp + 'width:100%;box-sizing:border-box;' + (f.dudoso ? 'border-color:#F5B544;' : '') + '"></td>' +
+          '<td style="padding:6px;font-size:13px;" id="rpst-' + k + '-' + i + '">' + rpEstadoHtml(k, i) + '</td>' +
+          '<td style="padding:6px;"><button type="button" onclick="rpQuitar(\'' + k + '\',' + i + ')" style="background-color:#7B1E1E;padding:6px 10px;">✕</button></td></tr>';
+      });
+      h += '</table></div>';
+    }
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><button type="button" onclick="rpAgregar(\'' + k + '\',1)" style="background-color:#2A3A32;">+ Fila</button>' +
+      (filas.length ? '<button type="button" onclick="rpLimpiar(\'' + k + '\')" style="background-color:#2A3A32;">Vaciar</button>' : '') +
+      '<button type="button" id="rpg-' + k + '" onclick="rpGuardar(\'' + k + '\')" style="flex:1;min-width:180px;">' + (esIni ? 'Guardar inicio de engorda' : 'Guardar repesas') + '</button></div>';
+    h += '<div id="rpmsg-' + k + '" style="margin-top:8px;font-size:14px;"></div>';
+    return h;
+  }
+  function rpMsg(k, texto, ok) { const e = document.getElementById('rpmsg-' + k); if (!e) return; e.innerHTML = texto ? '<div class="' + (ok ? '' : 'u-error') + '" style="' + (ok ? 'color:#6EE7B7;' : 'white-space:pre-line;') + '">' + rpEsc(texto) + '</div>' : ''; }
+
+  async function rpGuardar(k) {
+    if (RP.enviando) return;
+    const filas = RP.filas[k].filter(f => String(f.q || '').trim() || String(f.peso || '').trim());
+    if (!filas.length) { rpMsg(k, 'Agrega al menos un animal con su peso.'); return; }
+    const mal = [];
+    filas.forEach((f, n) => { if (f.estado !== 'ok') mal.push('Fila con «' + (f.q || '—') + '»: elige o corrige el animal.'); else if (!(Number(f.peso) > 0)) mal.push('Fila con «' + f.q + '»: falta el peso en libras.'); });
+    if (!RP.fecha[k]) mal.push('Falta la fecha de la pesada.');
+    if (mal.length) { rpMsg(k, 'Corrige esto antes de guardar:\n- ' + mal.join('\n- ')); return; }
+    const esIni = k === 'ini';
+    if (!confirm((esIni ? 'Registrar inicio de engorda de ' : 'Guardar ') + filas.length + (esIni ? ' animal(es) en ' + RP.corral : ' repesa(s)') + ' con fecha ' + rpF(RP.fecha[k]) + '?')) return;
+    RP.enviando = true; const b = document.getElementById('rpg-' + k); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
+    try {
+      let r;
+      if (esIni) {
+        r = await _fetchOriginal(API_URL, { method: 'POST', body: JSON.stringify({ token: sesionAdmin && sesionAdmin.token, accion: 'PASAR_A_ENGORDE', destino: RP.corral, fecha: RP.fecha[k], motivo: '', items: filas.map(f => ({ uid: f.uid, peso: Number(f.peso) })) }) });
+        r = await r.json();
+        if (r.sesionInvalida) { guardarSesionAdmin(null); mostrarAcceso(r.error); return; }
+      } else {
+        r = await rpLlamar({ accion: 'REGISTRAR', origen: RP.origen[k], items: filas.map(f => ({ uid: f.uid, fecha: RP.fecha[k], peso: Number(f.peso) })) });
+      }
+      if (r.error) { rpMsg(k, r.error); }
+      else { RP.filas[k] = []; RP.origen[k] = 'Manual'; RP.datos = null; await rpCargar(true); rpMsg(k, r.mensaje || 'Registrado.', true); }
+    } catch (e) { rpMsg(k, (e && e.message) || 'Sin conexión. No se guardó nada; intenta de nuevo.'); }
+    RP.enviando = false; const b2 = document.getElementById('rpg-' + k); if (b2) { b2.disabled = false; }
+  }
+
+  function rpHistHtml(k) {
+    const cfg = RP_CFG[k], d = RP.datos, an = new Map((d.animales || []).map(a => [a.llave, a]));
+    const tipos = k === 'eng' ? ['Repesa', 'Inicio de engorda'] : ['Repesa'];
+    let filas = (d.curva || []).filter(c => c.etapa === cfg.etapa && tipos.includes(c.tipo) && an.has(c.animal));
+    const lotes = [...new Set(filas.map(c => c.lote_id))].sort();
+    const q = (RP.busca[k] || '').trim().toLowerCase();
+    if (RP.lote[k]) filas = filas.filter(c => c.lote_id === RP.lote[k]);
+    if (q) filas = filas.filter(c => { const a = an.get(c.animal); return [a.id_interno, a.arete_origen, c.lote_id].some(x => String(x || '').toLowerCase().includes(q)); });
+    filas.sort((a, b) => (b.fecha > a.fecha ? 1 : b.fecha < a.fecha ? -1 : 0));
+    const enCfg = rpCandidatos(k).length, conRep = new Set((d.curva || []).filter(c => c.etapa === cfg.etapa && c.tipo === 'Repesa').map(c => c.animal)).size;
+    let h = '<div style="margin-top:6px;font-size:13px;color:#93A59B;">' + enCfg + ' animal(es) en ' + cfg.etapa.toLowerCase() + ' · ' + conRep + ' con al menos una repesa</div>';
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;"><input type="search" placeholder="Buscar ID, arete o lote…" value="' + rpEsc(RP.busca[k]) + '" oninput="RP.busca[\'' + k + '\']=this.value;rpRefrescarHist(\'' + k + '\')" style="' + rpInp + 'flex:1;min-width:160px;">' +
+      '<select onchange="RP.lote[\'' + k + '\']=this.value;rpRefrescarHist(\'' + k + '\')" style="' + rpInp + '"><option value="">Todos los lotes</option>' + lotes.map(l => '<option' + (RP.lote[k] === l ? ' selected' : '') + '>' + rpEsc(l) + '</option>').join('') + '</select></div>';
+    if (!filas.length) return h + '<div style="color:#93A59B;font-size:14px;padding:10px 0;">Todavía no hay repesas registradas.</div>';
+    h += '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:760px;"><tr style="color:#93A59B;font-size:11px;letter-spacing:.06em;text-align:left;"><th style="padding:6px;">ANIMAL</th><th>LOTE</th><th>FECHA</th><th>TIPO</th><th style="text-align:right;">PESO (LB)</th><th style="text-align:right;">DÍAS DESDE COMPRA</th><th style="text-align:right;">LB GANADAS</th><th style="text-align:right;">GANANCIA/DÍA ACUM.</th><th style="text-align:right;">GANANCIA/DÍA TRAMO</th></tr>';
+    filas.slice(0, 400).forEach(c => {
+      const a = an.get(c.animal), neg = Number(c.lb_desde_compra) < 0;
+      h += '<tr style="border-top:1px solid #24332C;"><td style="padding:6px;">' + rpEsc(a.id_interno ? 'ID ' + a.id_interno : 'Arete ' + (a.arete_origen || '—')) + '</td><td>' + rpEsc(c.lote_id) + '</td><td>' + rpF(c.fecha) + '</td><td style="color:#93A59B;">' + rpEsc(c.tipo === 'Repesa' ? 'Repesa' : 'Inicio engorda') + '</td>' +
+        '<td style="text-align:right;">' + rpN(c.peso_lb, 1) + '</td><td style="text-align:right;">' + rpN(c.dias_desde_compra, 0) + '</td><td style="text-align:right;' + (neg ? 'color:#F87171;' : '') + '">' + rpN(c.lb_desde_compra, 1) + '</td><td style="text-align:right;font-weight:700;' + (Number(c.gdp_acumulada_lb) < 0 ? 'color:#F87171;' : 'color:#6EE7B7;') + '">' + rpN(c.gdp_acumulada_lb, 2) + '</td><td style="text-align:right;">' + rpN(c.gdp_tramo_lb, 2) + '</td></tr>';
+    });
+    h += '</table></div>';
+    if (filas.length > 400) h += '<div style="font-size:12px;color:#93A59B;">Mostrando los 400 más recientes; usa la búsqueda para acotar.</div>';
+    return h;
+  }
+  function rpRefrescarHist(k) { const e = document.getElementById('rphist-' + k); if (e) e.innerHTML = rpHistHtml(k); }
+
+  function rpCard(titulo, sub, cuerpo) { return '<div style="background:#16211C;border:1px solid #24332C;border-radius:14px;padding:14px;margin-bottom:16px;"><div style="font-weight:700;font-size:17px;">' + titulo + '</div>' + (sub ? '<div style="font-size:13px;color:#93A59B;margin:2px 0 10px;">' + sub + '</div>' : '') + cuerpo + '</div>'; }
+  function rpRender() {
+    if (!RP.datos) return;
+    const keep = {}; ['lev', 'ini', 'eng'].forEach(k => { const m = document.getElementById('rpmsg-' + k); keep[k] = m ? m.innerHTML : ''; });
+    const put = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
+    put('rp-lev', rpCard('Registrar repesa', 'Animales en levante. El peso es en libras.', rpFormHtml('lev')) + rpCard(RP_CFG.lev.hist, 'Ganancia desde la compra, días y ganancia promedio por día en cada repesa.', '<div id="rphist-lev">' + rpHistHtml('lev') + '</div>'));
+    put('rp-ini', rpCard('Inicio de engorda', 'Pasa animales de levante (o recién llegados) a un corral de engorde con su peso de arranque.', rpFormHtml('ini')));
+    put('rp-eng', rpCard('Registrar repesa de engorde', 'Animales en engorde. El peso es en libras.', rpFormHtml('eng')) + rpCard(RP_CFG.eng.hist, 'Incluye el peso de inicio de engorda y cada repesa.', '<div id="rphist-eng">' + rpHistHtml('eng') + '</div>'));
+    ['lev', 'ini', 'eng'].forEach(k => { const m = document.getElementById('rpmsg-' + k); if (m && keep[k]) m.innerHTML = keep[k]; });
+  }
+  </script>
+
   <!-- ===== Capturar con Claude (foto o texto) ===== -->
   <button type="button" id="capFab" onclick="capAbrir()" aria-label="Capturar con Claude" style="position:fixed;right:14px;bottom:78px;z-index:1200;border:none;border-radius:999px;padding:13px 18px;font-size:15px;font-weight:700;background:#6EE7B7;color:#0E1512;box-shadow:0 6px 18px rgba(0,0,0,.45);">📷 Capturar</button>
   <div id="capModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:4000;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;">
     <div style="width:100%;max-width:520px;background:#16211C;border:1px solid #24332C;border-radius:16px;padding:18px;color:#E8F0EB;margin:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><b style="font-size:18px;">Capturar con Claude</b><button type="button" onclick="capCerrar()" style="background:#2A3A32;color:#E8F0EB;border:none;border-radius:8px;padding:6px 12px;">Cerrar</button></div>
       <label style="font-size:13px;color:#93A59B;">¿Qué vas a capturar?</label>
-      <select id="capTipo" style="width:100%;padding:11px;margin:4px 0 12px;background:#0E1512;color:#E8F0EB;border:1px solid #24332C;border-radius:10px;font-size:16px;"><option value="compra">Compra de animales</option><option value="venta">Venta de animales</option><option value="gasto">Gasto (factura o recibo)</option></select>
+      <select id="capTipo" style="width:100%;padding:11px;margin:4px 0 12px;background:#0E1512;color:#E8F0EB;border:1px solid #24332C;border-radius:10px;font-size:16px;"><option value="compra">Compra de animales</option><option value="venta">Venta de animales</option><option value="gasto">Gasto (factura o recibo)</option><option value="repesa_lev">Repesa de levante (lista de animales y pesos)</option><option value="repesa_eng">Repesa de engorde (lista de animales y pesos)</option></select>
       <label style="font-size:13px;color:#93A59B;">Foto (de la libreta, factura…)</label>
-      <input type="file" id="capFoto" accept="image/*" style="width:100%;margin:4px 0 6px;color:#E8F0EB;">
+      <input type="file" id="capFoto" accept="image/*" multiple style="width:100%;margin:4px 0 6px;color:#E8F0EB;">
       <div id="capVista" style="font-size:13px;color:#93A59B;margin-bottom:8px;"></div>
       <label style="font-size:13px;color:#93A59B;">…o escribe / pega el texto</label>
       <textarea id="capTexto" rows="4" placeholder="Ej. Compra a Don Pedro: arete 123 M 540 lb, arete 124 H 480 lb…" style="width:100%;box-sizing:border-box;margin:4px 0 10px;padding:10px;background:#0E1512;color:#E8F0EB;border:1px solid #24332C;border-radius:10px;font-size:15px;"></textarea>
@@ -3639,20 +3817,20 @@ function capReducir(file) {
     img.src = url;
   });
 }
-document.getElementById('capFoto').addEventListener('change', function () { document.getElementById('capVista').textContent = this.files[0] ? ('Foto lista: ' + this.files[0].name) : ''; });
+document.getElementById('capFoto').addEventListener('change', function () { document.getElementById('capVista').textContent = this.files.length > 1 ? (this.files.length + ' fotos listas') : this.files[0] ? ('Foto lista: ' + this.files[0].name) : ''; });
 async function capLeer() {
   const msg = document.getElementById('capMsg'), btn = document.getElementById('capLeer'), res = document.getElementById('capResultado');
   msg.textContent = ''; res.innerHTML = '';
-  const tipo = document.getElementById('capTipo').value, texto = document.getElementById('capTexto').value.trim(), f = document.getElementById('capFoto').files[0];
-  if (!f && !texto) { msg.textContent = 'Toma una foto o escribe el texto.'; return; }
+  const tipoUI = document.getElementById('capTipo').value, tipo = tipoUI.indexOf('repesa') === 0 ? 'repesa' : tipoUI, texto = document.getElementById('capTexto').value.trim(), f = document.getElementById('capFoto').files;
+  if (!f.length && !texto) { msg.textContent = 'Toma una foto o escribe el texto.'; return; }
   btn.disabled = true; btn.textContent = 'Leyendo… (puede tardar unos segundos)';
   try {
     const cuerpo = { token: sesionAdmin && sesionAdmin.token, tipo: tipo, texto: texto };
-    if (f) cuerpo.foto = await capReducir(f);
+    if (f.length) cuerpo.fotos = await Promise.all(Array.from(f).slice(0, 6).map(capReducir));
     const r = await (await _fetchOriginal(CAP_URL, { method: 'POST', body: JSON.stringify(cuerpo) })).json();
     if (r.sesionInvalida) { guardarSesionAdmin(null); capCerrar(); mostrarAcceso(r.error); return; }
     if (r.error) { msg.textContent = r.error; }
-    else { capUltimo = r; capPintar(r); }
+    else { capUltimo = r; capUltimo.ui = tipoUI; capPintar(r); }
   } catch (e) { msg.textContent = (e && e.message) || 'Sin conexión. Intenta de nuevo.'; }
   btn.disabled = false; btn.textContent = capUltimo ? 'Leer de nuevo' : 'Leer con Claude';
 }
@@ -3661,7 +3839,7 @@ function capPintar(r) {
   const d = r.datos, res = document.getElementById('capResultado');
   let h = '';
   (d.advertencias || []).forEach(a => { h += '<div style="background:#3B2F10;color:#FBD38D;padding:8px 10px;border-radius:8px;margin-bottom:6px;font-size:13px;">⚠️ ' + capEsc(a) + '</div>'; });
-  if (r.tipo === 'gasto') {
+  if (r.tipo === 'repesa') { h += capRepesaHtml(d); } else if (r.tipo === 'gasto') {
     h += '<div style="font-size:14px;line-height:1.6;">Fecha: <b>' + capEsc(d.fecha || '—') + '</b><br>Proveedor: <b>' + capEsc(d.proveedor || '—') + '</b><br>Concepto: <b>' + capEsc(d.concepto || '—') + '</b><br>Monto: <b>Q ' + capEsc(d.monto == null ? '—' : d.monto) + '</b><br>Factura: <b>' + capEsc(d.factura || '—') + '</b><br>Categoría: <b>' + capEsc(d.categoria || '—') + '</b></div>';
   } else {
     const an = d.animales || [];
@@ -3674,12 +3852,34 @@ function capPintar(r) {
   h += '<div style="font-size:12px;color:#93A59B;margin-top:6px;">Todavía no se guarda nada. Allá revisas y tú confirmas.</div>';
   res.innerHTML = h;
 }
+function capRepesaHtml(d) {
+  const an = d.animales || [];
+  let h = '<div style="font-size:13px;color:#93A59B;margin-bottom:6px;">' + an.length + ' animal(es) leído(s)' + (d.fecha ? ' · fecha ' + capEsc(String(d.fecha).split('-').reverse().join('/')) : ' · sin fecha en la hoja') + '</div>';
+  h += '<div style="overflow-x:auto;"><table style="width:100%;font-size:13px;border-collapse:collapse;"><tr style="color:#93A59B;text-align:left;"><th>ID interno</th><th>Arete</th><th>Peso (lb)</th></tr>';
+  an.forEach(a => { const dud = (a.confianza != null && a.confianza < 0.7); h += '<tr style="' + (dud ? 'background:#3B2F10;' : '') + '"><td>' + capEsc(a.id_interno || '—') + '</td><td>' + capEsc(a.arete || '—') + '</td><td>' + capEsc(a.peso == null ? '—' : a.peso) + '</td></tr>'; });
+  return h + '</table></div><div style="font-size:12px;color:#93A59B;margin-top:4px;">Las filas en amarillo son dudosas: revísalas.</div>';
+}
+async function capLlevarRepesa(d, ui) {
+  const k = ui === 'repesa_eng' ? 'eng' : 'lev';
+  cambiarVista(k === 'eng' ? 'vista-engorde' : 'vista-repesa-levante');
+  if (!RP.datos) await rpCargar(true);
+  if (!RP.datos) return;
+  const an = d.animales || [];
+  if (!an.length) { alert('No se leyó ningún animal.'); return; }
+  RP.filas[k] = an.map(a => ({ q: String(a.id_interno || a.arete || ''), peso: a.peso == null ? '' : a.peso, uid: '', cands: [], estado: 'vacio', dudoso: a.confianza != null && a.confianza < 0.7 }));
+  RP.filas[k].forEach(f => rpResolver(k, f));
+  RP.origen[k] = 'Foto';
+  if (d.fecha && /^\d{4}-\d{2}-\d{2}$/.test(d.fecha) && d.fecha <= RP.datos.hoy) RP.fecha[k] = d.fecha;
+  rpRender();
+  alert('Listo: revisa cada fila (las marcadas en amarillo son dudosas), confirma la fecha y guarda con el botón de siempre. Todavía no se guardó nada.');
+}
 function capSexoCorto(x) { return String(x || '').charAt(0).toUpperCase() === 'H' ? 'Hembra' : String(x || '').charAt(0).toUpperCase() === 'M' ? 'Macho' : ''; }
 function capSet(id, v) { const el = document.getElementById(id); if (el && v !== null && v !== undefined && v !== '') el.value = v; }
 async function capLlevar() {
   if (!capUltimo) return;
   const d = capUltimo.datos, tipo = capUltimo.tipo;
   capCerrar();
+  if (tipo === 'repesa') { capLlevarRepesa(d, capUltimo.ui); return; }
   if (tipo === 'compra') {
     cambiarVista('vista-compras');
     capSet('compraFecha', d.fecha); capSet('compraModalidad', d.modalidad); capSet('compraPrecio', d.precio_referencia);
