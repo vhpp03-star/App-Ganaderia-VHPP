@@ -3671,6 +3671,7 @@
     if (c.length === 1) { fila.uid = c[0].llave; fila.estado = 'ok'; }
     else if (c.length > 1) { fila.cands = c; fila.estado = 'varios'; }
   }
+  function rpIds(a) { return [a.id_interno ? 'ID ' + a.id_interno : '', a.arete_origen ? 'Arete ' + a.arete_origen : ''].filter(Boolean).join(' · ') || a.llave; }
   function rpEtiqueta(a) { return (a.id_interno ? 'ID ' + a.id_interno : 'Arete ' + (a.arete_origen || '—')) + ' · ' + a.lote_id + (a.arete_origen && a.id_interno ? ' · arete ' + a.arete_origen : '') + (a.etapa ? ' · ' + a.etapa : ''); }
   function rpEstadoHtml(k, i) {
     const f = RP.filas[k][i], a = (RP.datos.animales || []).find(z => z.llave === f.uid);
@@ -3708,7 +3709,7 @@
     }
     h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><button type="button" onclick="rpAgregar(\'' + k + '\',1)" style="background-color:#2A3A32;">+ Fila</button>' +
       (filas.length ? '<button type="button" onclick="rpLimpiar(\'' + k + '\')" style="background-color:#2A3A32;">Vaciar</button>' : '') +
-      '<button type="button" id="rpg-' + k + '" onclick="rpGuardar(\'' + k + '\')" style="flex:1;min-width:180px;">' + (esIni ? 'Guardar inicio de engorda' : 'Guardar repesas') + '</button></div>';
+      '<button type="button" id="rpg-' + k + '" onclick="rpGuardar(\'' + k + '\')" style="flex:1;min-width:180px;">' + (esIni ? 'Guardar inicio de engorde' : 'Guardar repesas') + '</button></div>';
     h += '<div id="rpmsg-' + k + '" style="margin-top:8px;font-size:14px;"></div>';
     return h;
   }
@@ -3723,14 +3724,12 @@
     if (!RP.fecha[k]) mal.push('Falta la fecha de la pesada.');
     if (mal.length) { rpMsg(k, 'Corrige esto antes de guardar:\n- ' + mal.join('\n- ')); return; }
     const esIni = k === 'ini';
-    if (!confirm((esIni ? 'Registrar inicio de engorda de ' : 'Guardar ') + filas.length + (esIni ? ' animal(es) en ' + RP.corral : ' repesa(s)') + ' con fecha ' + rpF(RP.fecha[k]) + '?')) return;
+    if (!confirm((esIni ? 'Registrar inicio de engorde de ' : 'Guardar ') + filas.length + (esIni ? ' animal(es) en ' + RP.corral : ' repesa(s)') + ' con fecha ' + rpF(RP.fecha[k]) + '?')) return;
     RP.enviando = true; const b = document.getElementById('rpg-' + k); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
     try {
       let r;
       if (esIni) {
-        r = await _fetchOriginal(API_URL, { method: 'POST', body: JSON.stringify({ token: sesionAdmin && sesionAdmin.token, accion: 'PASAR_A_ENGORDE', destino: RP.corral, fecha: RP.fecha[k], motivo: '', items: filas.map(f => ({ uid: f.uid, peso: Number(f.peso) })) }) });
-        r = await r.json();
-        if (r.sesionInvalida) { guardarSesionAdmin(null); mostrarAcceso(r.error); return; }
+        r = await rpLlamar({ accion: 'INICIO_ENGORDE', origen: RP.origen[k], destino: RP.corral, fecha: RP.fecha[k], motivo: '', items: filas.map(f => ({ uid: f.uid, peso: Number(f.peso) })) });
       } else {
         r = await rpLlamar({ accion: 'REGISTRAR', origen: RP.origen[k], items: filas.map(f => ({ uid: f.uid, fecha: RP.fecha[k], peso: Number(f.peso) })) });
       }
@@ -3748,7 +3747,7 @@
     porAn.forEach((pts, llave) => {
       const a = an.get(llave); if (a.etapa !== cfg.etapa) return;
       pts.sort((x, y) => (x.fecha > y.fecha ? 1 : x.fecha < y.fecha ? -1 : 0));
-      if (!pts.some(p => p.tipo === 'Repesa' || p.tipo === 'Inicio de engorda')) return;
+      if (!pts.some(p => p.tipo === 'Repesa' || p.tipo === 'Inicio de engorde')) return;
       lista.push({ a, pts, ult: pts[pts.length - 1] });
     });
     const lotes = [...new Set(lista.map(x => x.a.lote_id))].sort();
@@ -3764,7 +3763,7 @@
     h += '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:520px;"><tr style="color:#93A59B;font-size:11px;letter-spacing:.06em;text-align:left;"><th style="padding:6px;">ANIMAL</th><th>ÚLTIMA PESADA</th><th style="text-align:right;">PESO (LB)</th><th style="text-align:right;">GANADAS</th><th style="text-align:right;">DÍAS</th><th style="text-align:right;">LB/DÍA</th><th></th></tr>';
     lista.slice(0, 200).forEach(x => {
       const a = x.a, u = x.ult, abierto = !!RP.abierto[a.llave], neg = Number(u.gdp_acumulada_lb) < 0;
-      h += '<tr style="border-top:1px solid #24332C;"><td style="padding:6px;">' + rpEsc(a.id_interno ? 'ID ' + a.id_interno : 'Arete ' + (a.arete_origen || '—')) + '<div style="font-size:11px;color:#93A59B;">' + rpEsc(a.lote_id) + '</div></td><td>' + rpF(u.fecha) + '</td><td style="text-align:right;">' + rpN(u.peso_lb, 1) + '</td><td style="text-align:right;">' + rpN(u.lb_desde_compra, 1) + '</td><td style="text-align:right;">' + rpN(u.dias_desde_compra, 0) + '</td><td style="text-align:right;font-weight:700;color:' + (neg ? '#F87171' : '#6EE7B7') + ';">' + rpN(u.gdp_acumulada_lb, 2) + '</td>' +
+      h += '<tr style="border-top:1px solid #24332C;"><td style="padding:6px;">' + rpEsc(rpIds(a)) + '<div style="font-size:11px;color:#93A59B;">' + rpEsc(a.lote_id + ' · ' + a.llave) + '</div></td><td>' + rpF(u.fecha) + '</td><td style="text-align:right;">' + rpN(u.peso_lb, 1) + '</td><td style="text-align:right;">' + rpN(u.lb_desde_compra, 1) + '</td><td style="text-align:right;">' + rpN(u.dias_desde_compra, 0) + '</td><td style="text-align:right;font-weight:700;color:' + (neg ? '#F87171' : '#6EE7B7') + ';">' + rpN(u.gdp_acumulada_lb, 2) + '</td>' +
         '<td style="text-align:right;"><button type="button" onclick="rpToggle(\'' + k + '\',\'' + rpEsc(a.llave) + '\')" style="background-color:#2A3A32;padding:4px 10px;font-size:12px;">' + (abierto ? 'Cerrar' : 'Ver todas') + '</button></td></tr>';
       if (abierto) {
         h += '<tr><td colspan="7" style="padding:4px 6px 12px;"><table style="width:100%;border-collapse:collapse;font-size:12px;background:#111B16;border-radius:8px;"><tr style="color:#93A59B;text-align:left;"><th style="padding:6px;">FECHA</th><th>PESADA</th><th style="text-align:right;">PESO (LB)</th><th style="text-align:right;">DÍAS DESDE ANTERIOR</th><th style="text-align:right;">GANADAS DESDE ANTERIOR</th><th style="text-align:right;">LB/DÍA TRAMO</th><th style="text-align:right;">LB/DÍA ACUM.</th></tr>';
@@ -3785,7 +3784,7 @@
     const keep = {}; ['lev', 'ini', 'eng'].forEach(k => { const m = document.getElementById('rpmsg-' + k); keep[k] = m ? m.innerHTML : ''; });
     const put = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
     put('rp-lev', rpCard('Registrar repesa', 'Cualquier animal activo: el sistema ya sabe si está en levante o en engorde. El peso es en libras.', rpFormHtml('lev')) + rpCard(RP_CFG.lev.hist, 'Una fila por animal con su última pesada. «Ver todas» abre su historial completo.', '<div id="rphist-lev">' + rpHistHtml('lev') + '</div>'));
-    put('rp-ini', rpCard('Inicio de engorda', 'Pasa animales de levante (o recién llegados) a un corral de engorde con su peso de arranque.', rpFormHtml('ini')));
+    put('rp-ini', rpCard('Inicio de engorde', 'Marca la pesada de inicio de engorde y pasa los animales al corral. Queda guardada con su fecha y peso.', rpFormHtml('ini')));
     put('rp-eng', rpCard('Registrar repesa de engorde', 'Cualquier animal activo: el sistema ya sabe si está en levante o en engorde. El peso es en libras.', rpFormHtml('eng')) + rpCard(RP_CFG.eng.hist, 'Una fila por animal con su última pesada. «Ver todas» abre su historial, con el inicio de engorda incluido.', '<div id="rphist-eng">' + rpHistHtml('eng') + '</div>'));
     ['lev', 'ini', 'eng'].forEach(k => { const m = document.getElementById('rpmsg-' + k); if (m && keep[k]) m.innerHTML = keep[k]; });
   }
@@ -3797,7 +3796,7 @@
     <div style="width:100%;max-width:520px;background:#16211C;border:1px solid #24332C;border-radius:16px;padding:18px;color:#E8F0EB;margin:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><b style="font-size:18px;">Capturar con Claude</b><button type="button" onclick="capCerrar()" style="background:#2A3A32;color:#E8F0EB;border:none;border-radius:8px;padding:6px 12px;">Cerrar</button></div>
       <label style="font-size:13px;color:#93A59B;">¿Qué vas a capturar?</label>
-      <select id="capTipo" style="width:100%;padding:11px;margin:4px 0 12px;background:#0E1512;color:#E8F0EB;border:1px solid #24332C;border-radius:10px;font-size:16px;"><option value="compra">Compra de animales</option><option value="venta">Venta de animales</option><option value="gasto">Gasto (factura o recibo)</option><option value="repesa">Repesa (lista de animales y pesos)</option></select>
+      <select id="capTipo" style="width:100%;padding:11px;margin:4px 0 12px;background:#0E1512;color:#E8F0EB;border:1px solid #24332C;border-radius:10px;font-size:16px;"><option value="compra">Compra de animales</option><option value="venta">Venta de animales</option><option value="gasto">Gasto (factura o recibo)</option><option value="repesa">Repesa (lista de animales y pesos)</option><option value="inicio">Inicio de engorde (peso y lista de animales)</option></select>
       <label style="font-size:13px;color:#93A59B;">Foto (de la libreta, factura…)</label>
       <input type="file" id="capFoto" accept="image/*" multiple style="width:100%;margin:4px 0 6px;color:#E8F0EB;">
       <div id="capVista" style="font-size:13px;color:#93A59B;margin-bottom:8px;"></div>
@@ -3835,7 +3834,7 @@ document.getElementById('capFoto').addEventListener('change', function () { docu
 async function capLeer() {
   const msg = document.getElementById('capMsg'), btn = document.getElementById('capLeer'), res = document.getElementById('capResultado');
   msg.textContent = ''; res.innerHTML = '';
-  const tipoUI = document.getElementById('capTipo').value, tipo = tipoUI.indexOf('repesa') === 0 ? 'repesa' : tipoUI, texto = document.getElementById('capTexto').value.trim(), f = document.getElementById('capFoto').files;
+  const tipoUI = document.getElementById('capTipo').value, tipo = (tipoUI === 'repesa' || tipoUI === 'inicio') ? 'repesa' : tipoUI, texto = document.getElementById('capTexto').value.trim(), f = document.getElementById('capFoto').files;
   if (!f.length && !texto) { msg.textContent = 'Toma una foto o escribe el texto.'; return; }
   btn.disabled = true; btn.textContent = 'Leyendo… (puede tardar unos segundos)';
   try {
@@ -3878,13 +3877,13 @@ async function capLlevarRepesa(d, ui) {
   if (!RP.datos) return;
   const an = d.animales || [];
   if (!an.length) { alert('No se leyó ningún animal.'); return; }
-  let k = 'lev';
+  let k = ui === 'inicio' ? 'ini' : 'lev';
   RP.filas[k] = an.map(a => ({ q: String(a.id_interno || a.arete || ''), peso: a.peso == null ? '' : a.peso, uid: '', cands: [], estado: 'vacio', dudoso: a.confianza != null && a.confianza < 0.7 }));
   RP.filas[k].forEach(f => rpResolver(k, f));
   const nEng = RP.filas[k].filter(f => { const a = RP.datos.animales.find(z => z.llave === f.uid); return a && a.etapa === 'Engorde'; }).length;
   const nLev = RP.filas[k].filter(f => f.uid).length - nEng;
-  if (nEng > nLev) { RP.filas.eng = RP.filas.lev; RP.filas.lev = []; k = 'eng'; }
-  cambiarVista(k === 'eng' ? 'vista-engorde' : 'vista-repesa-levante');
+  if (k === 'lev' && nEng > nLev) { RP.filas.eng = RP.filas.lev; RP.filas.lev = []; k = 'eng'; }
+  cambiarVista(k === 'lev' ? 'vista-repesa-levante' : 'vista-engorde');
   RP.origen[k] = 'Foto';
   if (d.fecha && /^\d{4}-\d{2}-\d{2}$/.test(d.fecha) && d.fecha <= RP.datos.hoy) RP.fecha[k] = d.fecha;
   rpRender();
