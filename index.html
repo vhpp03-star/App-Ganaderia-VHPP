@@ -869,7 +869,23 @@
       if (i) i.textContent = nombre ? nombre.trim().charAt(0).toUpperCase() : '·';
     }
 
-    const _fetchOriginal = window.fetch.bind(window);
+    // En las versiones de prueba (cualquier enlace que no sea el de la app real) nada se guarda: los guardados se simulan.
+    const _fetchReal = window.fetch.bind(window);
+    const MODO_PRUEBA = /\.vercel\.app$/.test(location.hostname) && !/^app-ganaderia-vhpp(-vhpp03-3610s-projects|-git-main-vhpp03-3610s-projects)?\.vercel\.app$/.test(location.hostname);
+    const PRUEBA_LECTURA = /^(LISTAR|OBTENER|BUSCAR|GASTOS_LISTAR|GASTOS_BUSCAR|GASTO_DETALLE|CATALOGOS|VENTAS_LISTAR|COSTOS_ANIMALES|REPARTO_PREVIA|LOGIN|PASSKEY_LOGIN|PASSKEY_LISTAR|VERIFICAR_SESION|CERRAR_SESION|HISTORIAL|CONSULTAR)/;
+    const _fetchOriginal = function (url, o) {
+      if (MODO_PRUEBA && o && typeof o.body === 'string') {
+        try {
+          const c = JSON.parse(o.body), a = c && c.accion;
+          if (a && !PRUEBA_LECTURA.test(a)) {
+            if (a === 'RECTIFICAR_VENTA' && String(url).indexOf('/rectificar') > 0) { c.prueba = true; o = Object.assign({}, o, { body: JSON.stringify(c) }); }
+            else return Promise.resolve(new Response(JSON.stringify({ ok: true, prueba: true, mensaje: 'MODO PRUEBA: no se guardó nada.', idVenta: 'Venta-PRUEBA' }), { headers: { 'Content-Type': 'application/json' } }));
+          }
+        } catch (e) { }
+      }
+      return _fetchReal(url, o);
+    };
+    if (MODO_PRUEBA) document.addEventListener('DOMContentLoaded', function () { const b = document.createElement('div'); b.textContent = 'MODO PRUEBA · no se guarda nada en la base real'; b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;background:#1A1A1A;border:1px solid #E3B341;color:#E3B341;font-size:12px;padding:4px 10px;border-radius:8px;pointer-events:none;'; document.body.appendChild(b); });
     window.fetch = function (url, opciones) {
       if (typeof url !== "string" || url.indexOf(API_URL) !== 0) return _fetchOriginal(url, opciones);
       let destino = url, o = opciones;
@@ -2986,11 +3002,11 @@ function cxEntrada(pregunta) {
       (pregunta.opciones || []).map((o, i) => '<button type="button" style="' + CX_BTN2 + '" onclick="cxResponder(' + i + ')">' + cxE(o) + '</button>').join('') + '</div></div>';
   }
   h += '<label style="' + CX_LBL + '">Instrucción (escribe, o usa el micrófono de tu teclado)</label>' +
-    '<textarea id="cxTexto" rows="5" placeholder="Ej. Compra a Don Pedro, pesado, Q 12 la libra. Las fotos traen los aretes y pesos." style="' + CX_IN + 'width:100%;margin-bottom:10px;">' + cxE(CX.texto) + '</textarea>' +
+    '<textarea id="cxTexto" rows="5" placeholder="Ej. Compra a Don Pedro, pesado, Q 12 la libra. Las fotos traen los aretes y pesos. Para corregir algo ya guardado escribe: rectificar una venta." style="' + CX_IN + 'width:100%;margin-bottom:10px;">' + cxE(CX.texto) + '</textarea>' +
     '<label style="' + CX_LBL + '">Fotos o capturas (hasta 6)</label>' +
     '<input type="file" id="cxFotos" accept="image/*" multiple style="width:100%;color:#EDEDED;margin-bottom:4px;" onchange="cxFotosCambio(this)">' +
     '<div id="cxVista" style="font-size:13px;color:#9A9A9A;margin-bottom:12px;">' + (CX.fotos.length ? CX.fotos.length + ' foto(s) cargada(s). Si quieres cambiarlas, vuelve a elegirlas.' : '') + '</div>' +
-    '<button type="button" id="cxLeerBtn" onclick="cxLeer()" style="' + CX_BTN + 'width:100%;">Leer con Claude</button><button type="button" onclick="cxRxInicio()" style="' + CX_BTN2 + 'width:100%;margin-top:8px;">Rectificar una orden ya guardada</button><div id="cxMsg" style="margin-top:10px;font-size:14px;"></div>';
+    '<button type="button" id="cxLeerBtn" onclick="cxLeer()" style="' + CX_BTN + 'width:100%;">Leer con Claude</button><div id="cxMsg" style="margin-top:10px;font-size:14px;"></div>';
   cxCuerpo(h);
   CX._pregunta = pregunta || null;
 }
@@ -2999,7 +3015,10 @@ function cxResponder(i) { const p = CX._pregunta; if (!p) return; CX.aclar = p.p
 async function cxLeer() {
   const t = document.getElementById('cxTexto'); if (t) CX.texto = t.value.trim();
   if (!CX.fotos.length && !CX.texto) { cxMsg('Escribe la instrucción o sube una foto.'); return; }
-  if (!CX.fotos.length && /^\s*rectificar/i.test(CX.texto)) { cxRxInicio(); return; }
+  if (!CX.fotos.length && /^\s*(rectific|corregir|modificar|cambiar)/i.test(CX.texto) && /rectific|corregi|modific|cambiar/i.test(CX.texto) && !/\d{3,}/.test(CX.texto)) {
+    if (/venta/i.test(CX.texto)) cxRxVentas(); else cxRxInicio();
+    return;
+  }
   const btn = document.getElementById('cxLeerBtn'); btn.disabled = true; btn.textContent = 'Leyendo… (puede tardar unos segundos)';
   try {
     const cuerpo = { texto: CX.texto, respuestaAclaracion: CX.aclar || undefined };
@@ -3420,6 +3439,7 @@ async function cxRxAplicar() {
   try {
     const r = await cxPost(CX_RECT, { accion: 'RECTIFICAR_VENTA', pin: pin, idVenta: d.idVenta, cliente: d.cliente.trim(), fecha: cxISO(d.fecha), lineas: d.filas.map(f => ({ llave: f.uid, peso: cxNum(f.peso) || 0, precio: cxNum(f.precio) || 0 })) });
     if (r.error) { cxMsg(r.error); b.disabled = false; b.textContent = 'Confirmar rectificación'; return; }
+    if (r.prueba) { cxCuerpo('<div style="font-size:18px;font-weight:600;margin-bottom:8px;">Prueba terminada: no se guardó nada</div><div style="white-space:pre-line;margin-bottom:14px;">' + cxE('Así habría quedado ' + d.idVenta + ':' + (r.cambios ? '\n- ' + r.cambios.join('\n- ') : '\n(sin cambios)') + '\n\nEl PIN sí se verificó de verdad.') + '</div><button type="button" onclick="cxRxForm()" style="' + CX_BTN2 + 'width:100%;margin-bottom:8px;">Seguir editando</button><button type="button" onclick="cxNueva()" style="' + CX_BTN2 + 'width:100%;">Salir</button>'); return; }
     let aviso = '';
     if (r.huboCambios) {
       try {
