@@ -3865,7 +3865,7 @@ function cxEntrada(pregunta) {
     '<textarea id="cxTexto" rows="5" placeholder="Ej. Compra a Don Pedro, pesado, Q 12 la libra. Las fotos traen los aretes y pesos." style="' + CX_IN + 'width:100%;margin-bottom:10px;">' + cxE(CX.texto) + '</textarea>' +
     '<label style="' + CX_LBL + '">Fotos o capturas (hasta 6)</label>' +
     '<input type="file" id="cxFotos" accept="image/*" multiple style="width:100%;color:#EDEDED;margin-bottom:4px;" onchange="cxFotosCambio(this)">' +
-    '<div id="cxVista" style="font-size:13px;color:#9A9A9A;margin-bottom:12px;">' + (CX.fotos.length ? CX.fotos.length + ' foto(s) lista(s)' : '') + '</div>' +
+    '<div id="cxVista" style="font-size:13px;color:#9A9A9A;margin-bottom:12px;">' + (CX.fotos.length ? CX.fotos.length + ' foto(s) cargada(s). Si quieres cambiarlas, vuelve a elegirlas.' : '') + '</div>' +
     '<button type="button" id="cxLeerBtn" onclick="cxLeer()" style="' + CX_BTN + 'width:100%;">Leer con Claude</button><div id="cxMsg" style="margin-top:10px;font-size:14px;"></div>';
   cxCuerpo(h);
   CX._pregunta = pregunta || null;
@@ -4161,7 +4161,7 @@ async function cxGuardar() {
   try {
     // 1. Imágenes primero (auditoría). Si fallan, no se guarda nada.
     if (CX.imgs.length && !CX.imgsGuardadas) {
-      const ri = await cxPost(CX_LEER, { accion: 'GUARDAR_IMAGENES', idCaptura: CX.idCap, imagenes: CX.imgs.map(i => ({ datos: i.datos, tipo: i.tipo, rol: CX.rolImg, nombre: i.nombre })) });
+      const ri = await cxPost(CX_LEER, { accion: 'GUARDAR_IMAGENES', accionRegistro: CX.tipo, idCaptura: CX.idCap, imagenes: CX.imgs.map(i => ({ datos: i.datos, tipo: i.tipo, rol: CX.rolImg, nombre: i.nombre })) });
       if (ri.error) throw new Error('No se pudieron guardar las imágenes: ' + ri.error + ' No se registró nada.');
       CX.imgsGuardadas = true;
     }
