@@ -3038,7 +3038,7 @@ function cxParecidos(x) {
   return lista.filter(a => cerca(x, cxNz(a.id_interno)) || cerca(x, cxNz(a.arete_origen))).slice(0, 6);
 }
 function cxBuscar(f, modo) {
-  const as = cxAnimales(), q = String(f.q || '').trim(); f.uid = ''; f.cands = []; f.baja = null; f.sim = []; f.estado = q ? 'ninguno' : 'vacio';
+  const as = cxAnimales(), q = String(f.q || '').trim(); f.uid = ''; f.cands = []; f.baja = null; f.sim = []; f.loteSel = ''; f.estado = q ? 'ninguno' : 'vacio';
   if (!q) return;
   const x = cxNz(q), porId = as.filter(a => a.id_interno && cxNz(a.id_interno) === x), porAr = as.filter(a => a.arete_origen && cxNz(a.arete_origen) === x);
   let c = modo === 'asignar' ? porAr : (f.ref === 'arete' ? porAr : porId);
@@ -3201,10 +3201,24 @@ function cxEstado(i) {
   else if (f.estado === 'ninguno') {
     h = '<div style="color:#E3B341;">⚠ No existe ningún animal con «' + cxE(f.q) + '» en la base.</div>';
     if (f.sim && f.sim.length) h += '<div style="font-size:12px;color:#9A9A9A;margin-top:2px;">¿Es alguno de estos?</div>' + cxSel([['', 'Elegir el correcto…']].concat(f.sim.map(c => [c.llave + (c._baja ? '|baja' : ''), cxEtiq(c) + (c._baja ? ' (ya dado de baja)' : '')])), '', "cxElegirSim(" + i + ",this.value)", 'width:100%;font-size:12px;');
+    h += cxPorLote(i);
   }
   else h = '<span style="color:#9A9A9A;">—</span>';
   return h;
 }
+function cxRepintar(i) { (CX.tipo === 'venta' ? cxVentaPintarFila : cxPintarEstado)(i); (CX.tipo === 'venta' ? cxVentaKpi : cxAnKpi)(); }
+// Buscar a mano por lote de compra: se elige el lote y luego el animal (los ya usados en este documento no salen).
+function cxPorLote(i) {
+  const f = CX.d.filas[i], as = cxAnimales(), usados = CX.d.filas.map((z, k) => k !== i && z.estado === 'ok' ? z.uid : '').filter(Boolean);
+  const lotes = [...new Set(as.map(a => a.lote_id).filter(Boolean))].sort();
+  let h = '<div style="font-size:12px;color:#9A9A9A;margin-top:6px;">O búscalo por lote de compra:</div>' + cxSel([['', 'Elegir lote…']].concat(lotes.map(l => [l, l])), f.loteSel || '', "cxLoteFila(" + i + ",this.value)", 'width:100%;font-size:12px;');
+  if (f.loteSel) {
+    const c = as.filter(a => a.lote_id === f.loteSel && !usados.includes(a.llave)).sort((a, b) => String(a.arete_origen || a.id_interno).localeCompare(String(b.arete_origen || b.id_interno), undefined, { numeric: true }));
+    h += cxSel([['', c.length + ' animales en ' + f.loteSel + ': elige…']].concat(c.map(a => [a.llave, cxEtiq(a) + (a.peso_compra ? ' · compra ' + cxL(a.peso_compra) + ' lb' : '')])), '', "cxElegirSim(" + i + ",this.value)", 'width:100%;font-size:12px;margin-top:4px;');
+  }
+  return h;
+}
+function cxLoteFila(i, l) { CX.d.filas[i].loteSel = l; const e = document.getElementById('cxst-' + i); if (e) e.innerHTML = cxEstado(i); }
 function cxElegirSim(i, v) {
   if (!v) return; const f = CX.d.filas[i], uid = v.split('|')[0];
   if (v.indexOf('|baja') > 0) { f.baja = cxBajas().find(b => b.llave === uid) || null; f.estado = 'baja'; f.uid = ''; } else { f.uid = uid; f.estado = 'ok'; }
