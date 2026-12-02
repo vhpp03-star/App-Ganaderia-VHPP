@@ -556,16 +556,6 @@
   </div>
 
   <!-- MODALES DE COMPRAS/LOGÍSTICA INTACTOS -->
-  <div class="modal-overlay" id="modalPegado">
-    <div class="modal">
-      <h2 style="margin-top:0;">Pegado Mágico</h2>
-      <textarea id="textoPegado" rows="8"></textarea>
-      <div class="modal-botones">
-        <button class="btn-cancelar" onclick="cerrarModalPegado()">Cancelar</button><button onclick="procesarPegado()">Crear Filas</button>
-      </div>
-    </div>
-  </div>
-
   <div class="modal-overlay" id="modalLogistica">
     <div class="modal">
       <h2 style="margin-top:0; color: var(--verde-oscuro);">Generar Orden de Compra</h2>
@@ -627,28 +617,6 @@
   </div>
 
   <!-- NUEVO: MODAL ACTUALIZAR INGRESO INTELIGENTE -->
-  <div class="modal-overlay" id="modalIngreso">
-    <div class="modal" style="max-width: 650px;">
-      <h2 style="margin-top:0; color: #2E2E30;">Actualizar Ingreso</h2>
-
-      <div id="pasoPegarIngreso">
-        <p style="font-size: 13px; color: #6E6E6E; margin-top: -10px;">Pega la información complementaria (Arete, ID, Sexo, Características, Peso, Ubicación, Fecha Ingreso Engorda). Busca en toda la base — no hace falta elegir Lote.</p>
-        <textarea id="textoIngreso" rows="8" placeholder="Ejemplo:&#10;2514, 101, H, Blanco, 455, N/A, 24/09/2026&#10;N/A, 205, M, Chaparro rojo, 765, N/A, N/A"></textarea>
-        <div class="modal-botones">
-          <button class="btn-cancelar" onclick="cerrarModalIngreso()">Cancelar</button>
-          <button onclick="buscarAnimalesIngreso()" id="btnBuscarIngreso" style="background-color: #2E2E30;">Buscar Animales</button>
-        </div>
-      </div>
-
-      <div id="pasoResultadosIngreso" style="display:none;">
-        <div id="listaResultadosIngreso" style="max-height: 55vh; overflow-y: auto;"></div>
-        <div class="modal-botones">
-          <button class="btn-cancelar" onclick="cerrarModalIngreso()">Cancelar</button>
-          <button onclick="aplicarCambiosIngreso()" id="btnAplicarIngreso" style="background-color: #3A3A3B;" disabled>Aplicar Cambios</button>
-        </div>
-      </div>
-    </div>
-  </div>
   
   <!-- NUEVO: MODAL PEGAR DATOS DE VENTA -->
   <div class="modal-overlay" id="modalPegadoVenta">
@@ -2877,88 +2845,14 @@
         .catch(() => { btn.disabled = false; btn.textContent = txt; msg.innerHTML = '<div class="u-error">Error de conexión. No se guardó nada; intenta de nuevo.</div>'; });
     }
 
-    // --- FUNCIONES DE COMPRAS INTACTAS ---
-    function agregarFilaAnimal(datos = {}) {
-      const tbody = document.getElementById('tablaAnimalesBody');
-      const tr = document.createElement('tr');
-      const arete = datos.arete || ''; const peso = datos.peso || '';
-      const precio = datos.precio || document.getElementById('compraPrecio').value || '';
-      const sexo = String(datos.sexo || 'M').toUpperCase().charAt(0) === 'H' ? 'H' : 'M';
-      tr.innerHTML = `
-        <td><input type="text" placeholder="Origen" class="inp-arete" value="${arete}"></td>
-        <td><input type="number" placeholder="Lbs" class="inp-peso" value="${peso}" oninput="recalcularResumen()"></td>
-        <td><input type="number" placeholder="Q" class="inp-precio" value="${precio}" oninput="recalcularResumen()"></td>
-        <td><input type="text" placeholder="ID Interno" class="inp-id" value="${datos.id || ''}"></td>
-        <td><select class="inp-sexo" onchange="recalcularResumen()"><option value="M" ${sexo==='M'?'selected':''}>Macho</option><option value="H" ${sexo==='H'?'selected':''}>Hembra</option></select></td>
-        <td><input type="text" placeholder="Rasgos" class="inp-rasgos" value="${datos.rasgos || ''}"></td>
-        <td><input type="text" placeholder="Ubicación" class="inp-ubicacion" value="${datos.ubicacion || ''}"></td>
-        <td><button class="btn-eliminar" onclick="eliminarFila(this)">X</button></td>
-      `;
-      tbody.appendChild(tr); recalcularResumen();
-    }
 
-    function eliminarFila(btn) { btn.closest('tr').remove(); recalcularResumen(); }
 
-    function recalcularResumen() {
-      const filas = document.querySelectorAll('#tablaAnimalesBody tr');
-      const modalidad = document.getElementById('compraModalidad').value;
-      let cant = 0, totalLbs = 0, sumaPrecios = 0, totalPagar = 0, machos = 0, hembras = 0;
-      
-      filas.forEach(fila => {
-        const peso = parseFloat(fila.querySelector('.inp-peso').value) || 0;
-        const precio = parseFloat(fila.querySelector('.inp-precio').value) || 0;
-        const arete = fila.querySelector('.inp-arete').value.trim();
-        const sexo = fila.querySelector('.inp-sexo').value;
-
-        if(peso > 0 || arete !== "") {
-          cant++; totalLbs += peso; sumaPrecios += precio;
-          if(sexo === 'M') machos++; else if(sexo === 'H') hembras++;
-          if (modalidad === 'Pesado') totalPagar += (peso * precio); else totalPagar += precio;
-        }
-      });
-
-      const prom = cant > 0 ? (sumaPrecios / cant) : 0;
-      const pesoProm = cant > 0 ? (totalLbs / cant) : 0; 
-      
-      document.getElementById('resCant').innerText = cant;
-      document.getElementById('resLbs').innerText = totalLbs.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
-      document.getElementById('resPesoProm').innerText = pesoProm.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + " lbs";
-      document.getElementById('resProm').innerText = "Q " + prom.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
-      document.getElementById('resPagar').innerText = "Q " + totalPagar.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
-      
-      totalesGlobales = { cant, totalLbs, pesoProm, prom, totalPagar, machos, hembras };
-    }
 
     function _limpiarNA(v) {
       const t = (v || '').trim();
       return t.toUpperCase() === 'N/A' ? '' : t;
     }
 
-    function abrirModalPegado() { document.getElementById('modalPegado').style.display = 'flex'; }
-    function cerrarModalPegado() { document.getElementById('modalPegado').style.display = 'none'; document.getElementById('textoPegado').value = ''; }
-    function procesarPegado() {
-      const texto = document.getElementById('textoPegado').value.trim();
-      if(!texto) return;
-      texto.split('\n').forEach(filaTexto => {
-        if(filaTexto.trim() === '') return;
-        // Omitir la fila de encabezado si el Gem la incluye
-        if (/^(id\s*origen|arete\s*\/?\s*origen)/i.test(filaTexto.trim())) return;
-        let cols = filaTexto.split(',');
-        // Orden fijo y oficial del Gem "Transcriptor Compras VHPP" (ver sus instrucciones):
-        // AreteOrigen, IDInterno, Sexo, Caracteristicas, Peso, Ubicacion, FechaIngresoEngorda
-        // (ID Interno normalmente viene N/A y se asigna después con "Actualizar Ingreso".
-        // FechaIngresoEngorda (cols[6]) todavía no tiene campo en esta tabla — ver nota pendiente.)
-        agregarFilaAnimal({
-          arete: _limpiarNA(cols[0]),
-          id: _limpiarNA(cols[1]),
-          sexo: _limpiarNA(cols[2]),
-          rasgos: _limpiarNA(cols[3]),
-          peso: (cols[4] || '').replace(/[^0-9.]/g, '').trim(),
-          ubicacion: _limpiarNA(cols[5])
-        });
-      });
-      cerrarModalPegado();
-    }
 
     function generarCamposTransporte() {
       const cant = parseInt(document.getElementById('ordCantCamiones').value) || 1;
@@ -2977,39 +2871,6 @@
       }
     }
 
-    function guardarCompra() {
-      const loteId = document.getElementById('compraLote').value;
-      const fecha = document.getElementById('compraFecha').value;
-      const modalidad = document.getElementById('compraModalidad').value;
-      if (!loteId || !fecha) { alert("Lote y Fecha son obligatorios."); return; }
-      if (!document.getElementById('compraDestino').value) { alert("Elige el destino de esta compra: Levante o Engorde."); return; }
-
-      datosGlobalesAnimales = []; 
-      document.querySelectorAll('#tablaAnimalesBody tr').forEach(fila => {
-        const arete = fila.querySelector('.inp-arete').value.trim();
-        const peso = parseFloat(fila.querySelector('.inp-peso').value) || 0;
-        const precio = parseFloat(fila.querySelector('.inp-precio').value) || 0;
-        let costo = modalidad === 'Pesado' ? (peso * precio) : precio;
-        if (arete || peso) {
-          datosGlobalesAnimales.push({
-            areteOrigen: arete, peso: peso, precio: precio, costo: costo,
-            idAnimal: fila.querySelector('.inp-id').value.trim(), 
-            sexo: fila.querySelector('.inp-sexo').value === 'M' ? 'Macho' : 'Hembra', 
-            rasgos: fila.querySelector('.inp-rasgos').value.trim(),
-            ubicacion: fila.querySelector('.inp-ubicacion').value.trim()
-          });
-        }
-      });
-      if (datosGlobalesAnimales.length === 0) { alert("Agrega al menos un animal."); return; }
-
-      const boton = document.getElementById('btnGuardarCompra'); boton.innerText = "Guardando..."; boton.disabled = true;
-
-      fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: "CREAR_COMPRA", loteId: loteId, fechaCompra: fecha, destino: document.getElementById('compraDestino').value, modalidad: modalidad, animales: datosGlobalesAnimales })
-      }).then(res => res.json()).then(res => {
-        if(res.error) alert("Error: " + res.error); else document.getElementById('modalLogistica').style.display = 'flex';
-        boton.innerText = "💾 Guardar Compra en Inventario"; boton.disabled = false;
-      }).catch(err => { alert("Error de red."); boton.disabled = false; });
-    }
 
     function generarOrdenes() {
       const vendedor = document.getElementById('ordVendedor').value;
@@ -3042,10 +2903,8 @@
 
     function cerrarTodo() {
       document.getElementById('modalLogistica').style.display = 'none';
-      document.getElementById('tablaAnimalesBody').innerHTML = ''; 
       document.getElementById('ordVendedor').value = ''; document.getElementById('ordFinca').value = '';
       document.getElementById('ordCantCamiones').value = 1; generarCamposTransporte();
-      agregarFilaAnimal(); 
     }
 
     // --- FUNCIONES DE LOTES Y MINI OFICINA ---
@@ -3228,163 +3087,8 @@
       });
     }
 
-    // ============================================================
-    // NUEVO: ACTUALIZAR INGRESO INTELIGENTE
-    // ============================================================
-    let resultadosIngresoGlobal = [];
+    // Lista de todos los animales (la usan las ventas para buscar).
     let todosAnimalesCache = null;
-
-    function abrirModalIngreso() {
-      document.getElementById('modalIngreso').style.display = 'flex';
-      document.getElementById('pasoPegarIngreso').style.display = 'block';
-      document.getElementById('pasoResultadosIngreso').style.display = 'none';
-      document.getElementById('textoIngreso').value = '';
-      resultadosIngresoGlobal = [];
-      todosAnimalesCache = null; // se refresca cada vez que se abre, por si hubo cambios
-    }
-
-    function cerrarModalIngreso() {
-      document.getElementById('modalIngreso').style.display = 'none';
-    }
-
-    function parsearLineasIngreso(texto) {
-      const lineas = [];
-      texto.trim().split('\n').forEach(l => {
-        if (!l.trim()) return;
-        // Ignorar basura: cercas de código (```), marcadores y líneas sin forma de dato
-        if (/^[\s`'"._\-~*#>|]+$/.test(l) || /^\s*```/.test(l)) return;
-        let cols = l.split(',');
-        if (cols.length < 5) cols = l.split('\t');
-        if (cols.length < 5) return;
-        const c0 = (cols[0] || '').trim(), c1 = (cols[1] || '').trim();
-        const vacio = v => !v || /^(n\/?a|-|—)$/i.test(v);
-        if (vacio(c0) && vacio(c1)) return;
-        lineas.push({
-          areteOrigen: (cols[0] || '').trim(),
-          idInterno: (cols[1] || '').trim(),
-          sexo: (cols[2] || '').trim(),
-          caracteristicas: (cols[3] || '').trim(),
-          peso: (cols[4] || '').replace(/[^0-9.]/g, '').trim(),
-          fechaIngresoEngorda: (cols[6] || '').trim()
-        });
-      });
-      return lineas;
-    }
-
-    function buscarAnimalesIngreso() {
-      const texto = document.getElementById('textoIngreso').value.trim();
-      if (!texto) { alert('Pega la información primero.'); return; }
-      const lineas = parsearLineasIngreso(texto);
-      if (lineas.length === 0) { alert('No se pudo leer ninguna línea.'); return; }
-
-      const boton = document.getElementById('btnBuscarIngreso');
-      boton.innerText = 'Buscando...'; boton.disabled = true;
-
-      fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'BUSCAR_ANIMALES_INGRESO', lineas: lineas }) })
-        .then(res => res.json())
-        .then(res => {
-          boton.innerText = 'Buscar Animales'; boton.disabled = false;
-          if (res.error) { alert('Error: ' + res.error); return; }
-          resultadosIngresoGlobal = res.resultados.map(r => ({ ...r, decisionFila: null }));
-          mostrarResultadosIngreso();
-        })
-        .catch(() => { boton.innerText = 'Buscar Animales'; boton.disabled = false; alert('Error de red.'); });
-    }
-
-    function etiquetaLinea(linea) {
-      const areteValido = linea.areteOrigen && linea.areteOrigen.toUpperCase() !== 'N/A';
-      if (areteValido) return `Arete ${linea.areteOrigen}`;
-      return linea.idInterno ? `ID ${linea.idInterno}` : '(sin identificador)';
-    }
-
-    function mostrarResultadosIngreso() {
-      document.getElementById('pasoPegarIngreso').style.display = 'none';
-      document.getElementById('pasoResultadosIngreso').style.display = 'block';
-      const cont = document.getElementById('listaResultadosIngreso');
-      cont.innerHTML = '';
-
-      resultadosIngresoGlobal.forEach((r, idx) => {
-        const div = document.createElement('div');
-        div.style.cssText = 'border:1px solid #E2E8F0;border-radius:6px;padding:10px;margin-bottom:10px;font-size:13px;';
-
-        let html = `<strong>${etiquetaLinea(r.linea)}</strong><br>`;
-
-        if (r.anomalia) {
-          html += `<div style="color:#C53030;margin:4px 0;">⚠️ ${r.anomalia}</div>`;
-        }
-
-        if (esDuplicadoIngreso(idx)) {
-          html += `<div style="color:#C53030;">⚠️ Este animal ya quedó asignado a otra línea de esta lista. Esta línea se omite (revisa si repetiste el dato).</div>`;
-        } else if (r.estado === 'encontrado') {
-          html += `<div style="color:#2E2E31;">✅ Encontrado — se completará:</div><ul style="margin:4px 0 4px 18px;">`;
-          r.cambios.forEach(c => html += `<li>${c.campo}: ${c.valor}</li>`);
-          html += `</ul>`;
-        } else if (r.estado === 'sin_cambios') {
-          html += `<div style="color:#6E6E6E;">ℹ️ Sin cambios que aplicar (ya estaba completo).</div>`;
-        } else if (r.estado === 'varios') {
-          if (r.decisionFila) {
-            const elegido = r.candidatos.find(c => c.filaSheet === r.decisionFila);
-            html += `<div style="color:#2E2E31;">✅ Asignado a ${elegido.loteId} (${elegido.sexo}, ${elegido.caracteristicas || 'sin rasgos'})</div>`;
-          } else {
-            html += r.aproximado
-              ? `<div style="color:#B7791F;">⚠️ No hay uno exactamente igual, pero hay un posible match (difiere en ceros). Confírmalo:</div>`
-              : `<div style="color:#B7791F;">⚠️ Varios animales posibles, elige uno:</div>`;
-            const ocupadas = filasOcupadasIngreso(idx);
-            const libres = r.candidatos.filter(c => !ocupadas.has(Number(c.filaSheet)));
-            if (libres.length === 0) html += `<div style="color:#C53030;">Todos los posibles ya fueron asignados a otras líneas.</div>`;
-            libres.forEach((c, ci) => {
-              html += `<label style="display:block;margin:3px 0;"><input type="radio" name="sel_${idx}" onclick="seleccionarCandidato(${idx}, ${c.filaSheet})"> ${c.loteId} — ${r.aproximado ? 'arete ' + (c.arete || '—') + ', ID ' + (c.idAnimal || '—') + ', ' : ''}${c.sexo || '—'}, ${c.caracteristicas || '(sin rasgos)'}, comprado ${c.fechaCompra || '—'}</label>`;
-            });
-          }
-        } else if (r.estado === 'ninguno') {
-          if (r.decisionFila) {
-            html += `<div style="color:#2E2E31;">✅ Asignado manualmente.</div>`;
-          } else {
-            html += `<div style="color:#C53030;">❌ No se encontró ningún animal que coincida.</div>`;
-            html += `<button onclick="toggleBuscadorManual(${idx})" style="background-color:#A0AEC0;font-size:12px;padding:6px 10px;margin-top:4px;">Buscar manualmente</button>`;
-            html += `<div id="buscadorManual_${idx}" style="display:none;margin-top:6px;"></div>`;
-          }
-        }
-
-        div.innerHTML = html;
-        cont.appendChild(div);
-      });
-
-      actualizarBotonAplicarIngreso();
-    }
-
-    // Animales ya tomados por OTRAS líneas de esta misma pegada (automáticos o elegidos): no vuelven a ofrecerse.
-    function filasOcupadasIngreso(idxActual) {
-      const usados = new Set();
-      resultadosIngresoGlobal.forEach((r, i) => {
-        if (i === idxActual) return;
-        if (r.decisionFila) usados.add(Number(r.decisionFila));
-        else if ((r.estado === 'encontrado' || r.estado === 'sin_cambios') && r.filaSheet && !esDuplicadoIngreso(i)) usados.add(Number(r.filaSheet));
-      });
-      return usados;
-    }
-    // Dos líneas que apuntan automáticamente al mismo animal: la primera se queda con él, la segunda se marca.
-    function esDuplicadoIngreso(idx) {
-      const r = resultadosIngresoGlobal[idx];
-      if (!r || !(r.estado === 'encontrado' || r.estado === 'sin_cambios') || !r.filaSheet) return false;
-      for (let i = 0; i < idx; i++) {
-        const o = resultadosIngresoGlobal[i];
-        if (o.decisionFila && Number(o.decisionFila) === Number(r.filaSheet)) return true;
-        if ((o.estado === 'encontrado' || o.estado === 'sin_cambios') && o.filaSheet && Number(o.filaSheet) === Number(r.filaSheet)) return true;
-      }
-      return false;
-    }
-
-    function seleccionarCandidato(idx, filaSheet) {
-      if (filasOcupadasIngreso(idx).has(Number(filaSheet))) {
-        alert('Ese animal ya está asignado a otra línea de esta misma lista.');
-        mostrarResultadosIngreso();
-        return;
-      }
-      resultadosIngresoGlobal[idx].decisionFila = filaSheet;
-      mostrarResultadosIngreso();
-    }
-
     function obtenerTodosAnimales(callback) {
       if (todosAnimalesCache) { callback(todosAnimalesCache); return; }
       fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'LISTAR_TODOS_ANIMALES' }) })
@@ -3392,78 +3096,21 @@
         .then(res => { todosAnimalesCache = res.animales || []; callback(todosAnimalesCache); });
     }
 
-    function toggleBuscadorManual(idx) {
-      const cont = document.getElementById(`buscadorManual_${idx}`);
-      const mostrar = cont.style.display === 'none';
-      cont.style.display = mostrar ? 'block' : 'none';
-      if (!mostrar) return;
-      cont.innerHTML = `<input type="text" placeholder="Escribe lote, arete, ID, sexo, fecha o características..." oninput="filtrarBuscadorManual(${idx}, this.value)">
-        <div id="resultadosBuscadorManual_${idx}" style="margin-top:6px; max-height: 220px; overflow-y: auto;"></div>`;
-      obtenerTodosAnimales(() => filtrarBuscadorManual(idx, ''));
-    }
 
-    function filtrarBuscadorManual(idx, texto) {
-      const t = texto.toLowerCase();
-      const ocupadasM = filasOcupadasIngreso(idx);
-      const resultados = (todosAnimalesCache || []).filter(a => {
-        if (ocupadasM.has(Number(a.filaSheet))) return false;
-        return (a.loteId || '').toLowerCase().includes(t) ||
-               (a.arete || '').toString().toLowerCase().includes(t) ||
-               (a.idAnimal || '').toString().toLowerCase().includes(t) ||
-               (a.sexo || '').toLowerCase().includes(t) ||
-               (a.caracteristicas || '').toLowerCase().includes(t) ||
-               (a.fechaCompra || '').toLowerCase().includes(t);
-      }).slice(0, 50);
 
-      const cont = document.getElementById(`resultadosBuscadorManual_${idx}`);
-      if (resultados.length === 0) { cont.innerHTML = '<em>Sin resultados — prueba con otro término.</em>'; return; }
-      let aviso = '';
-      if ((todosAnimalesCache || []).length > 50 && resultados.length === 50) {
-        aviso = '<div style="color:#B7791F;font-size:12px;margin-bottom:4px;">Mostrando los primeros 50 — escribe algo más específico si no ves el animal.</div>';
-      }
-      cont.innerHTML = aviso + resultados.map(a =>
-        `<label style="display:block;margin:3px 0;"><input type="radio" name="man_${idx}" onclick="seleccionarCandidato(${idx}, ${a.filaSheet})"> ${a.loteId} — Arete:${a.arete || '—'} ID:${a.idAnimal || '—'}, ${a.sexo || '—'}, ${a.caracteristicas || '(sin rasgos)'}, comprado ${a.fechaCompra || '—'}</label>`
-      ).join('');
-    }
 
-    function _lineaResuelta(r) {
-      if (esDuplicadoIngreso(resultadosIngresoGlobal.indexOf(r))) return true;
-      return r.estado === 'encontrado' || r.estado === 'sin_cambios' || !!r.decisionFila;
-    }
 
-    function actualizarBotonAplicarIngreso() {
-      const boton = document.getElementById('btnAplicarIngreso');
-      const pendientes = resultadosIngresoGlobal.filter(r => !_lineaResuelta(r)).length;
-      if (pendientes > 0) {
-        boton.disabled = true;
-        boton.innerText = `Faltan ${pendientes} por asignar`;
-      } else {
-        boton.disabled = false;
-        boton.innerText = 'Aplicar Cambios';
-      }
-    }
 
-    function aplicarCambiosIngreso() {
-      const items = resultadosIngresoGlobal
-        .filter((r, i) => (r.estado === 'encontrado' || r.decisionFila) && !esDuplicadoIngreso(i))
-        .map(r => ({ filaSheet: r.filaSheet || r.decisionFila, linea: r.linea }));
 
-      if (items.length === 0) { cerrarModalIngreso(); return; }
+    // Animales ya tomados por OTRAS líneas de esta misma pegada (automáticos o elegidos): no vuelven a ofrecerse.
+    // Dos líneas que apuntan automáticamente al mismo animal: la primera se queda con él, la segunda se marca.
 
-      const boton = document.getElementById('btnAplicarIngreso');
-      boton.innerText = 'Guardando...'; boton.disabled = true;
 
-      fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'APLICAR_INGRESO', items: items }) })
-        .then(res => res.json())
-        .then(res => {
-          alert(res.mensaje || 'Listo.');
-          cerrarModalIngreso();
-        })
-        .catch(() => {
-          alert('Error de red.');
-          boton.innerText = 'Aplicar Cambios'; boton.disabled = false;
-        });
-    }
+
+
+
+
+
   </script>
 
   <script>
