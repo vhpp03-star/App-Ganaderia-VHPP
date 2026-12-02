@@ -2990,7 +2990,7 @@ function cxEntrada(pregunta) {
     '<label style="' + CX_LBL + '">Fotos o capturas (hasta 6)</label>' +
     '<input type="file" id="cxFotos" accept="image/*" multiple style="width:100%;color:#EDEDED;margin-bottom:4px;" onchange="cxFotosCambio(this)">' +
     '<div id="cxVista" style="font-size:13px;color:#9A9A9A;margin-bottom:12px;">' + (CX.fotos.length ? CX.fotos.length + ' foto(s) cargada(s). Si quieres cambiarlas, vuelve a elegirlas.' : '') + '</div>' +
-    '<button type="button" id="cxLeerBtn" onclick="cxLeer()" style="' + CX_BTN + 'width:100%;">Leer con Claude</button><div id="cxMsg" style="margin-top:10px;font-size:14px;"></div>';
+    '<button type="button" id="cxLeerBtn" onclick="cxLeer()" style="' + CX_BTN + 'width:100%;">Leer con Claude</button><button type="button" onclick="cxRxInicio()" style="' + CX_BTN2 + 'width:100%;margin-top:8px;">Rectificar una orden ya guardada</button><div id="cxMsg" style="margin-top:10px;font-size:14px;"></div>';
   cxCuerpo(h);
   CX._pregunta = pregunta || null;
 }
@@ -2999,6 +2999,7 @@ function cxResponder(i) { const p = CX._pregunta; if (!p) return; CX.aclar = p.p
 async function cxLeer() {
   const t = document.getElementById('cxTexto'); if (t) CX.texto = t.value.trim();
   if (!CX.fotos.length && !CX.texto) { cxMsg('Escribe la instrucción o sube una foto.'); return; }
+  if (!CX.fotos.length && /^\s*rectificar/i.test(CX.texto)) { cxRxInicio(); return; }
   const btn = document.getElementById('cxLeerBtn'); btn.disabled = true; btn.textContent = 'Leyendo… (puede tardar unos segundos)';
   try {
     const cuerpo = { texto: CX.texto, respuestaAclaracion: CX.aclar || undefined };
@@ -3221,7 +3222,7 @@ function cxEstado(i) {
   else h = '<span style="color:#9A9A9A;">—</span>';
   return h;
 }
-function cxRepintar(i) { (CX.tipo === 'venta' ? cxVentaPintarFila : cxPintarEstado)(i); (CX.tipo === 'venta' ? cxVentaKpi : cxAnKpi)(); }
+function cxRepintar(i) { if (CX.tipo === 'rect') { cxRxPintar(i); cxRxTot(); return; } (CX.tipo === 'venta' ? cxVentaPintarFila : cxPintarEstado)(i); (CX.tipo === 'venta' ? cxVentaKpi : cxAnKpi)(); }
 // Buscar a mano por lote de compra: se elige el lote y luego el animal (los ya usados en este documento no salen).
 function cxPorLote(i) {
   const f = CX.d.filas[i], as = cxAnimales(), usados = CX.d.filas.map((z, k) => k !== i && z.estado === 'ok' ? z.uid : '').filter(Boolean);
@@ -3238,7 +3239,7 @@ function cxElegirSim(i, v) {
   if (!v) return; const f = CX.d.filas[i], uid = v.split('|')[0];
   if (v.indexOf('|baja') > 0) { f.baja = cxBajas().find(b => b.llave === uid) || null; f.estado = 'baja'; f.uid = ''; } else { f.uid = uid; f.estado = 'ok'; }
   const a = cxAnimales().find(z => z.llave === uid) || f.baja; if (a) f.q = a.id_interno || a.arete_origen || f.q;
-  (CX.tipo === 'venta' ? cxVentaPintarFila : cxPintarEstado)(i); (CX.tipo === 'venta' ? cxVentaKpi : cxAnKpi)();
+  cxRepintar(i);
 }
 function cxElegir(i, uid) { const f = CX.d.filas[i]; f.uid = uid; f.estado = uid ? 'ok' : 'varios'; cxPintarEstado(i); cxAnKpi(); }
 function cxPintarEstado(i) { const e = document.getElementById('cxst-' + i); if (e) e.innerHTML = cxEstado(i); }
@@ -3319,6 +3320,119 @@ function cxVentaForm() {
   document.getElementById('cxForm').innerHTML = h; cxVentaKpi();
   const b = document.getElementById('cxOk'); if (b) b.disabled = !d.revisado;
 }
+// ---------- Rectificar (se pide el PIN al confirmar) ----------
+const CX_RECT = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/rectificar";
+function cxRxInicio() {
+  CX.tipo = 'rect';
+  cxCuerpo('<div style="font-size:17px;font-weight:600;margin-bottom:4px;">¿Qué quieres rectificar?</div><div style="font-size:13px;color:#9A9A9A;margin-bottom:10px;">Nada se borra: lo anterior queda en la auditoría con su valor viejo y el nuevo. Al confirmar se pide tu PIN.</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" onclick="cxRxVentas()" style="' + CX_BTN + '">Una venta</button>' +
+    ['Una compra', 'Un movimiento', 'Una repesa', 'Un lote'].map(x => '<button type="button" disabled style="' + CX_BTN2 + 'opacity:.45;">' + x + ' (pronto)</button>').join('') + '</div>' +
+    '<div style="margin-top:12px;"><button type="button" onclick="cxNueva()" style="' + CX_BTN2 + '">Volver</button></div><div id="cxMsg" style="margin-top:10px;font-size:14px;"></div>');
+}
+async function cxRxVentas() {
+  cxCuerpo('<div style="color:#9A9A9A;">Buscando las ventas…</div>');
+  try {
+    const r = await cxPost(CX_RECT, { accion: 'LISTAR_VENTAS' });
+    if (r.error) { cxRxInicio(); cxMsg(r.error); return; }
+    if (typeof RP !== 'undefined' && !RP.datos) await cxCargarAnimales();
+    await cxCargarBajas();
+    CX.rx = { ventas: r.ventas || [], abierta: '' }; cxRxLista();
+  } catch (e) { cxRxInicio(); cxMsg((e && e.message) || 'Sin conexión.'); }
+}
+function cxRxLista() {
+  const vs = CX.rx.ventas;
+  let h = '<div style="font-size:17px;font-weight:600;margin-bottom:4px;">¿Cuál venta rectificamos?</div><div style="font-size:13px;color:#9A9A9A;margin-bottom:10px;">De la más reciente a la más antigua. Si no es, sigue bajando.</div>';
+  h += vs.map(v => {
+    const ab = CX.rx.abierta === v.id, ars = v.lineas.map(l => l.idInterno ? 'ID ' + l.idInterno : (l.arete || '—'));
+    return '<div style="border:1px solid #3A3A3A;border-radius:10px;padding:10px 12px;margin-bottom:8px;"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;"><div><b>' + cxE(v.id) + '</b> · ' + cxE(cxFmt(v.fecha)) + ' · ' + cxE(v.cliente) + '</div>' +
+      '<button type="button" onclick="cxRxElegir(\'' + cxE(v.id) + '\')" style="' + CX_BTN + 'padding:6px 12px;">Es esta</button></div>' +
+      '<div style="font-size:13px;color:#9A9A9A;margin-top:4px;">' + v.n + ' animales · ' + (v.lb > 0 ? cxL(v.lb) + ' lb · ' : '') + cxQ(v.total) + ' · ' + cxE(v.modalidad || '') + '</div>' +
+      '<div style="font-size:12px;color:#9A9A9A;margin-top:4px;">' + cxE(ars.slice(0, ab ? 999 : 8).join(', ')) + (!ab && ars.length > 8 ? ' … ' : '') + (ars.length > 8 ? ' <a href="#" onclick="CX.rx.abierta=' + (ab ? "''" : "'" + cxE(v.id) + "'") + ';cxRxLista();return false;" style="color:#EDEDED;">' + (ab ? 'ver menos' : 'ver todos') + '</a>' : '') + '</div></div>';
+  }).join('') || '<div style="color:#9A9A9A;">Todavía no hay ventas.</div>';
+  h += '<button type="button" onclick="cxRxInicio()" style="' + CX_BTN2 + '">Atrás</button>';
+  cxCuerpo(h);
+}
+function cxRxElegir(id) {
+  const v = CX.rx.ventas.find(x => x.id === id); if (!v) return;
+  CX.rx.v = v;
+  CX.d = { idVenta: id, cliente: v.cliente, fecha: cxFmt(v.fecha), modalidad: v.modalidad || 'Pesado', placa: '', piloto: '',
+    filas: v.lineas.map(l => ({ existente: true, uid: l.llave, estado: 'ok', q: '', peso: l.peso == null ? '' : l.peso, precio: l.precio == null ? '' : l.precio, label: (l.idInterno ? 'ID ' + l.idInterno : 'Arete ' + (l.arete || '—')) + ' · ' + l.lote })) };
+  CX.rx.orig = JSON.parse(JSON.stringify(CX.d)); cxRxForm();
+}
+function cxRxEtq(f) { return f.existente ? f.label : cxEtiq(cxAnimales().find(z => z.llave === f.uid) || {}); }
+function cxRxTot() {
+  const d = CX.d, fijo = d.modalidad === 'Precio Fijo'; let n = 0, lb = 0, tot = 0;
+  d.filas.forEach(f => { if (f.estado !== 'ok') return; const p = cxNum(f.peso) || 0, pr = cxNum(f.precio) || 0; n++; lb += p; tot += fijo ? pr : p * pr; });
+  cxKpi([['Verificados en la base', n + ' de ' + d.filas.length], ['Total libras', lb > 0 ? cxL(lb) + ' lb' : '—'], ['Total venta', cxQ(tot)]]);
+}
+function cxRxPintar(i) { const f = CX.d.filas[i], e = document.getElementById('cxst-' + i); if (e) e.innerHTML = f.existente ? '<span>✓ ' + cxE(f.label) + '</span>' : cxEstado(i); }
+function cxRxForm() {
+  const d = CX.d, fijo = d.modalidad === 'Precio Fijo';
+  let h = '<div style="font-size:17px;font-weight:600;margin-bottom:8px;">Rectificar ' + cxE(d.idVenta) + '</div><div id="cxKpi"></div>' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;"><div><label style="' + CX_LBL + '">Cliente</label><input value="' + cxE(d.cliente) + '" oninput="CX.d.cliente=this.value" style="' + CX_IN + 'width:100%;"></div>' +
+    '<div><label style="' + CX_LBL + '">Fecha (dd/mm/aaaa)</label><input value="' + cxE(d.fecha) + '" oninput="CX.d.fecha=this.value" style="' + CX_IN + 'width:100%;"></div></div>' +
+    '<div style="overflow-x:auto;margin-top:12px;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:600px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>#</th><th>ID interno o arete (solo animales nuevos)</th><th>Peso venta (lb)</th><th>' + (fijo ? 'Precio (Q)' : 'Precio / lb (Q)') + '</th><th>Animal</th><th></th></tr>';
+  d.filas.forEach((f, i) => {
+    h += '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:4px 6px 4px 0;vertical-align:top;color:#9A9A9A;font-size:12px;">' + (i + 1) + '</td>' +
+      '<td style="padding:4px;vertical-align:top;">' + (f.existente ? '<span style="color:#9A9A9A;font-size:12px;">ya en la venta</span>' : '<input value="' + cxE(f.q) + '" oninput="CX.d.filas[' + i + '].q=this.value;cxBuscar(CX.d.filas[' + i + '],\'venta\');cxRepintar(' + i + ')" style="' + CX_IN + 'width:110px;">') + '</td>' +
+      '<td style="padding:4px;vertical-align:top;"><input type="number" step="0.1" value="' + cxE(f.peso) + '" oninput="CX.d.filas[' + i + '].peso=this.value;cxRxTot()" style="' + CX_IN + 'width:100px;"></td>' +
+      '<td style="padding:4px;vertical-align:top;"><input type="number" step="0.01" value="' + cxE(f.precio) + '" oninput="CX.d.filas[' + i + '].precio=this.value;cxRxTot()" style="' + CX_IN + 'width:100px;"></td>' +
+      '<td style="padding:4px;"><div id="cxst-' + i + '">' + (f.existente ? '<span>✓ ' + cxE(f.label) + '</span>' : cxEstado(i)) + '</div></td>' +
+      '<td style="padding:4px;vertical-align:top;"><button type="button" title="Quitar de la venta" onclick="CX.d.filas.splice(' + i + ',1);cxRxForm()" style="' + CX_BTN2 + 'padding:4px 9px;">✕</button></td></tr>';
+  });
+  h += '</table></div><button type="button" onclick="CX.d.filas.push({q:\'\',ref:\'id\',peso:\'\',precio:\'\',uid:\'\',cands:[],estado:\'vacio\'});cxRxForm()" style="' + CX_BTN2 + 'margin-top:8px;padding:6px 12px;">+ Animal</button>' +
+    '<div style="font-size:12px;color:#9A9A9A;margin-top:8px;">Un animal que quitas vuelve a Activo a su ubicación anterior. Para cambiar uno equivocado: quítalo y agrega el correcto.</div>' +
+    '<div style="margin-top:12px;"><div style="' + CX_LBL + '">Transporte (para el PDF; si lo dejas vacío, el PDF nuevo no lo trae)</div><div style="display:flex;gap:6px;"><input placeholder="Placa" value="' + cxE(d.placa) + '" oninput="CX.d.placa=this.value" style="' + CX_IN + 'width:110px;"><input placeholder="Piloto" value="' + cxE(d.piloto) + '" oninput="CX.d.piloto=this.value" style="' + CX_IN + 'flex:1;"></div></div>' +
+    '<div id="cxMsg" style="margin:10px 0;font-size:14px;"></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" onclick="cxRxRevisar()" style="' + CX_BTN + 'flex:1;min-width:200px;">Revisar cambios</button><button type="button" onclick="cxRxLista()" style="' + CX_BTN2 + '">Elegir otra venta</button></div>';
+  cxCuerpo(h); cxRxTot();
+}
+function cxRxCambios() {
+  const d = CX.d, o = CX.rx.orig, out = [], mal = [];
+  if (!cxISO(d.fecha)) mal.push('La fecha debe ser dd/mm/aaaa.'); if (!d.cliente.trim()) mal.push('Falta el cliente.'); if (!d.filas.length) mal.push('La venta debe tener al menos un animal.');
+  const vistos = {};
+  d.filas.forEach((f, i) => {
+    if (f.estado === 'baja' && f.baja) mal.push('Fila ' + (i + 1) + ' («' + (f.q || '—') + '»): ese animal ya está ' + String(f.baja.estado || 'dado de baja').toLowerCase() + (f.baja.ordenId ? ' en ' + f.baja.ordenId : '') + '. Corrige el número o quita la fila.');
+    else if (f.estado !== 'ok') mal.push('Fila ' + (i + 1) + ' («' + (f.q || '—') + '»): no está en la base. Elige el correcto o quita la fila.');
+    else { if (vistos[f.uid]) mal.push('Fila ' + (i + 1) + ': el animal está repetido.'); vistos[f.uid] = 1; }
+    if (d.modalidad === 'Pesado' && !(cxNum(f.peso) > 0)) mal.push('Fila ' + (i + 1) + ': falta el peso de venta.');
+    if (!(cxNum(f.precio) > 0)) mal.push('Fila ' + (i + 1) + ': falta el precio.');
+  });
+  if (d.cliente.trim() !== o.cliente) out.push('Cliente: ' + o.cliente + ' → ' + d.cliente.trim());
+  if (d.fecha !== o.fecha) out.push('Fecha: ' + o.fecha + ' → ' + d.fecha);
+  o.filas.forEach(of => { const n = d.filas.find(f => f.uid === of.uid); if (!n) out.push('Sale de la venta: ' + of.label + ' (vuelve a Activo)'); else {
+    if ((cxNum(n.peso) || 0) !== (cxNum(of.peso) || 0)) out.push(of.label + ': peso ' + cxL(cxNum(of.peso) || 0) + ' → ' + cxL(cxNum(n.peso) || 0) + ' lb');
+    if ((cxNum(n.precio) || 0) !== (cxNum(of.precio) || 0)) out.push(of.label + ': precio ' + cxQ(cxNum(of.precio) || 0) + ' → ' + cxQ(cxNum(n.precio) || 0)); } });
+  d.filas.forEach(f => { if (!f.existente && f.estado === 'ok') out.push('Entra a la venta: ' + cxEtiq(cxAnimales().find(z => z.llave === f.uid) || {}) + ' · ' + cxL(cxNum(f.peso) || 0) + ' lb · ' + cxQ(cxNum(f.precio) || 0)); });
+  return { out, mal };
+}
+function cxRxRevisar() {
+  const r = cxRxCambios();
+  if (r.mal.length) { cxMsg('Corrige esto antes de continuar:\n- ' + r.mal.join('\n- ')); return; }
+  if (!r.out.length) { cxMsg('No hay nada que cambiar.'); return; }
+  cxCuerpo('<div style="font-size:17px;font-weight:600;margin-bottom:8px;">Confirmar la rectificación de ' + cxE(CX.d.idVenta) + '</div><div style="border:1px solid #3A3A3A;border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:12px;">' + r.out.map(x => '<div style="margin-bottom:4px;">• ' + cxE(x) + '</div>').join('') + '</div>' +
+    '<label style="' + CX_LBL + '">Tu PIN para confirmar</label><input id="cxRxPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" style="' + CX_IN + 'width:140px;margin-bottom:10px;"><div id="cxMsg" style="margin:6px 0 10px;font-size:14px;"></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" id="cxRxOk" onclick="cxRxAplicar()" style="' + CX_BTN + 'flex:1;min-width:200px;">Confirmar rectificación</button><button type="button" onclick="cxRxForm()" style="' + CX_BTN2 + '">Volver a editar</button></div>');
+}
+async function cxRxAplicar() {
+  const d = CX.d, pin = (document.getElementById('cxRxPin').value || '').trim(), b = document.getElementById('cxRxOk');
+  if (!/^\d{6}$/.test(pin)) { cxMsg('Escribe tu PIN de 6 números.'); return; }
+  b.disabled = true; b.textContent = 'Aplicando…';
+  try {
+    const r = await cxPost(CX_RECT, { accion: 'RECTIFICAR_VENTA', pin: pin, idVenta: d.idVenta, cliente: d.cliente.trim(), fecha: cxISO(d.fecha), lineas: d.filas.map(f => ({ llave: f.uid, peso: cxNum(f.peso) || 0, precio: cxNum(f.precio) || 0 })) });
+    if (r.error) { cxMsg(r.error); b.disabled = false; b.textContent = 'Confirmar rectificación'; return; }
+    let aviso = '';
+    if (r.huboCambios) {
+      try {
+        const p = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'RECTIFICAR_VENTA', idVenta: d.idVenta, cambios: [], camiones: (d.placa.trim() || d.piloto.trim()) ? [{ placa: d.placa.trim() || 'N/A', piloto: d.piloto.trim() || 'No asignado' }] : [] }) })).json();
+        if (p.error || p.avisoPdf) aviso = '\nLos datos se rectificaron, pero el PDF no se pudo regenerar.';
+      } catch (e) { aviso = '\nLos datos se rectificaron, pero el PDF no se pudo regenerar.'; }
+    }
+    VT.cargado = false; vtCargar(true); RP.datos = null; inventarioCompletoCache = null; invAplicar(); cxCargarAnimales(); CX.bajas = null;
+    cxCuerpo('<div style="font-size:18px;font-weight:600;margin-bottom:8px;">Rectificación aplicada</div><div style="white-space:pre-line;margin-bottom:14px;">' + cxE(r.mensaje + (r.cambios ? '\n- ' + r.cambios.join('\n- ') : '') + aviso) + '</div>' +
+      '<button type="button" onclick="capCerrar();cambiarVista(\'vista-ventas\');setTimeout(function(){vtAbrir(\'' + cxE(d.idVenta) + '\')},700)" style="' + CX_BTN + 'width:100%;margin-bottom:8px;">Ver la orden de venta</button><button type="button" onclick="cxNueva()" style="' + CX_BTN2 + 'width:100%;">Capturar otra cosa</button>');
+  } catch (e) { cxMsg((e && e.message) || 'Sin conexión. No se cambió nada.'); b.disabled = false; b.textContent = 'Confirmar rectificación'; }
+}
+
 async function cxGuardarVenta() {
   const mal = cxValidar();
   if (mal.length) { cxMsg('Corrige esto antes de guardar:\n- ' + mal.join('\n- ')); return; }
