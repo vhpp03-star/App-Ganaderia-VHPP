@@ -6,7 +6,7 @@
   <title>Gestión Ganadera</title>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { --verde-oscuro: #1B4D3E; --verde-claro: #2C6B56; --fondo: #F4F7F5; --texto: #2D3748; --borde: #E2E8F0; }
+    :root { --verde-oscuro: #EDEDEE; --verde-claro: #3A3A3B; --fondo: #F4F7F5; --texto: #2D3748; --borde: #E2E8F0; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: var(--fondo); color: var(--texto); margin: 0; padding: 20px; padding-bottom: 80px; }
     
     .view-section { display: none; }
@@ -21,7 +21,7 @@
     .grid-lotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 15px; }
     .tarjeta { background: white; padding: 15px; border-radius: 8px; border: 1px solid var(--borde); cursor: pointer; }
     .tarjeta h3 { margin: 0 0 10px 0; color: var(--verde-oscuro); display: flex; justify-content: space-between; }
-    .tarjeta p { margin: 5px 0; font-size: 14px; color: #4A5568; }
+    .tarjeta p { margin: 5px 0; font-size: 14px; color: #9A9A9B; }
     .estado-badge { font-size: 12px; padding: 3px 8px; border-radius: 12px; background: #C6F6D5; color: #22543D; }
 
     .tabla-compras { width: 100%; border-collapse: collapse; min-width: 800px; margin-top: 10px; }
@@ -33,17 +33,17 @@
     
     .panel-resumen { background: #E6FFFA; padding: 15px; border-radius: 8px; border: 1px solid var(--verde-claro); display: flex; justify-content: space-around; flex-wrap: wrap; margin-bottom: 20px; font-weight: bold; color: var(--verde-oscuro); font-size: 14px; }
     .resumen-item { margin: 5px 10px; text-align: center; }
-    .resumen-valor { font-size: 18px; color: #1B4D3E; display: block; margin-top: 5px; }
+    .resumen-valor { font-size: 18px; color: #EDEDEE; display: block; margin-top: 5px; }
 
     .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 2000; }
     .modal { background: white; padding: 20px; border-radius: 10px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
     .modal-botones { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
     .btn-cancelar { background-color: #A0AEC0; }
     .form-group { margin-bottom: 15px; }
-    .form-group label { font-size: 13px; font-weight: bold; color: #4A5568; }
+    .form-group label { font-size: 13px; font-weight: bold; color: #9A9A9B; }
 
     .chips-cont { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-    .chip-filtro { background: #EDF2F7; color: #4A5568; border: 1px solid var(--borde); border-radius: 16px; padding: 5px 12px; font-size: 12px; font-weight: normal; cursor: pointer; }
+    .chip-filtro { background: #EDF2F7; color: #9A9A9B; border: 1px solid var(--borde); border-radius: 16px; padding: 5px 12px; font-size: 12px; font-weight: normal; cursor: pointer; }
     .chip-filtro.chip-activo { background: var(--verde-claro); color: white; border-color: var(--verde-claro); }
 
     .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: white; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); display: flex; justify-content: space-around; padding: 10px 0; z-index: 1000; }
@@ -55,114 +55,114 @@
     /* ===== TEMA "PANEL OSCURO" (propuesta B) =====
        Es una capa encima del diseño anterior. Para volver al diseño claro,
        borra este bloque <style id="tema-panel-oscuro"> completo y los íconos del menú inferior. */
-    :root { --fondo:#0E1512; --texto:#E8F0EB; --borde:#24332C; --verde-oscuro:#6EE7B7; --verde-claro:#2F7D5B;
-            --superficie:#16211C; --superficie-2:#111B16; --apagado:#93A59B; --ambar:#F5B544; }
+    :root { --fondo:#0A0A0A; --texto:#EDEDED; --borde:#2B2B2B; --verde-oscuro:#EDEDED; --verde-claro:#3A3A3A;
+            --superficie:#121212; --superficie-2:#0F0F0F; --apagado:#9A9A9A; --ambar:#F5B544; }
     body { font-family:'Barlow',-apple-system,"Segoe UI",sans-serif; background:var(--fondo); color:var(--texto); font-variant-numeric:tabular-nums; }
     h1 { color:var(--texto); font-size:28px; font-weight:700; line-height:1.05; }
     .header button { white-space:nowrap; flex-shrink:0; }
-    .header h1::before { content:"HACIENDA PASO CABALLOS"; display:block; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; letter-spacing:.14em; color:#6EE7B7; margin-bottom:6px; }
+    .header h1::before { content:"HACIENDA PASO CABALLOS"; display:block; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; letter-spacing:.14em; color:#EDEDED; margin-bottom:6px; }
     #vista-ventas .header h1::before { color:var(--ambar); }
 
     /* Botones */
-    button { background-color:#6EE7B7; color:#04261A; border-radius:8px; font-family:inherit; font-weight:700; }
+    button { background-color:#EDEDED; color:#04261A; border-radius:8px; font-family:inherit; font-weight:700; }
     button:hover { background-color:#86F0C6; }
     button[style*="background-color"] { color:#FFFFFF; }
-    button[style*="#7B341E"] { background-color:#F5B544 !important; color:#2A1A00 !important; }
+    button[style*="#2E2E2F"] { background-color:#F5B544 !important; color:#2A1A00 !important; }
     button[style*="#B7791F"] { background-color:transparent !important; border:1px solid #F5B544 !important; color:#F5B544 !important; }
     button[style*="#d69e2e"] { background-color:#F5B544 !important; color:#2A1A00 !important; }
-    button[style*="#2B6CB0"] { background-color:#2B6CB0 !important; color:#FFFFFF !important; }
-    button[style*="#2C6B56"] { background-color:#2F7D5B !important; color:#FFFFFF !important; }
-    button[style*="#718096"], button[style*="#A0AEC0"], .btn-cancelar { background-color:#2A3A32 !important; color:#E8F0EB !important; }
+    button[style*="#2E2E30"] { background-color:#2E2E30 !important; color:#FFFFFF !important; }
+    button[style*="#3A3A3B"] { background-color:#3A3A3A !important; color:#FFFFFF !important; }
+    button[style*="#6E6E6E"], button[style*="#A0AEC0"], .btn-cancelar { background-color:#1E1E1F !important; color:#EDEDED !important; }
     .btn-eliminar { background-color:#B91C1C !important; color:#FFFFFF !important; }
 
     /* Campos */
-    select, input, textarea { background:#0E1512; color:var(--texto); border:1px solid #2F443A; border-radius:8px; color-scheme:dark; }
+    select, input, textarea { background:#0A0A0A; color:var(--texto); border:1px solid #3A3A3C; border-radius:8px; color-scheme:dark; }
     input::placeholder, textarea::placeholder { color:#6F8278; opacity:1; }
-    select:focus, input:focus, textarea:focus { outline:none; border-color:#6EE7B7; }
+    select:focus, input:focus, textarea:focus { outline:none; border-color:#EDEDED; }
     .form-group label { color:var(--apagado); font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; }
 
     /* Tarjetas y paneles */
     .tarjeta { background:var(--superficie); border:1px solid var(--borde); border-radius:12px; }
     .tarjeta h3 { color:var(--texto); font-family:'JetBrains Mono',monospace; font-size:17px; }
     .tarjeta p { color:var(--apagado); }
-    .estado-badge { background:rgba(110,231,183,.1); color:#6EE7B7; border:1px solid #2F7D5B; border-radius:6px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .estado-badge { background:rgba(237,237,237,.1); color:#EDEDED; border:1px solid #3A3A3A; border-radius:6px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
     .panel-resumen { background:var(--superficie); border:1px solid var(--borde); color:var(--texto); border-radius:12px; }
     .resumen-item { color:var(--apagado); font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; }
-    .resumen-valor { font-family:'JetBrains Mono',monospace; font-size:20px; font-weight:700; color:#6EE7B7; letter-spacing:0; text-transform:none; }
+    .resumen-valor { font-family:'JetBrains Mono',monospace; font-size:20px; font-weight:700; color:#EDEDED; letter-spacing:0; text-transform:none; }
 
     /* Tablas */
-    .tabla-compras th { background:#1B2822; color:var(--apagado); font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; }
+    .tabla-compras th { background:#1E1E1E; color:var(--apagado); font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; }
     .tabla-compras td { border-bottom:1px solid var(--borde); }
     .tabla-compras input, .tabla-compras select { background:var(--superficie-2); color:var(--texto); border:1px solid transparent; }
-    .tabla-compras input:focus, .tabla-compras select:focus { background:#0E1512; border-color:#6EE7B7; }
+    .tabla-compras input:focus, .tabla-compras select:focus { background:#0A0A0A; border-color:#EDEDED; }
 
     /* Ventanas emergentes y filtros */
-    .modal-overlay { background:rgba(4,10,7,.78); }
+    .modal-overlay { background:rgba(0,0,0,.78); }
     .modal { background:var(--superficie); color:var(--texto); border:1px solid var(--borde); border-radius:12px; }
-    .chip-filtro { background:#1B2822; color:var(--apagado); border:1px solid #2F443A; }
-    .chip-filtro.chip-activo { background:#6EE7B7; color:#04261A; border-color:#6EE7B7; }
+    .chip-filtro { background:#1E1E1E; color:var(--apagado); border:1px solid #3A3A3C; }
+    .chip-filtro.chip-activo { background:#EDEDED; color:#04261A; border-color:#EDEDED; }
 
     /* Menú inferior */
-    .bottom-nav { background:#0B110E; border-top:1px solid var(--borde); box-shadow:none; padding:0; }
+    .bottom-nav { background:#080808; border-top:1px solid var(--borde); box-shadow:none; padding:0; }
     .nav-item { color:var(--apagado); font-size:12px; letter-spacing:.08em; text-transform:uppercase; border-top:3px solid transparent; padding:12px 0 14px; gap:5px; }
-    .nav-item.active { color:#6EE7B7; border-top-color:#6EE7B7; }
+    .nav-item.active { color:#EDEDED; border-top-color:#EDEDED; }
     body:has(#vista-ventas.active) .nav-item.active { color:var(--ambar); border-top-color:var(--ambar); }
     .nav-icon { display:flex; margin-bottom:0; }
     .nav-icon svg { width:22px; height:22px; }
 
     /* Estilos fijos escritos dentro del HTML y del contenido generado por la app */
     [style*="background: white"], [style*="background:white"] { background:var(--superficie) !important; }
-    [style*="background:#F7FAFC"], [style*="background: #F7FAFC"] { background:#1B2822 !important; }
+    [style*="background:#F7FAFC"], [style*="background: #F7FAFC"] { background:#1E1E1E !important; }
     [style*="background:#f8fafc"], [style*="background: #f8fafc"] { background:var(--superficie-2) !important; }
     [style*="#E6FFFA"] { background:var(--superficie) !important; border-color:var(--borde) !important; }
     [style*="#FFFBEB"] { background:rgba(245,181,68,.10) !important; border-color:#7A5A1E !important; }
     tr[style*="#ffffff"] { background-color:var(--superficie) !important; }
     tr[style*="#f7f7f7"] { background-color:var(--superficie-2) !important; }
     [style*="solid #eee"], [style*="#B2F5EA"], [style*="#E2E8F0"] { border-color:var(--borde) !important; }
-    [style*="color:#4A5568"], [style*="color: #4A5568"], [style*="color:#718096"], [style*="color: #718096"], [style*="color:#A0AEC0"], [style*="color: #A0AEC0"] { color:var(--apagado) !important; }
-    [style*="color:#7B341E"], [style*="color: #7B341E"], [style*="color:#B7791F"] { color:var(--ambar) !important; }
-    [style*="color:#2F855A"], [style*="color: #2F855A"], [style*="color:#276749"], [style*="color:#1B4D3E"], [style*="color: #1B4D3E"], [style*="color: #2C6B56"], [style*="color: #22543D"], [style*="rgb(39, 103, 73)"] { color:#6EE7B7 !important; }
+    [style*="color:#9A9A9B"], [style*="color: #9A9A9B"], [style*="color:#6E6E6E"], [style*="color: #6E6E6E"], [style*="color:#A0AEC0"], [style*="color: #A0AEC0"] { color:var(--apagado) !important; }
+    [style*="color:#2E2E2F"], [style*="color: #2E2E2F"], [style*="color:#B7791F"] { color:var(--ambar) !important; }
+    [style*="color:#2E2E31"], [style*="color: #2E2E31"], [style*="color:#276749"], [style*="color:#EDEDEE"], [style*="color: #EDEDEE"], [style*="color: #3A3A3B"], [style*="color: #22543D"], [style*="rgb(39, 103, 73)"] { color:#EDEDED !important; }
     [style*="color:#C53030"], [style*="color: #C53030"], [style*="color: #E53E3E"], [style*="rgb(197, 48, 48)"] { color:#FCA5A5 !important; }
-    [style*="color: #2B6CB0"] { color:#8DBBF5 !important; }
+    [style*="color: #2E2E30"] { color:#8DBBF5 !important; }
     [style*="color: #2D3748"] { color:var(--texto) !important; }
-    button[style*="color:#7B341E"], button[style*="color: #7B341E"] { color:#2A1A00 !important; }
+    button[style*="color:#2E2E2F"], button[style*="color: #2E2E2F"] { color:#2A1A00 !important; }
     /* Botón deshabilitado: va al final y con más peso para que ningún color fijo lo tape */
-    button:disabled, button[style]:disabled { background-color:#1B2822 !important; color:#93A59B !important; border:1px solid #2F443A !important; cursor:not-allowed; opacity:1; }
+    button:disabled, button[style]:disabled { background-color:#1E1E1E !important; color:#9A9A9A !important; border:1px solid #3A3A3C !important; cursor:not-allowed; opacity:1; }
 
 
     /* ===== Módulo Concentrado ===== */
-    #vista-concentrado .header h1::before, #vista-alimentacion .header h1::before { color:#6EE7B7; }
+    #vista-concentrado .header h1::before, #vista-alimentacion .header h1::before { color:#EDEDED; }
     .cc-card { background:var(--superficie); border:1px solid var(--borde); border-radius:12px; padding:14px; margin-bottom:14px; }
     .cc-card h3 { margin:0 0 12px; font-size:13px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--apagado); }
     .cc-lbl { font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--apagado); display:block; }
     .cc-fechas { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
     .cc-atajos { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
-    .cc-atajos button { background:#1B2822; color:var(--texto); border:1px solid #2F443A; padding:8px 12px; font-size:13px; }
+    .cc-atajos button { background:#1E1E1E; color:var(--texto); border:1px solid #3A3A3C; padding:8px 12px; font-size:13px; }
     .cc-tipos { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0; }
     .cc-tipos input { font-family:'JetBrains Mono',monospace; font-size:18px; text-align:center; }
     .cc-dia { margin-bottom:12px; }
-    .cc-dia-t { font-size:13px; font-weight:700; color:#6EE7B7; padding:8px 0 6px; border-bottom:1px solid var(--borde); display:flex; justify-content:space-between; }
+    .cc-dia-t { font-size:13px; font-weight:700; color:#EDEDED; padding:8px 0 6px; border-bottom:1px solid var(--borde); display:flex; justify-content:space-between; }
     .cc-dia-t span { font-family:'JetBrains Mono',monospace; color:var(--texto); }
     .cc-viaje { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--borde); font-size:14px; }
     .cc-viaje small { display:block; color:var(--apagado); font-size:11px; margin-top:2px; }
     .cc-viaje .qq { font-family:'JetBrains Mono',monospace; text-align:right; white-space:nowrap; }
     .cc-res-fila { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--borde); font-size:15px; }
     .cc-res-fila b { font-family:'JetBrains Mono',monospace; }
-    .cc-res-total { display:flex; justify-content:space-between; padding:12px 0 2px; font-size:17px; font-weight:700; color:#6EE7B7; }
+    .cc-res-total { display:flex; justify-content:space-between; padding:12px 0 2px; font-size:17px; font-weight:700; color:#EDEDED; }
     .cc-res-total b { font-family:'JetBrains Mono',monospace; }
     .cc-vacio { text-align:center; color:var(--apagado); padding:24px 0; font-size:14px; }
-    .cc-msg { font-size:14px; margin-top:10px; min-height:18px; } .cc-msg.err { color:#FCA5A5; } .cc-msg.ok { color:#6EE7B7; }
+    .cc-msg { font-size:14px; margin-top:10px; min-height:18px; } .cc-msg.err { color:#FCA5A5; } .cc-msg.ok { color:#EDEDED; }
 
     /* ===== Módulo Ubicaciones ===== */
-    #vista-ubicaciones .header h1::before { color:#6EE7B7; }
+    #vista-ubicaciones .header h1::before { color:#EDEDED; }
     .u-resumen { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; background:var(--superficie); border:1px solid var(--borde); border-radius:12px; padding:14px; margin-bottom:14px; }
-    .u-num { font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:700; line-height:1; color:#6EE7B7; }
+    .u-num { font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:700; line-height:1; color:#EDEDED; }
     .u-num.amb { color:var(--ambar); } .u-num.neu { color:var(--texto); }
     .u-lbl { font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--apagado); margin-top:6px; }
     .u-chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:12px; -webkit-overflow-scrolling:touch; }
-    .u-chip { flex:0 0 auto; display:flex; align-items:center; gap:8px; background:#1B2822; color:var(--apagado); border:1px solid #2F443A; border-radius:10px; padding:8px 12px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
+    .u-chip { flex:0 0 auto; display:flex; align-items:center; gap:8px; background:#1E1E1E; color:var(--apagado); border:1px solid #3A3A3C; border-radius:10px; padding:8px 12px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
     .u-chip b { font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--texto); }
-    .u-chip.sel { background:#6EE7B7; color:#04261A; border-color:#6EE7B7; } .u-chip.sel b { color:#04261A; }
+    .u-chip.sel { background:#EDEDED; color:#04261A; border-color:#EDEDED; } .u-chip.sel b { color:#04261A; }
     .u-chip.sinub { border-style:dashed; }
     .u-stats { background:var(--superficie); border:1px solid var(--borde); border-radius:12px; padding:14px; margin-bottom:14px; }
     .u-stats h3 { margin:0 0 12px; font-size:17px; font-family:'JetBrains Mono',monospace; display:flex; justify-content:space-between; align-items:center; }
@@ -170,13 +170,13 @@
     .u-k { font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--apagado); }
     .u-v { font-family:'JetBrains Mono',monospace; font-size:15px; font-weight:600; margin-top:4px; }
     .u-lotes { margin-top:12px; padding-top:12px; border-top:1px solid var(--borde); font-size:12px; color:var(--apagado); display:flex; flex-wrap:wrap; gap:6px; }
-    .u-lotes span { background:#1B2822; border:1px solid #2F443A; border-radius:6px; padding:3px 8px; color:var(--texto); font-family:'JetBrains Mono',monospace; font-size:11px; }
+    .u-lotes span { background:#1E1E1E; border:1px solid #3A3A3C; border-radius:6px; padding:3px 8px; color:var(--texto); font-family:'JetBrains Mono',monospace; font-size:11px; }
     .u-busca { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
     .u-busca input { margin-top:0; }
     .u-todos { display:flex; align-items:center; gap:10px; padding:6px 4px 10px; font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--apagado); }
-    .u-todos input, .u-fila input[type=checkbox] { width:22px; height:22px; margin:0; accent-color:#6EE7B7; flex-shrink:0; }
+    .u-todos input, .u-fila input[type=checkbox] { width:22px; height:22px; margin:0; accent-color:#EDEDED; flex-shrink:0; }
     .u-fila { display:flex; align-items:center; gap:12px; background:var(--superficie); border:1px solid var(--borde); border-radius:10px; padding:10px 12px; margin-bottom:8px; cursor:pointer; }
-    .u-fila.sel { border-color:#6EE7B7; background:rgba(110,231,183,.07); }
+    .u-fila.sel { border-color:#EDEDED; background:rgba(237,237,237,.07); }
     .u-fila .cen { flex:1; min-width:0; }
     .u-ar { font-family:'JetBrains Mono',monospace; font-size:15px; font-weight:700; }
     .u-sub { font-size:12px; color:var(--apagado); margin-top:3px; }
@@ -184,11 +184,11 @@
     .u-der b { display:block; color:var(--texto); font-size:14px; }
     .u-tag { display:inline-block; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:2px 7px; border-radius:5px; margin-left:6px; vertical-align:middle; }
     .u-tag.eng { background:rgba(245,181,68,.12); color:var(--ambar); border:1px solid #7A5A1E; }
-    .u-tag.lev { background:rgba(110,231,183,.1); color:#6EE7B7; border:1px solid #2F7D5B; }
-    .u-tag.ning { background:transparent; color:var(--apagado); border:1px dashed #2F443A; }
-    .u-barra { position:fixed; left:0; right:0; bottom:70px; z-index:900; background:#0B110E; border-top:1px solid #2F7D5B; padding:10px 16px; display:none; gap:10px; align-items:center; }
+    .u-tag.lev { background:rgba(237,237,237,.1); color:#EDEDED; border:1px solid #3A3A3A; }
+    .u-tag.ning { background:transparent; color:var(--apagado); border:1px dashed #3A3A3C; }
+    .u-barra { position:fixed; left:0; right:0; bottom:70px; z-index:900; background:#080808; border-top:1px solid #3A3A3A; padding:10px 16px; display:none; gap:10px; align-items:center; }
     .u-barra.visible { display:flex; }
-    .u-barra .n { font-family:'JetBrains Mono',monospace; font-weight:700; color:#6EE7B7; min-width:34px; }
+    .u-barra .n { font-family:'JetBrains Mono',monospace; font-weight:700; color:#EDEDED; min-width:34px; }
     .u-barra button { flex:1; padding:12px 8px; font-size:14px; }
     .u-aviso { background:rgba(245,181,68,.10); border:1px solid #7A5A1E; color:var(--ambar); border-radius:8px; padding:10px 12px; font-size:13px; margin-top:12px; }
     .u-aviso ul { margin:6px 0 0; padding-left:18px; } .u-aviso li { margin:3px 0; color:var(--texto); }
@@ -203,17 +203,17 @@
   <script src="https://cdn.jsdelivr.net/npm/@simplewebauthn/browser@11.0.0/dist/bundle/index.umd.min.js"></script>
   <style id="estilo-acceso">
     /* ===== Pantalla de entrada con PIN de administrador ===== */
-    #velAcceso { position:fixed; inset:0; background:#0E1512; display:none; align-items:center; justify-content:center; padding:16px; z-index:5000; overflow:auto; }
+    #velAcceso { position:fixed; inset:0; background:#0A0A0A; display:none; align-items:center; justify-content:center; padding:16px; z-index:5000; overflow:auto; }
     #velAcceso.ver { display:flex; }
-    .caja-acceso { width:100%; max-width:380px; background:#16211C; border:1px solid #24332C; border-radius:16px; padding:22px; color:#E8F0EB; }
-    .caja-acceso .acceso-marca { font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; letter-spacing:.14em; color:#6EE7B7; margin-bottom:6px; }
-    .caja-acceso h2 { margin:0 0 6px; font-size:26px; color:#E8F0EB; }
-    .caja-acceso p { margin:0 0 14px; color:#93A59B; font-size:14px; }
+    .caja-acceso { width:100%; max-width:380px; background:#121212; border:1px solid #2B2B2B; border-radius:16px; padding:22px; color:#EDEDED; }
+    .caja-acceso .acceso-marca { font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; letter-spacing:.14em; color:#EDEDED; margin-bottom:6px; }
+    .caja-acceso h2 { margin:0 0 6px; font-size:26px; color:#EDEDED; }
+    .caja-acceso p { margin:0 0 14px; color:#9A9A9A; font-size:14px; }
     #accesoUsuarios { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
     #accesoUsuarios button { width:100%; text-align:left; padding:12px 14px; font-size:16px; }
-    #accesoUsuarios button.sec { background:#2A3A32; color:#E8F0EB; }
-    #accesoPin { width:100%; box-sizing:border-box; text-align:center; font-size:32px; letter-spacing:.5em; padding:10px 10px 10px calc(10px + .5em); background:#0E1512; color:#E8F0EB; border:1px solid #24332C; border-radius:10px; }
-    #accesoPin:focus { outline:none; border-color:#6EE7B7; }
+    #accesoUsuarios button.sec { background:#1E1E1F; color:#EDEDED; }
+    #accesoPin { width:100%; box-sizing:border-box; text-align:center; font-size:32px; letter-spacing:.5em; padding:10px 10px 10px calc(10px + .5em); background:#0A0A0A; color:#EDEDED; border:1px solid #2B2B2B; border-radius:10px; }
+    #accesoPin:focus { outline:none; border-color:#EDEDED; }
     #accesoError { color:#F87171; font-size:14px; min-height:22px; margin:10px 0 4px; }
     #accesoBoton { width:100%; padding:13px; font-size:16px; }
     #accesoBoton:disabled { opacity:.6; cursor:default; }
@@ -223,22 +223,22 @@
     /* ===== Navegación por grupos: barra de abajo (grupos) + franja de pestañas arriba ===== */
     .bottom-nav { justify-content:center; }
     .bottom-nav .nav-item { max-width:240px; }
-    .subnav { position:sticky; top:0; z-index:800; margin:-20px -20px 18px; padding:0 20px; background:rgba(14,21,18,.94); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border-bottom:1px solid #24332C; }
+    .subnav { position:sticky; top:0; z-index:800; margin:-20px -20px 18px; padding:0 20px; background:rgba(10,10,10,.94); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border-bottom:1px solid #2B2B2B; }
     .subnav-in { display:flex; align-items:center; gap:6px; max-width:1100px; margin:0 auto; }
     .subnav-tabs { display:flex; gap:4px; flex:1; min-width:0; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
     .subnav-tabs::-webkit-scrollbar { display:none; }
-    .subnav-tab { flex:0 0 auto; background:transparent !important; color:#93A59B !important; border:none; border-bottom:2px solid transparent; border-radius:0; padding:15px 14px 13px; font-size:15px; font-weight:600; letter-spacing:.01em; cursor:pointer; white-space:nowrap; }
-    .subnav-tab:hover { color:#E8F0EB !important; }
-    .subnav-tab.active { color:#6EE7B7 !important; border-bottom-color:#6EE7B7; }
+    .subnav-tab { flex:0 0 auto; background:transparent !important; color:#9A9A9A !important; border:none; border-bottom:2px solid transparent; border-radius:0; padding:15px 14px 13px; font-size:15px; font-weight:600; letter-spacing:.01em; cursor:pointer; white-space:nowrap; }
+    .subnav-tab:hover { color:#EDEDED !important; }
+    .subnav-tab.active { color:#EDEDED !important; border-bottom-color:#EDEDED; }
     body:has(#vista-ventas.active) .subnav-tab.active { color:#F5B544 !important; border-bottom-color:#F5B544; }
     .usr-menu { position:relative; flex:0 0 auto; }
-    #usrBtn { width:34px; height:34px; padding:0; border-radius:50%; background:#1B2822 !important; color:#6EE7B7 !important; border:1px solid #2F443A; font-size:14px; font-weight:700; }
-    #usrBtn:hover { border-color:#6EE7B7; }
-    #usrPanel { display:none; position:absolute; right:0; top:44px; min-width:230px; background:#16211C; border:1px solid #24332C; border-radius:12px; padding:6px; box-shadow:0 12px 30px rgba(0,0,0,.45); z-index:900; }
+    #usrBtn { width:34px; height:34px; padding:0; border-radius:50%; background:#1E1E1E !important; color:#EDEDED !important; border:1px solid #3A3A3C; font-size:14px; font-weight:700; }
+    #usrBtn:hover { border-color:#EDEDED; }
+    #usrPanel { display:none; position:absolute; right:0; top:44px; min-width:230px; background:#121212; border:1px solid #2B2B2B; border-radius:12px; padding:6px; box-shadow:0 12px 30px rgba(0,0,0,.45); z-index:900; }
     #usrPanel.ver { display:block; }
-    #usrPanel .usr-nombre { padding:10px 12px 8px; font-size:13px; color:#93A59B; border-bottom:1px solid #24332C; margin-bottom:4px; }
-    #usrPanel .usr-nombre b { display:block; color:#E8F0EB; font-size:15px; }
-    #usrPanel button { width:100%; text-align:left; background:transparent !important; color:#E8F0EB !important; border:none; padding:10px 12px; border-radius:8px; font-weight:600; }
+    #usrPanel .usr-nombre { padding:10px 12px 8px; font-size:13px; color:#9A9A9A; border-bottom:1px solid #2B2B2B; margin-bottom:4px; }
+    #usrPanel .usr-nombre b { display:block; color:#EDEDED; font-size:15px; }
+    #usrPanel button { width:100%; text-align:left; background:transparent !important; color:#EDEDED !important; border:none; padding:10px 12px; border-radius:8px; font-weight:600; }
     #usrPanel button:hover { background:#1F2E27 !important; }
     /* En computadora el contenido no se estira de lado a lado: queda centrado y cómodo */
     body > .view-section { max-width:1100px; margin-left:auto; margin-right:auto; }
@@ -249,18 +249,18 @@
     #vista-gastos .header h1::before { color:var(--ambar); }
     .gx-resumen { display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:8px; background:var(--superficie); border:1px solid var(--borde); border-radius:12px; padding:14px; margin-bottom:14px; }
     .gx-num { font-family:'JetBrains Mono',monospace; font-size:18px; font-weight:700; line-height:1.1; color:var(--ambar); white-space:nowrap; }
-    .gx-num.v { color:#6EE7B7; } .gx-num.n { color:var(--texto); }
+    .gx-num.v { color:#EDEDED; } .gx-num.n { color:var(--texto); }
     .gx-lbl { font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--apagado); margin-top:6px; }
     .gx-acciones { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
     .gx-acciones button { padding:13px 8px; font-size:15px; }
-    .gx-btn-sec { background:transparent !important; border:1px solid #6EE7B7 !important; color:#6EE7B7 !important; }
+    .gx-btn-sec { background:transparent !important; border:1px solid #EDEDED !important; color:#EDEDED !important; }
     .gx-filtros { background:var(--superficie); border:1px solid var(--borde); border-radius:12px; padding:12px; margin-bottom:14px; }
     .gx-filtros input, .gx-filtros select { margin-top:0; }
     .gx-fila2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
     .gx-chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
-    .gx-chip { background:#1B2822; color:var(--apagado); border:1px solid #2F443A; border-radius:16px; padding:6px 13px; font-size:13px; font-weight:600; }
-    .gx-chip:hover { background:#1B2822; }
-    .gx-chip.sel { background:#6EE7B7; color:#04261A; border-color:#6EE7B7; }
+    .gx-chip { background:#1E1E1E; color:var(--apagado); border:1px solid #3A3A3C; border-radius:16px; padding:6px 13px; font-size:13px; font-weight:600; }
+    .gx-chip:hover { background:#1E1E1E; }
+    .gx-chip.sel { background:#EDEDED; color:#04261A; border-color:#EDEDED; }
     .gx-item { background:var(--superficie); border:1px solid var(--borde); border-radius:12px; margin-bottom:10px; overflow:hidden; }
     .gx-item.anul { opacity:.6; }
     .gx-cab { display:flex; gap:12px; justify-content:space-between; padding:12px 14px; cursor:pointer; }
@@ -272,9 +272,9 @@
     .gx-tag { display:inline-block; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:2px 7px; border-radius:5px; margin-top:5px; }
     .gx-tag.Pendiente { background:rgba(245,181,68,.12); color:var(--ambar); border:1px solid #7A5A1E; }
     .gx-tag.Parcial { background:rgba(141,187,245,.10); color:#8DBBF5; border:1px solid #2B5B8E; }
-    .gx-tag.Pagado { background:rgba(110,231,183,.1); color:#6EE7B7; border:1px solid #2F7D5B; }
+    .gx-tag.Pagado { background:rgba(237,237,237,.1); color:#EDEDED; border:1px solid #3A3A3A; }
     .gx-tag.Sobrepagado { background:rgba(252,165,165,.12); color:#FCA5A5; border:1px solid #B91C1C; }
-    .gx-tag.Anulado { background:transparent; color:var(--apagado); border:1px dashed #2F443A; }
+    .gx-tag.Anulado { background:transparent; color:var(--apagado); border:1px dashed #3A3A3C; }
     .gx-tag.foto { background:rgba(252,165,165,.10); color:#FCA5A5; border:1px solid #7F3A3A; margin-left:5px; }
     .gx-det { border-top:1px solid var(--borde); padding:12px 14px 14px; background:var(--superficie-2); font-size:14px; }
     .gx-det dl { display:grid; grid-template-columns:110px 1fr; gap:6px 10px; margin:0 0 12px; }
@@ -293,21 +293,21 @@
     .gx-bloque { border-top:1px solid var(--borde); margin-top:16px; padding-top:14px; }
     .gx-bloque h4 { margin:0 0 10px; font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--ambar); }
     .gx-g2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-    .gx-nota { font-size:13px; color:var(--apagado); background:var(--superficie-2); border:1px dashed #2F443A; border-radius:8px; padding:10px 12px; }
-    .gx-msg { font-size:14px; margin-top:10px; min-height:18px; } .gx-msg.err { color:#FCA5A5; } .gx-msg.ok { color:#6EE7B7; }
+    .gx-nota { font-size:13px; color:var(--apagado); background:var(--superficie-2); border:1px dashed #3A3A3C; border-radius:8px; padding:10px 12px; }
+    .gx-msg { font-size:14px; margin-top:10px; min-height:18px; } .gx-msg.err { color:#FCA5A5; } .gx-msg.ok { color:#EDEDED; }
     .gx-foto-estado { font-size:12px; color:var(--apagado); margin-top:4px; }
     .gx-res { max-height:230px; overflow-y:auto; margin-top:8px; border:1px solid var(--borde); border-radius:8px; }
     .gx-res label { display:flex; gap:10px; align-items:center; padding:8px 10px; border-bottom:1px solid var(--borde); cursor:pointer; font-size:13px; }
     .gx-res label:last-child { border-bottom:none; }
-    .gx-res input { width:20px; height:20px; margin:0; accent-color:#6EE7B7; flex:0 0 auto; }
+    .gx-res input { width:20px; height:20px; margin:0; accent-color:#EDEDED; flex:0 0 auto; }
     .gx-res b { font-family:'JetBrains Mono',monospace; }
     .gx-res small { display:block; color:var(--apagado); font-size:11px; }
     .gx-sel-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
-    .gx-sel-chips span { background:#1B2822; border:1px solid #2F7D5B; border-radius:14px; padding:4px 6px 4px 11px; font-size:12px; font-family:'JetBrains Mono',monospace; display:flex; gap:6px; align-items:center; }
+    .gx-sel-chips span { background:#1E1E1E; border:1px solid #3A3A3A; border-radius:14px; padding:4px 6px 4px 11px; font-size:12px; font-family:'JetBrains Mono',monospace; display:flex; gap:6px; align-items:center; }
     .gx-sel-chips i { font-style:normal; cursor:pointer; color:#FCA5A5; font-size:15px; padding:0 4px; }
     .gx-radio { display:flex; gap:10px; align-items:flex-start; padding:9px 10px; border:1px solid var(--borde); border-radius:8px; margin-top:6px; cursor:pointer; font-size:13px; }
-    .gx-radio.sel { border-color:#6EE7B7; background:rgba(110,231,183,.07); }
-    .gx-radio input { width:20px; height:20px; margin:0; accent-color:#6EE7B7; flex:0 0 auto; }
+    .gx-radio.sel { border-color:#EDEDED; background:rgba(237,237,237,.07); }
+    .gx-radio input { width:20px; height:20px; margin:0; accent-color:#EDEDED; flex:0 0 auto; }
     .gx-radio b { font-family:'JetBrains Mono',monospace; }
     .gx-modal .modal-botones button { padding:11px 18px; }
     @media (max-width:520px) { .gx-g2 { grid-template-columns:1fr; } .gx-det dl { grid-template-columns:90px 1fr; } }
@@ -322,9 +322,9 @@
     <p id="accesoMsg">Toca tu nombre y escribe tu PIN de 6 números.</p>
     <div id="accesoUsuarios"></div>
     <div id="accesoActiva" style="display:none;">
-      <input type="password" id="accesoCodigo" autocomplete="off" placeholder="Código de activación" style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;background:#0E1512;color:#E8F0EB;border:1px solid #24332C;border-radius:10px;font-size:16px;">
-      <input type="password" id="accesoPin1" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="Crea tu PIN (6 números)" style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;background:#0E1512;color:#E8F0EB;border:1px solid #24332C;border-radius:10px;font-size:16px;">
-      <input type="password" id="accesoPin2" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="Repite tu PIN" style="width:100%;box-sizing:border-box;padding:12px;background:#0E1512;color:#E8F0EB;border:1px solid #24332C;border-radius:10px;font-size:16px;">
+      <input type="password" id="accesoCodigo" autocomplete="off" placeholder="Código de activación" style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;background:#0A0A0A;color:#EDEDED;border:1px solid #2B2B2B;border-radius:10px;font-size:16px;">
+      <input type="password" id="accesoPin1" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="Crea tu PIN (6 números)" style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;background:#0A0A0A;color:#EDEDED;border:1px solid #2B2B2B;border-radius:10px;font-size:16px;">
+      <input type="password" id="accesoPin2" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="Repite tu PIN" style="width:100%;box-sizing:border-box;padding:12px;background:#0A0A0A;color:#EDEDED;border:1px solid #2B2B2B;border-radius:10px;font-size:16px;">
     </div>
     <input type="password" id="accesoPin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••••">
     <div id="accesoError"></div>
@@ -371,7 +371,7 @@
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px;">
         <h3 style="margin: 0; color: var(--verde-oscuro);">2. Lista de Animales</h3>
         <div>
-          <button onclick="abrirModalIngreso()" style="background-color: #2B6CB0; margin-right: 5px;">⚖️ Actualizar Ingreso</button>
+          <button onclick="abrirModalIngreso()" style="background-color: #2E2E30; margin-right: 5px;">⚖️ Actualizar Ingreso</button>
           <button onclick="abrirModalPegado()" style="background-color: #d69e2e; margin-right: 5px;">📋 Pegar Datos</button>
           <button onclick="agregarFilaAnimal()">+ Fila Manual</button>
         </div>
@@ -413,48 +413,48 @@
 
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:15px;">
         <input type="text" id="invBusquedaLibre" placeholder="Buscar por lote, arete, ID..." style="flex:1; min-width:180px; margin-top:0;" oninput="filtrarInventario()">
-        <button onclick="toggleFiltrosInv()" id="btnToggleFiltros" style="background-color:#2C6B56;">🔍 Filtros</button>
-        <button onclick="mostrarTodoInventario()" style="background-color:#2B6CB0;">📋 Mostrar Todos</button>
-        <button onclick="toggleColumnasInv()" style="background-color:#718096;">🗂️ Columnas</button>
+        <button onclick="toggleFiltrosInv()" id="btnToggleFiltros" style="background-color:#3A3A3B;">🔍 Filtros</button>
+        <button onclick="mostrarTodoInventario()" style="background-color:#2E2E30;">📋 Mostrar Todos</button>
+        <button onclick="toggleColumnasInv()" style="background-color:#6E6E6E;">🗂️ Columnas</button>
       </div>
 
       <div id="panelFiltrosInv" style="display:none; background:#f8fafc; border:1px solid var(--borde); border-radius:8px; padding:15px; margin-bottom:15px;">
 
         <p style="font-weight:bold; color:var(--verde-oscuro); font-size:12px; margin:0 0 8px 0; text-transform:uppercase; letter-spacing:0.5px;">Categorías</p>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px; margin-bottom:18px;">
-          <div><label style="font-size:12px;font-weight:bold;color:#4A5568;">Lote</label><div id="chipsLote" class="chips-cont"></div></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#4A5568;">Ubicación</label><div id="chipsUbicacion" class="chips-cont"></div></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#4A5568;">Sexo</label><div id="chipsSexo" class="chips-cont"></div></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#4A5568;">Estado</label><div id="chipsEstado" class="chips-cont"></div></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#4A5568;">Etapa Actual</label><div id="chipsEtapa" class="chips-cont"></div></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#4A5568;">Modalidad</label><div id="chipsModalidad" class="chips-cont"></div></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#4A5568;">Destino Inicial</label><div id="chipsDestino" class="chips-cont"></div></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#4A5568;">ID Origen contiene</label><input type="text" id="invIdOrigen" placeholder="Ej. 2514"></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#4A5568;">ID Interno contiene</label><input type="text" id="invIdInterno" placeholder="Ej. 101"></div>
+          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">Lote</label><div id="chipsLote" class="chips-cont"></div></div>
+          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">Ubicación</label><div id="chipsUbicacion" class="chips-cont"></div></div>
+          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">Sexo</label><div id="chipsSexo" class="chips-cont"></div></div>
+          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">Estado</label><div id="chipsEstado" class="chips-cont"></div></div>
+          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">Etapa Actual</label><div id="chipsEtapa" class="chips-cont"></div></div>
+          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">Modalidad</label><div id="chipsModalidad" class="chips-cont"></div></div>
+          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">Destino Inicial</label><div id="chipsDestino" class="chips-cont"></div></div>
+          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">ID Origen contiene</label><input type="text" id="invIdOrigen" placeholder="Ej. 2514"></div>
+          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">ID Interno contiene</label><input type="text" id="invIdInterno" placeholder="Ej. 101"></div>
         </div>
 
         <p style="font-weight:bold; color:var(--verde-oscuro); font-size:12px; margin:0 0 8px 0; text-transform:uppercase; letter-spacing:0.5px;">Rangos</p>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:10px; margin-bottom:18px;">
-          <div><label style="font-size:12px;color:#4A5568;">Peso desde</label><input type="number" id="invPesoMin"></div>
-          <div><label style="font-size:12px;color:#4A5568;">hasta</label><input type="number" id="invPesoMax"></div>
-          <div><label style="font-size:12px;color:#4A5568;">Precio desde</label><input type="number" id="invPrecioMin"></div>
-          <div><label style="font-size:12px;color:#4A5568;">hasta</label><input type="number" id="invPrecioMax"></div>
-          <div><label style="font-size:12px;color:#4A5568;">Días desde</label><input type="number" id="invDiasMin"></div>
-          <div><label style="font-size:12px;color:#4A5568;">hasta</label><input type="number" id="invDiasMax"></div>
+          <div><label style="font-size:12px;color:#9A9A9B;">Peso desde</label><input type="number" id="invPesoMin"></div>
+          <div><label style="font-size:12px;color:#9A9A9B;">hasta</label><input type="number" id="invPesoMax"></div>
+          <div><label style="font-size:12px;color:#9A9A9B;">Precio desde</label><input type="number" id="invPrecioMin"></div>
+          <div><label style="font-size:12px;color:#9A9A9B;">hasta</label><input type="number" id="invPrecioMax"></div>
+          <div><label style="font-size:12px;color:#9A9A9B;">Días desde</label><input type="number" id="invDiasMin"></div>
+          <div><label style="font-size:12px;color:#9A9A9B;">hasta</label><input type="number" id="invDiasMax"></div>
         </div>
 
         <p style="font-weight:bold; color:var(--verde-oscuro); font-size:12px; margin:0 0 8px 0; text-transform:uppercase; letter-spacing:0.5px;">Fechas</p>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:18px;">
-          <div><label style="font-size:12px;color:#4A5568;">Compra desde</label><input type="date" id="invFechaCompraDesde"></div>
-          <div><label style="font-size:12px;color:#4A5568;">hasta</label><input type="date" id="invFechaCompraHasta"></div>
-          <div><label style="font-size:12px;color:#4A5568;">Ingreso Engorda desde</label><input type="date" id="invFechaEngordaDesde"></div>
-          <div><label style="font-size:12px;color:#4A5568;">hasta</label><input type="date" id="invFechaEngordaHasta"></div>
-          <div><label style="font-size:12px;color:#4A5568;">Venta desde</label><input type="date" id="invFechaVentaDesde"></div>
-          <div><label style="font-size:12px;color:#4A5568;">hasta</label><input type="date" id="invFechaVentaHasta"></div>
+          <div><label style="font-size:12px;color:#9A9A9B;">Compra desde</label><input type="date" id="invFechaCompraDesde"></div>
+          <div><label style="font-size:12px;color:#9A9A9B;">hasta</label><input type="date" id="invFechaCompraHasta"></div>
+          <div><label style="font-size:12px;color:#9A9A9B;">Ingreso Engorda desde</label><input type="date" id="invFechaEngordaDesde"></div>
+          <div><label style="font-size:12px;color:#9A9A9B;">hasta</label><input type="date" id="invFechaEngordaHasta"></div>
+          <div><label style="font-size:12px;color:#9A9A9B;">Venta desde</label><input type="date" id="invFechaVentaDesde"></div>
+          <div><label style="font-size:12px;color:#9A9A9B;">hasta</label><input type="date" id="invFechaVentaHasta"></div>
         </div>
 
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-          <button onclick="filtrarInventario(); toggleFiltrosInv();" style="background-color:#2C6B56;">Aplicar Filtros</button>
+          <button onclick="filtrarInventario(); toggleFiltrosInv();" style="background-color:#3A3A3B;">Aplicar Filtros</button>
           <button onclick="limpiarFiltrosInventario()" class="btn-cancelar">Limpiar</button>
           <button onclick="toggleFiltrosInv()" class="btn-cancelar">Cerrar</button>
         </div>
@@ -468,7 +468,7 @@
           <tbody id="cuerpoInventario"><tr><td style="text-align:center;color:#A0AEC0;padding:15px;">Usa los filtros o "Mostrar Todos" para ver el inventario.</td></tr></tbody>
         </table>
       </div>
-      <p id="contadorInventario" style="font-size:12px;color:#718096;margin-top:8px;"></p>
+      <p id="contadorInventario" style="font-size:12px;color:#6E6E6E;margin-top:8px;"></p>
     </div>
   </div>
 
@@ -476,7 +476,7 @@
   <div id="vista-ubicaciones" class="view-section">
     <div class="header">
       <h1>Ubicaciones</h1>
-      <button id="btnRefrescarUbic" onclick="cargarUbicaciones(true)" style="background-color:#2A3A32;">Actualizar</button>
+      <button id="btnRefrescarUbic" onclick="cargarUbicaciones(true)" style="background-color:#1E1E1F;">Actualizar</button>
     </div>
     <div id="ubicAviso"></div>
     <div class="u-resumen" id="ubicResumen"></div>
@@ -490,14 +490,14 @@
 
   <!-- VISTA REPESA DE LEVANTE -->
   <div id="vista-repesa-levante" class="view-section">
-    <div class="header"><h1>Repesa de levante</h1><button type="button" onclick="rpCargar(true)" style="background-color:#2A3A32;">Actualizar</button></div>
+    <div class="header"><h1>Repesa de levante</h1><button type="button" onclick="rpCargar(true)" style="background-color:#1E1E1F;">Actualizar</button></div>
     <div id="rp-lev"></div>
     <div style="height:90px"></div>
   </div>
 
   <!-- VISTA ENGORDE -->
   <div id="vista-engorde" class="view-section">
-    <div class="header"><h1>Engorde</h1><button type="button" onclick="rpCargar(true)" style="background-color:#2A3A32;">Actualizar</button></div>
+    <div class="header"><h1>Engorde</h1><button type="button" onclick="rpCargar(true)" style="background-color:#1E1E1F;">Actualizar</button></div>
     <div id="rp-ini"></div>
     <div id="rp-eng"></div>
     <div style="height:90px"></div>
@@ -586,7 +586,7 @@
     <div class="header"><h1>Gestión de Ventas</h1></div>
 
     <div style="background: white; padding: 15px; border-radius: 8px; border: 1px solid var(--borde); margin-bottom: 20px;">
-      <h3 style="margin-top: 0; color: #7B341E; border-bottom: 1px solid var(--borde); padding-bottom: 10px;">1. Datos Generales</h3>
+      <h3 style="margin-top: 0; color: #2E2E2F; border-bottom: 1px solid var(--borde); padding-bottom: 10px;">1. Datos Generales</h3>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px;">
         <div><label>Cliente *</label><input type="text" id="ventaCliente" placeholder="Nombre del cliente"></div>
         <div><label>Fecha *</label><input type="date" id="ventaFecha"></div>
@@ -597,9 +597,9 @@
 
     <div style="background: white; padding: 15px; border-radius: 8px; border: 1px solid var(--borde); margin-bottom: 20px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px;">
-        <h3 style="margin: 0; color: #7B341E;">2. Lista de Animales</h3>
+        <h3 style="margin: 0; color: #2E2E2F;">2. Lista de Animales</h3>
         <div>
-          <button onclick="abrirModalPegadoVenta()" style="background-color:#7B341E; margin-right:5px;">📋 Ingresar Venta</button>
+          <button onclick="abrirModalPegadoVenta()" style="background-color:#2E2E2F; margin-right:5px;">📋 Ingresar Venta</button>
           <button onclick="abrirModalElegirOrdenRectificar()" style="background-color:#B7791F;">✏️ Rectificar Venta</button>
         </div>
       </div>
@@ -621,15 +621,15 @@
       <div class="resumen-item">Total Libras<span class="resumen-valor" id="resLbsVenta">0.00</span></div>
       <div class="resumen-item">Peso Promedio<span class="resumen-valor" id="resPesoPromVenta">0.00 lbs</span></div>
       <div class="resumen-item">Precio Promedio<span class="resumen-valor" id="resPromVenta">Q 0.00</span></div>
-      <div class="resumen-item">Total Venta<span class="resumen-valor" id="resPagarVenta" style="color:#7B341E;">Q 0.00</span></div>
+      <div class="resumen-item">Total Venta<span class="resumen-valor" id="resPagarVenta" style="color:#2E2E2F;">Q 0.00</span></div>
     </div>
 
     <div style="text-align:right; margin-bottom:20px;">
-      <button id="btnConfirmarVenta" onclick="onClickBotonPrincipalVenta()" style="padding:12px 25px; font-size:16px; width:100%; max-width:300px; background-color:#7B341E;" disabled>Completa la lista primero</button>
+      <button id="btnConfirmarVenta" onclick="onClickBotonPrincipalVenta()" style="padding:12px 25px; font-size:16px; width:100%; max-width:300px; background-color:#2E2E2F;" disabled>Completa la lista primero</button>
     </div>
 
     <div style="background: white; padding: 15px; border-radius: 8px; border: 1px solid var(--borde);">
-      <h3 style="margin-top:0; color:#7B341E; border-bottom:1px solid var(--borde); padding-bottom:10px;">3. Órdenes de Venta</h3>
+      <h3 style="margin-top:0; color:#2E2E2F; border-bottom:1px solid var(--borde); padding-bottom:10px;">3. Órdenes de Venta</h3>
       <div class="grid-lotes" id="contenedorVentas"><p style="text-align:center;width:100%;color:#A0AEC0;">Cargando...</p></div>
     </div>
   </div>
@@ -648,7 +648,7 @@
   <div class="modal-overlay" id="modalLogistica">
     <div class="modal">
       <h2 style="margin-top:0; color: var(--verde-oscuro);">Generar Orden de Compra</h2>
-      <p style="font-size: 13px; margin-top:0; color: #718096;">Llena estos datos para generar los PDFs formales.</p>
+      <p style="font-size: 13px; margin-top:0; color: #6E6E6E;">Llena estos datos para generar los PDFs formales.</p>
       
       <div class="form-group"><label>Nombre del Vendedor *</label><input type="text" id="ordVendedor" required></div>
       <div class="form-group"><label>Finca de Origen *</label><input type="text" id="ordFinca" required></div>
@@ -671,7 +671,7 @@
   <div class="modal-overlay" id="modalNuevoLote">
     <div class="modal">
       <h2 style="margin-top:0; color: var(--verde-oscuro);">Crear Nuevo Lote</h2>
-      <p style="font-size: 13px; color: #718096; margin-top: -10px;">El ID se generará automáticamente (Ej. Lote-001).</p>
+      <p style="font-size: 13px; color: #6E6E6E; margin-top: -10px;">El ID se generará automáticamente (Ej. Lote-001).</p>
       <div class="form-group"><label>Nombre del Lote *</label><input type="text" id="nlNombre" required></div>
       <div class="form-group"><label>Fecha de Compra *</label><input type="date" id="nlFecha" required></div>
       <div class="form-group"><label>Raza *</label><input type="text" id="nlRaza" required></div>
@@ -693,14 +693,14 @@
   <!-- MODAL ACTUALIZAR PESO COMPRA -->
   <div class="modal-overlay" id="modalPesoCompra">
     <div class="modal">
-      <h2 style="margin-top:0; color: #2B6CB0;">Ingresar Pesos de Báscula</h2>
-      <p style="font-size: 13px; color: #718096; margin-top: -10px;">Pega los datos al descargar el ganado. <br><strong>Orden requerido:</strong> ID Interno, Peso</p>
+      <h2 style="margin-top:0; color: #2E2E30;">Ingresar Pesos de Báscula</h2>
+      <p style="font-size: 13px; color: #6E6E6E; margin-top: -10px;">Pega los datos al descargar el ganado. <br><strong>Orden requerido:</strong> ID Interno, Peso</p>
       
       <textarea id="textoPesoCompra" rows="8" placeholder="Ejemplo:&#10;5152, 455&#10;5153, 501"></textarea>
       
       <div class="modal-botones">
         <button class="btn-cancelar" onclick="cerrarModalPesoCompra()">Cancelar</button>
-        <button onclick="procesarPesosCompra()" id="btnActualizarPesos" style="background-color: #2B6CB0;">Actualizar Pesos</button>
+        <button onclick="procesarPesosCompra()" id="btnActualizarPesos" style="background-color: #2E2E30;">Actualizar Pesos</button>
       </div>
     </div>
   </div>
@@ -708,14 +708,14 @@
   <!-- NUEVO: MODAL ACTUALIZAR INGRESO INTELIGENTE -->
   <div class="modal-overlay" id="modalIngreso">
     <div class="modal" style="max-width: 650px;">
-      <h2 style="margin-top:0; color: #2B6CB0;">Actualizar Ingreso</h2>
+      <h2 style="margin-top:0; color: #2E2E30;">Actualizar Ingreso</h2>
 
       <div id="pasoPegarIngreso">
-        <p style="font-size: 13px; color: #718096; margin-top: -10px;">Pega la información complementaria (Arete, ID, Sexo, Características, Peso, Ubicación, Fecha Ingreso Engorda). Busca en toda la base — no hace falta elegir Lote.</p>
+        <p style="font-size: 13px; color: #6E6E6E; margin-top: -10px;">Pega la información complementaria (Arete, ID, Sexo, Características, Peso, Ubicación, Fecha Ingreso Engorda). Busca en toda la base — no hace falta elegir Lote.</p>
         <textarea id="textoIngreso" rows="8" placeholder="Ejemplo:&#10;2514, 101, H, Blanco, 455, N/A, 24/09/2026&#10;N/A, 205, M, Chaparro rojo, 765, N/A, N/A"></textarea>
         <div class="modal-botones">
           <button class="btn-cancelar" onclick="cerrarModalIngreso()">Cancelar</button>
-          <button onclick="buscarAnimalesIngreso()" id="btnBuscarIngreso" style="background-color: #2B6CB0;">Buscar Animales</button>
+          <button onclick="buscarAnimalesIngreso()" id="btnBuscarIngreso" style="background-color: #2E2E30;">Buscar Animales</button>
         </div>
       </div>
 
@@ -723,7 +723,7 @@
         <div id="listaResultadosIngreso" style="max-height: 55vh; overflow-y: auto;"></div>
         <div class="modal-botones">
           <button class="btn-cancelar" onclick="cerrarModalIngreso()">Cancelar</button>
-          <button onclick="aplicarCambiosIngreso()" id="btnAplicarIngreso" style="background-color: #2C6B56;" disabled>Aplicar Cambios</button>
+          <button onclick="aplicarCambiosIngreso()" id="btnAplicarIngreso" style="background-color: #3A3A3B;" disabled>Aplicar Cambios</button>
         </div>
       </div>
     </div>
@@ -732,12 +732,12 @@
   <!-- NUEVO: MODAL PEGAR DATOS DE VENTA -->
   <div class="modal-overlay" id="modalPegadoVenta">
     <div class="modal">
-      <h2 style="margin-top:0; color:#7B341E;">Ingresar Venta</h2>
-      <p style="font-size: 13px; color: #718096; margin-top: -10px;">Pega la información (Arete, ID, Sexo, Peso, Precio). Busca solo entre animales Activos.</p>
+      <h2 style="margin-top:0; color:#2E2E2F;">Ingresar Venta</h2>
+      <p style="font-size: 13px; color: #6E6E6E; margin-top: -10px;">Pega la información (Arete, ID, Sexo, Peso, Precio). Busca solo entre animales Activos.</p>
       <textarea id="textoPegadoVenta" rows="8" placeholder="Ejemplo:&#10;2514, 101, H, 495, N/A&#10;N/A, 205, M, 780, 12.50"></textarea>
       <div class="modal-botones">
         <button class="btn-cancelar" onclick="cerrarModalPegadoVenta()">Cancelar</button>
-        <button onclick="procesarPegadoVenta()" id="btnBuscarVenta" style="background-color:#7B341E;">Buscar</button>
+        <button onclick="procesarPegadoVenta()" id="btnBuscarVenta" style="background-color:#2E2E2F;">Buscar</button>
       </div>
     </div>
   </div>
@@ -756,8 +756,8 @@
   <!-- NUEVO: MODAL LOGÍSTICA DE VENTA -->
   <div class="modal-overlay" id="modalLogisticaVenta">
     <div class="modal">
-      <h2 style="margin-top:0; color:#7B341E;">Generar Orden de Venta</h2>
-      <p style="font-size: 13px; margin-top:0; color: #718096;">Llena estos datos para generar el PDF formal.</p>
+      <h2 style="margin-top:0; color:#2E2E2F;">Generar Orden de Venta</h2>
+      <p style="font-size: 13px; margin-top:0; color: #6E6E6E;">Llena estos datos para generar el PDF formal.</p>
       <div class="form-group">
         <label>Cantidad de Camiones</label>
         <input type="number" id="ventaCantCamiones" value="1" min="1" onchange="generarCamposTransporteVenta()" style="width: 80px; display: block;">
@@ -765,7 +765,7 @@
       <div id="contenedorTransporteVenta"></div>
       <div class="modal-botones">
         <button class="btn-cancelar" onclick="cerrarModalLogisticaVenta()">Cancelar</button>
-        <button onclick="confirmarVentaFinal()" id="btnEnviarVenta" style="background-color:#7B341E;">Enviar</button>
+        <button onclick="confirmarVentaFinal()" id="btnEnviarVenta" style="background-color:#2E2E2F;">Enviar</button>
       </div>
     </div>
   </div>
@@ -773,37 +773,37 @@
   <!-- NUEVO: MODAL VER ORDEN DE VENTA -->
   <div class="modal-overlay" id="modalVerVenta">
     <div class="modal" style="max-width:650px;">
-      <h2 style="margin-top:0; margin-bottom:2px; color:#7B341E;" id="vvIdTitulo">Venta</h2>
-      <p style="margin:0 0 15px 0; color:#718096; font-size:13px;">
+      <h2 style="margin-top:0; margin-bottom:2px; color:#2E2E2F;" id="vvIdTitulo">Venta</h2>
+      <p style="margin:0 0 15px 0; color:#6E6E6E; font-size:13px;">
         <span id="vvCliente"></span> &middot; <span id="vvFecha"></span>
       </p>
 
-      <p style="margin:0 0 6px 0; font-size:11px; font-weight:bold; color:#4A5568; text-transform:uppercase; letter-spacing:0.03em;">Composición del Lote</p>
+      <p style="margin:0 0 6px 0; font-size:11px; font-weight:bold; color:#9A9A9B; text-transform:uppercase; letter-spacing:0.03em;">Composición del Lote</p>
       <div class="panel-resumen" style="margin-bottom:15px;">
         <div class="resumen-item">Animales<span class="resumen-valor" id="vvCantidad">0</span></div>
         <div class="resumen-item" id="vvMachosWrap">Machos<span class="resumen-valor" id="vvMachos">0</span></div>
         <div class="resumen-item" id="vvHembrasWrap">Hembras<span class="resumen-valor" id="vvHembras">0</span></div>
       </div>
 
-      <p style="margin:0 0 6px 0; font-size:11px; font-weight:bold; color:#4A5568; text-transform:uppercase; letter-spacing:0.03em;">Promedios</p>
+      <p style="margin:0 0 6px 0; font-size:11px; font-weight:bold; color:#9A9A9B; text-transform:uppercase; letter-spacing:0.03em;">Promedios</p>
       <div class="panel-resumen" style="margin-bottom:15px;">
         <div class="resumen-item">Peso Promedio<span class="resumen-valor" id="vvPesoProm">0.00 lbs</span></div>
         <div class="resumen-item">Costo Prom./Animal<span class="resumen-valor" id="vvCostoProm">Q 0.00</span></div>
       </div>
 
-      <p style="margin:0 0 6px 0; font-size:11px; font-weight:bold; color:#4A5568; text-transform:uppercase; letter-spacing:0.03em;">Totales</p>
+      <p style="margin:0 0 6px 0; font-size:11px; font-weight:bold; color:#9A9A9B; text-transform:uppercase; letter-spacing:0.03em;">Totales</p>
       <div class="panel-resumen" style="margin-bottom:15px;">
         <div class="resumen-item">Total Libras<span class="resumen-valor" id="vvTotalPeso">0.00</span></div>
-        <div class="resumen-item">Total Venta<span class="resumen-valor" id="vvTotalCosto" style="color:#7B341E;">Q 0.00</span></div>
+        <div class="resumen-item">Total Venta<span class="resumen-valor" id="vvTotalCosto" style="color:#2E2E2F;">Q 0.00</span></div>
       </div>
 
-      <p style="margin:0 0 6px 0; font-size:11px; font-weight:bold; color:#4A5568; text-transform:uppercase; letter-spacing:0.03em;">Ganancia de esta Orden</p>
+      <p style="margin:0 0 6px 0; font-size:11px; font-weight:bold; color:#9A9A9B; text-transform:uppercase; letter-spacing:0.03em;">Ganancia de esta Orden</p>
       <div class="panel-resumen" style="margin-bottom:15px; background:#FFFBEB; border-color:#F6E05E;">
         <div class="resumen-item">Libras Ganadas<span class="resumen-valor" id="vvGananciaLibras">0.00</span></div>
         <div class="resumen-item">Ganancia (Q)<span class="resumen-valor" id="vvGananciaCosto">Q 0.00</span></div>
       </div>
 
-      <p style="margin:0 0 8px 0; font-size:11px; font-weight:bold; color:#4A5568; text-transform:uppercase; letter-spacing:0.03em;">Detalle de Animales</p>
+      <p style="margin:0 0 8px 0; font-size:11px; font-weight:bold; color:#9A9A9B; text-transform:uppercase; letter-spacing:0.03em;">Detalle de Animales</p>
       <div style="max-height:220px; overflow-y:auto; overflow-x:auto; border:1px solid var(--borde); border-radius:6px; margin-bottom:15px;">
         <table style="width:100%; min-width:560px; border-collapse:collapse; font-size:12px;">
           <thead>
@@ -824,8 +824,8 @@
 
       <div style="background:#f8fafc; padding:10px 15px; border:1px solid var(--borde); border-radius:6px; margin-bottom:15px; font-size:13px; display:flex; justify-content:space-between; align-items:center;">
         <strong>Orden de Venta (PDF)</strong>
-        <a id="vvLinkPdf" href="#" target="_blank" style="color:#7B341E; text-decoration:underline; font-weight:bold; display:none;">Ver PDF ↗</a>
-        <span id="vvNoPdf" style="color:#718096; font-style:italic;">Sin link asignado</span>
+        <a id="vvLinkPdf" href="#" target="_blank" style="color:#2E2E2F; text-decoration:underline; font-weight:bold; display:none;">Ver PDF ↗</a>
+        <span id="vvNoPdf" style="color:#6E6E6E; font-style:italic;">Sin link asignado</span>
       </div>
 
       <div class="modal-botones">
@@ -841,7 +841,7 @@
       <input type="hidden" id="vlId">
       
       <div style="background: #f8fafc; padding: 15px; border: 1px solid var(--borde); border-radius: 6px; margin-bottom: 15px;">
-        <p style="margin: 0 0 10px 0; font-weight: bold; font-size: 13px; color: #4A5568;">Datos Editables</p>
+        <p style="margin: 0 0 10px 0; font-weight: bold; font-size: 13px; color: #9A9A9B;">Datos Editables</p>
         <div class="form-group"><label>Nombre del Lote</label><input type="text" id="vlNombre"></div>
         <div class="form-group"><label>Estado</label>
           <select id="vlEstado">
@@ -872,16 +872,16 @@
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px; color: #2D3748;">
-          <div style="color: #2B6CB0;"><strong>Promedio Compra:</strong> <span id="vlPesoProm">0</span> lbs</div>
-          <div style="color: #2F855A;"><strong>Promedio Venta:</strong> <span id="vlPesoPromVenta">0</span> lbs</div>
+          <div style="color: #2E2E30;"><strong>Promedio Compra:</strong> <span id="vlPesoProm">0</span> lbs</div>
+          <div style="color: #2E2E31;"><strong>Promedio Venta:</strong> <span id="vlPesoPromVenta">0</span> lbs</div>
           <div style="color: #C53030;"><strong>Total Compra:</strong> Q <span id="vlTotQ">0</span></div>
-          <div style="color: #2F855A; font-weight: bold;"><strong>Total Generado:</strong> Q <span id="vlTotGenQ">0</span></div>
+          <div style="color: #2E2E31; font-weight: bold;"><strong>Total Generado:</strong> Q <span id="vlTotGenQ">0</span></div>
         </div>
 
         <div style="margin-top: 15px; font-size: 13px; border-top: 1px solid #B2F5EA; padding-top: 10px;">
           <strong>Orden de Compra:</strong> 
-          <a id="vlLinkPdf" href="#" target="_blank" style="color: #2C6B56; text-decoration: underline; font-weight: bold; display: none;">Ver PDF</a>
-          <span id="vlNoPdf" style="color: #718096; font-style: italic;">Sin link asignado</span>
+          <a id="vlLinkPdf" href="#" target="_blank" style="color: #3A3A3B; text-decoration: underline; font-weight: bold; display: none;">Ver PDF</a>
+          <span id="vlNoPdf" style="color: #6E6E6E; font-style: italic;">Sin link asignado</span>
         </div>
       </div>
       
@@ -923,7 +923,7 @@
       <div class="form-group"><label>Motivo / nota (opcional)</label><input type="text" id="engMotivo"></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 2px;">
         <span class="u-k">Peso de inicio (lbs) *</span>
-        <button type="button" onclick="engCopiarPesoCompra()" style="padding:6px 10px;font-size:12px;background-color:#2A3A32;">Copiar peso de compra</button>
+        <button type="button" onclick="engCopiarPesoCompra()" style="padding:6px 10px;font-size:12px;background-color:#1E1E1F;">Copiar peso de compra</button>
       </div>
       <div id="engFilas"></div>
       <div id="engMensaje"></div>
@@ -938,7 +938,7 @@
     <span class="n" id="ubicBarraN">0</span>
     <button onclick="abrirModalMover()">Mover</button>
     <button onclick="abrirModalEngorde()" style="background-color:#F5B544;color:#2A1A00;">Pasar a Engorde</button>
-    <button onclick="ubicLimpiarSel()" style="flex:0 0 auto;background-color:#2A3A32;color:#E8F0EB;">✕</button>
+    <button onclick="ubicLimpiarSel()" style="flex:0 0 auto;background-color:#1E1E1F;color:#EDEDED;">✕</button>
   </div>
 
   <!-- VISTA ADMINISTRATIVO > GASTOS -->
@@ -1593,7 +1593,7 @@
             <td>${mostrado.arete || '—'}</td><td>${mostrado.idAnimal || '—'}</td><td>${mostrado.sexo || '—'}</td><td>${mostrado.loteId || '—'}</td><td>${nu ? '—' : (a.pesoCompra || '—')}</td>
             <td><input type="number" value="${a.peso}" oninput="actualizarValorVenta(${idx}, 'peso', this.value)"></td>
             <td><input type="number" value="${a.precio}" oninput="actualizarValorVenta(${idx}, 'precio', this.value)"></td>
-            <td style="color:${nu ? '#B7791F' : '#2F855A'};">${nu ? 'Cambio pendiente' : 'Editable'}</td><td>${accion}</td>
+            <td style="color:${nu ? '#B7791F' : '#2E2E31'};">${nu ? 'Cambio pendiente' : 'Editable'}</td><td>${accion}</td>
           </tr>` + (nu ? `<tr><td colspan="9" style="color:#B7791F;font-size:12px;">Reemplaza a: arete ${a.arete || '—'}, ID ${a.idAnimal || '—'}, ${a.loteId || ''} — ese animal volverá a Activo.</td></tr>` : '') +
           `<tr id="filaBuscadorCambio_${idx}" style="display:none;"><td colspan="9"><div id="buscadorCambio_${idx}"></div></td></tr>`;
         }
@@ -1605,7 +1605,7 @@
             <td>${a.loteId || '—'}</td><td>${a.pesoCompra || 0}</td>
             <td><input type="number" value="${r.pesoVenta}" oninput="actualizarValorVenta(${idx}, 'pesoVenta', this.value)"></td>
             <td><input type="number" value="${r.precioVenta}" placeholder="Ref." oninput="actualizarValorVenta(${idx}, 'precioVenta', this.value)"></td>
-            <td style="color:#2F855A;">✅ Listo</td>
+            <td style="color:#2E2E31;">✅ Listo</td>
             <td><button class="btn-eliminar" onclick="quitarFilaVenta(${idx})">X</button></td>
           </tr>`;
         }
@@ -1779,7 +1779,7 @@
       contenedor.innerHTML = '';
       for (let i = 1; i <= cant; i++) {
         contenedor.innerHTML += `<div style="background:#f8fafc;padding:10px;border:1px solid var(--borde);border-radius:6px;margin-bottom:10px;">
-          <strong style="font-size:12px;color:#7B341E;">Camión ${i}</strong>
+          <strong style="font-size:12px;color:#2E2E2F;">Camión ${i}</strong>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:5px;">
             <div><input type="text" class="placa-camion-venta" placeholder="Placa"></div>
             <div><input type="text" class="piloto-camion-venta" placeholder="Nombre del Piloto"></div>
@@ -1844,7 +1844,7 @@
         if (ordenes.length === 0) { cont.innerHTML = '<em>No hay órdenes de venta registradas.</em>'; return; }
         cont.innerHTML = ordenes.map(o =>
           `<div class="tarjeta" style="margin-bottom:8px;cursor:pointer;" onclick="elegirOrdenParaRectificar('${o.idVenta}')">
-            <h3 style="margin:0;color:#7B341E;">${o.idVenta}</h3>
+            <h3 style="margin:0;color:#2E2E2F;">${o.idVenta}</h3>
             <p style="margin:4px 0;">${o.cliente} — ${o.fecha} — ${o.cantidad} animales</p>
           </div>`
         ).join('');
@@ -2882,7 +2882,7 @@
       const lotes = {}; base.forEach(a => { const l = a.loteId || '—'; lotes[l] = (lotes[l] || 0) + 1; });
       const lotesHtml = Object.keys(lotes).sort().map(l => `<span>${_escU(l)} · ${lotes[l]}</span>`).join('');
       el.innerHTML =
-        `<h3>${_escU(titulo)} <span style="color:#6EE7B7;">${base.length}</span></h3>` +
+        `<h3>${_escU(titulo)} <span style="color:#EDEDED;">${base.length}</span></h3>` +
         `<div class="u-grid">` +
         `<div><div class="u-k">Hembras / Machos</div><div class="u-v">${h} / ${m}</div></div>` +
         `<div><div class="u-k">Levante / Engorde</div><div class="u-v">${nLev} / ${nEng}</div></div>` +
@@ -3466,15 +3466,15 @@
         if (esDuplicadoIngreso(idx)) {
           html += `<div style="color:#C53030;">⚠️ Este animal ya quedó asignado a otra línea de esta lista. Esta línea se omite (revisa si repetiste el dato).</div>`;
         } else if (r.estado === 'encontrado') {
-          html += `<div style="color:#2F855A;">✅ Encontrado — se completará:</div><ul style="margin:4px 0 4px 18px;">`;
+          html += `<div style="color:#2E2E31;">✅ Encontrado — se completará:</div><ul style="margin:4px 0 4px 18px;">`;
           r.cambios.forEach(c => html += `<li>${c.campo}: ${c.valor}</li>`);
           html += `</ul>`;
         } else if (r.estado === 'sin_cambios') {
-          html += `<div style="color:#718096;">ℹ️ Sin cambios que aplicar (ya estaba completo).</div>`;
+          html += `<div style="color:#6E6E6E;">ℹ️ Sin cambios que aplicar (ya estaba completo).</div>`;
         } else if (r.estado === 'varios') {
           if (r.decisionFila) {
             const elegido = r.candidatos.find(c => c.filaSheet === r.decisionFila);
-            html += `<div style="color:#2F855A;">✅ Asignado a ${elegido.loteId} (${elegido.sexo}, ${elegido.caracteristicas || 'sin rasgos'})</div>`;
+            html += `<div style="color:#2E2E31;">✅ Asignado a ${elegido.loteId} (${elegido.sexo}, ${elegido.caracteristicas || 'sin rasgos'})</div>`;
           } else {
             html += r.aproximado
               ? `<div style="color:#B7791F;">⚠️ No hay uno exactamente igual, pero hay un posible match (difiere en ceros). Confírmalo:</div>`
@@ -3488,7 +3488,7 @@
           }
         } else if (r.estado === 'ninguno') {
           if (r.decisionFila) {
-            html += `<div style="color:#2F855A;">✅ Asignado manualmente.</div>`;
+            html += `<div style="color:#2E2E31;">✅ Asignado manualmente.</div>`;
           } else {
             html += `<div style="color:#C53030;">❌ No se encontró ningún animal que coincida.</div>`;
             html += `<button onclick="toggleBuscadorManual(${idx})" style="background-color:#A0AEC0;font-size:12px;padding:6px 10px;margin-top:4px;">Buscar manualmente</button>`;
@@ -3631,7 +3631,7 @@
   const rpF = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (iso || ''); };
   const rpN = (v, d) => (v == null || v === '' || isNaN(Number(v))) ? '—' : Number(v).toLocaleString('es-GT', { minimumFractionDigits: d || 0, maximumFractionDigits: d == null ? 1 : d });
   const rpNz = t => { const x = String(t == null ? '' : t).trim().toUpperCase(); return /^[0-9]+$/.test(x) ? (x.replace(/^0+/, '') || '0') : x; };
-  const rpInp = 'background:#0E1512;color:#E8F0EB;border:1px solid #24332C;border-radius:8px;padding:8px;font-size:15px;';
+  const rpInp = 'background:#0A0A0A;color:#EDEDED;border:1px solid #2B2B2B;border-radius:8px;padding:8px;font-size:15px;';
 
   async function rpLlamar(cuerpo) {
     cuerpo.token = sesionAdmin && sesionAdmin.token;
@@ -3644,7 +3644,7 @@
     if (RP.cargando) return;
     if (RP.datos && !forzar) { rpRender(); return; }
     RP.cargando = true;
-    ['rp-lev', 'rp-ini', 'rp-eng'].forEach(id => { const e = document.getElementById(id); if (e && !RP.datos) e.innerHTML = '<p style="color:#93A59B;">Cargando…</p>'; });
+    ['rp-lev', 'rp-ini', 'rp-eng'].forEach(id => { const e = document.getElementById(id); if (e && !RP.datos) e.innerHTML = '<p style="color:#9A9A9A;">Cargando…</p>'; });
     try {
       const r = await rpLlamar({ accion: 'LISTAR' });
       if (r.error) throw new Error(r.error);
@@ -3675,10 +3675,10 @@
   function rpEtiqueta(a) { return (a.id_interno ? 'ID ' + a.id_interno : 'Arete ' + (a.arete_origen || '—')) + ' · ' + a.lote_id + (a.arete_origen && a.id_interno ? ' · arete ' + a.arete_origen : '') + (a.etapa ? ' · ' + a.etapa : ''); }
   function rpEstadoHtml(k, i) {
     const f = RP.filas[k][i], a = (RP.datos.animales || []).find(z => z.llave === f.uid);
-    if (f.estado === 'ok' && a) return '<span style="color:#6EE7B7;">✓ ' + rpEsc(rpEtiqueta(a)) + (a.peso_compra ? ' · compra ' + rpN(a.peso_compra, 0) + ' lb' : '') + '</span>';
+    if (f.estado === 'ok' && a) return '<span style="color:#EDEDED;">✓ ' + rpEsc(rpEtiqueta(a)) + (a.peso_compra ? ' · compra ' + rpN(a.peso_compra, 0) + ' lb' : '') + '</span>';
     if (f.estado === 'varios') return '<select onchange="rpElegir(\'' + k + '\',' + i + ',this.value)" style="' + rpInp + 'width:100%;border-color:#F5B544;"><option value="">⚠ Hay varios: elige…</option>' + f.cands.map(c => '<option value="' + rpEsc(c.llave) + '">' + rpEsc(rpEtiqueta(c)) + '</option>').join('') + '</select>';
     if (f.estado === 'ninguno') return '<span style="color:#F5B544;">⚠ No se encontró en ' + (k === 'ini' ? 'animales sin inicio de engorda' : 'animales activos') + '</span>';
-    return '<span style="color:#93A59B;">—</span>';
+    return '<span style="color:#9A9A9A;">—</span>';
   }
   function rpElegir(k, i, uid) { const f = RP.filas[k][i]; f.uid = uid; f.estado = uid ? 'ok' : 'varios'; rpPintarEstado(k, i); }
   function rpPintarEstado(k, i) { const e = document.getElementById('rpst-' + k + '-' + i); if (e) e.innerHTML = rpEstadoHtml(k, i); }
@@ -3693,27 +3693,27 @@
   function rpFormHtml(k) {
     const esIni = k === 'ini', filas = RP.filas[k];
     let h = '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px;">';
-    h += '<div style="flex:1;min-width:150px;"><label style="font-size:12px;color:#93A59B;">Fecha de la pesada</label><input type="date" value="' + rpEsc(RP.fecha[k]) + '" max="' + rpEsc(RP.datos.hoy) + '" onchange="RP.fecha[\'' + k + '\']=this.value" style="' + rpInp + 'width:100%;box-sizing:border-box;margin-top:4px;"></div>';
-    if (esIni) h += '<div style="flex:1;min-width:150px;"><label style="font-size:12px;color:#93A59B;">Corral de engorde</label><select onchange="RP.corral=this.value" style="' + rpInp + 'width:100%;margin-top:4px;">' + [1, 2, 3, 4].map(n => '<option' + (RP.corral === 'Corral ' + n ? ' selected' : '') + '>Corral ' + n + '</option>').join('') + '</select></div>';
+    h += '<div style="flex:1;min-width:150px;"><label style="font-size:12px;color:#9A9A9A;">Fecha de la pesada</label><input type="date" value="' + rpEsc(RP.fecha[k]) + '" max="' + rpEsc(RP.datos.hoy) + '" onchange="RP.fecha[\'' + k + '\']=this.value" style="' + rpInp + 'width:100%;box-sizing:border-box;margin-top:4px;"></div>';
+    if (esIni) h += '<div style="flex:1;min-width:150px;"><label style="font-size:12px;color:#9A9A9A;">Corral de engorde</label><select onchange="RP.corral=this.value" style="' + rpInp + 'width:100%;margin-top:4px;">' + [1, 2, 3, 4].map(n => '<option' + (RP.corral === 'Corral ' + n ? ' selected' : '') + '>Corral ' + n + '</option>').join('') + '</select></div>';
     h += '</div>';
-    if (!filas.length) h += '<div style="color:#93A59B;font-size:14px;margin-bottom:8px;">Sin filas. Agrega animales con «+ Fila», o usa 📷 Capturar para leer una foto.</div>';
+    if (!filas.length) h += '<div style="color:#9A9A9A;font-size:14px;margin-bottom:8px;">Sin filas. Agrega animales con «+ Fila», o usa 📷 Capturar para leer una foto.</div>';
     else {
-      h += '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:560px;"><tr style="color:#93A59B;font-size:11px;letter-spacing:.08em;text-align:left;"><th style="padding:6px;">ID interno o arete</th><th style="padding:6px;width:110px;">Peso (lb)</th><th style="padding:6px;">Animal</th><th></th></tr>';
+      h += '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:560px;"><tr style="color:#9A9A9A;font-size:11px;letter-spacing:.08em;text-align:left;"><th style="padding:6px;">ID interno o arete</th><th style="padding:6px;width:110px;">Peso (lb)</th><th style="padding:6px;">Animal</th><th></th></tr>';
       filas.forEach((f, i) => {
-        h += '<tr style="border-top:1px solid #24332C;"><td style="padding:6px;"><input value="' + rpEsc(f.q) + '" oninput="rpFila(\'' + k + '\',' + i + ',\'q\',this.value)" placeholder="Ej. 123" style="' + rpInp + 'width:100%;box-sizing:border-box;"></td>' +
+        h += '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:6px;"><input value="' + rpEsc(f.q) + '" oninput="rpFila(\'' + k + '\',' + i + ',\'q\',this.value)" placeholder="Ej. 123" style="' + rpInp + 'width:100%;box-sizing:border-box;"></td>' +
           '<td style="padding:6px;"><input type="number" inputmode="decimal" step="0.1" min="0" value="' + rpEsc(f.peso) + '" oninput="rpFila(\'' + k + '\',' + i + ',\'peso\',this.value)" style="' + rpInp + 'width:100%;box-sizing:border-box;' + (f.dudoso ? 'border-color:#F5B544;' : '') + '"></td>' +
           '<td style="padding:6px;font-size:13px;" id="rpst-' + k + '-' + i + '">' + rpEstadoHtml(k, i) + '</td>' +
           '<td style="padding:6px;"><button type="button" onclick="rpQuitar(\'' + k + '\',' + i + ')" style="background-color:#7B1E1E;padding:6px 10px;">✕</button></td></tr>';
       });
       h += '</table></div>';
     }
-    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><button type="button" onclick="rpAgregar(\'' + k + '\',1)" style="background-color:#2A3A32;">+ Fila</button>' +
-      (filas.length ? '<button type="button" onclick="rpLimpiar(\'' + k + '\')" style="background-color:#2A3A32;">Vaciar</button>' : '') +
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><button type="button" onclick="rpAgregar(\'' + k + '\',1)" style="background-color:#1E1E1F;">+ Fila</button>' +
+      (filas.length ? '<button type="button" onclick="rpLimpiar(\'' + k + '\')" style="background-color:#1E1E1F;">Vaciar</button>' : '') +
       '<button type="button" id="rpg-' + k + '" onclick="rpGuardar(\'' + k + '\')" style="flex:1;min-width:180px;">' + (esIni ? 'Guardar inicio de engorde' : 'Guardar repesas') + '</button></div>';
     h += '<div id="rpmsg-' + k + '" style="margin-top:8px;font-size:14px;"></div>';
     return h;
   }
-  function rpMsg(k, texto, ok) { const e = document.getElementById('rpmsg-' + k); if (!e) return; e.innerHTML = texto ? '<div class="' + (ok ? '' : 'u-error') + '" style="' + (ok ? 'color:#6EE7B7;' : 'white-space:pre-line;') + '">' + rpEsc(texto) + '</div>' : ''; }
+  function rpMsg(k, texto, ok) { const e = document.getElementById('rpmsg-' + k); if (!e) return; e.innerHTML = texto ? '<div class="' + (ok ? '' : 'u-error') + '" style="' + (ok ? 'color:#EDEDED;' : 'white-space:pre-line;') + '">' + rpEsc(texto) + '</div>' : ''; }
 
   async function rpGuardar(k) {
     if (RP.enviando) return;
@@ -3756,29 +3756,29 @@
     if (q) lista = lista.filter(x => [x.a.id_interno, x.a.arete_origen, x.a.lote_id].some(v => String(v || '').toLowerCase().includes(q)));
     lista.sort((x, y) => (y.ult.fecha > x.ult.fecha ? 1 : y.ult.fecha < x.ult.fecha ? -1 : 0));
     const enCfg = (d.animales || []).filter(a => a.etapa === cfg.etapa).length;
-    let h = '<div style="margin-top:6px;font-size:13px;color:#93A59B;">' + enCfg + ' animal(es) en ' + cfg.etapa.toLowerCase() + ' · ' + lista.length + ' con repesas' + ((RP.lote[k] || q) ? ' (filtrados)' : '') + '</div>';
+    let h = '<div style="margin-top:6px;font-size:13px;color:#9A9A9A;">' + enCfg + ' animal(es) en ' + cfg.etapa.toLowerCase() + ' · ' + lista.length + ' con repesas' + ((RP.lote[k] || q) ? ' (filtrados)' : '') + '</div>';
     h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;"><input type="search" placeholder="Buscar ID, arete o lote…" value="' + rpEsc(RP.busca[k]) + '" oninput="RP.busca[\'' + k + '\']=this.value;rpRefrescarHist(\'' + k + '\')" style="' + rpInp + 'flex:1;min-width:160px;">' +
       '<select onchange="RP.lote[\'' + k + '\']=this.value;rpRefrescarHist(\'' + k + '\')" style="' + rpInp + '"><option value="">Todos los lotes</option>' + lotes.map(l => '<option' + (RP.lote[k] === l ? ' selected' : '') + '>' + rpEsc(l) + '</option>').join('') + '</select></div>';
-    if (!lista.length) return h + '<div style="color:#93A59B;font-size:14px;padding:10px 0;">Todavía no hay repesas registradas.</div>';
-    h += '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:520px;"><tr style="color:#93A59B;font-size:11px;letter-spacing:.06em;text-align:left;"><th style="padding:6px;">ANIMAL</th><th>ÚLTIMA PESADA</th><th style="text-align:right;">PESO (LB)</th><th style="text-align:right;">GANADAS</th><th style="text-align:right;">DÍAS</th><th style="text-align:right;">LB/DÍA</th><th></th></tr>';
+    if (!lista.length) return h + '<div style="color:#9A9A9A;font-size:14px;padding:10px 0;">Todavía no hay repesas registradas.</div>';
+    h += '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:520px;"><tr style="color:#9A9A9A;font-size:11px;letter-spacing:.06em;text-align:left;"><th style="padding:6px;">ANIMAL</th><th>ÚLTIMA PESADA</th><th style="text-align:right;">PESO (LB)</th><th style="text-align:right;">GANADAS</th><th style="text-align:right;">DÍAS</th><th style="text-align:right;">LB/DÍA</th><th></th></tr>';
     lista.slice(0, 200).forEach(x => {
       const a = x.a, u = x.ult, abierto = !!RP.abierto[a.llave], neg = Number(u.gdp_acumulada_lb) < 0;
-      h += '<tr style="border-top:1px solid #24332C;"><td style="padding:6px;">' + rpEsc(rpIds(a)) + '<div style="font-size:11px;color:#93A59B;">' + rpEsc(a.lote_id + ' · ' + a.llave) + '</div></td><td>' + rpF(u.fecha) + '</td><td style="text-align:right;">' + rpN(u.peso_lb, 1) + '</td><td style="text-align:right;">' + rpN(u.lb_desde_compra, 1) + '</td><td style="text-align:right;">' + rpN(u.dias_desde_compra, 0) + '</td><td style="text-align:right;font-weight:700;color:' + (neg ? '#F87171' : '#6EE7B7') + ';">' + rpN(u.gdp_acumulada_lb, 2) + '</td>' +
-        '<td style="text-align:right;"><button type="button" onclick="rpToggle(\'' + k + '\',\'' + rpEsc(a.llave) + '\')" style="background-color:#2A3A32;padding:4px 10px;font-size:12px;">' + (abierto ? 'Cerrar' : 'Ver todas') + '</button></td></tr>';
+      h += '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:6px;">' + rpEsc(rpIds(a)) + '<div style="font-size:11px;color:#9A9A9A;">' + rpEsc(a.lote_id + ' · ' + a.llave) + '</div></td><td>' + rpF(u.fecha) + '</td><td style="text-align:right;">' + rpN(u.peso_lb, 1) + '</td><td style="text-align:right;">' + rpN(u.lb_desde_compra, 1) + '</td><td style="text-align:right;">' + rpN(u.dias_desde_compra, 0) + '</td><td style="text-align:right;font-weight:700;color:' + (neg ? '#F87171' : '#EDEDED') + ';">' + rpN(u.gdp_acumulada_lb, 2) + '</td>' +
+        '<td style="text-align:right;"><button type="button" onclick="rpToggle(\'' + k + '\',\'' + rpEsc(a.llave) + '\')" style="background-color:#1E1E1F;padding:4px 10px;font-size:12px;">' + (abierto ? 'Cerrar' : 'Ver todas') + '</button></td></tr>';
       if (abierto) {
-        h += '<tr><td colspan="7" style="padding:4px 6px 12px;"><table style="width:100%;border-collapse:collapse;font-size:12px;background:#111B16;border-radius:8px;"><tr style="color:#93A59B;text-align:left;"><th style="padding:6px;">FECHA</th><th>PESADA</th><th style="text-align:right;">PESO (LB)</th><th style="text-align:right;">DÍAS DESDE ANTERIOR</th><th style="text-align:right;">GANADAS DESDE ANTERIOR</th><th style="text-align:right;">LB/DÍA TRAMO</th><th style="text-align:right;">LB/DÍA ACUM.</th></tr>';
-        x.pts.forEach(p => { h += '<tr style="border-top:1px solid #24332C;"><td style="padding:6px;">' + rpF(p.fecha) + '</td><td>' + rpEsc(p.tipo) + '</td><td style="text-align:right;">' + rpN(p.peso_lb, 1) + '</td><td style="text-align:right;">' + rpN(p.dias_desde_anterior, 0) + '</td><td style="text-align:right;">' + rpN(p.lb_desde_anterior, 1) + '</td><td style="text-align:right;">' + rpN(p.gdp_tramo_lb, 2) + '</td><td style="text-align:right;">' + rpN(p.gdp_acumulada_lb, 2) + '</td></tr>'; });
+        h += '<tr><td colspan="7" style="padding:4px 6px 12px;"><table style="width:100%;border-collapse:collapse;font-size:12px;background:#0F0F0F;border-radius:8px;"><tr style="color:#9A9A9A;text-align:left;"><th style="padding:6px;">FECHA</th><th>PESADA</th><th style="text-align:right;">PESO (LB)</th><th style="text-align:right;">DÍAS DESDE ANTERIOR</th><th style="text-align:right;">GANADAS DESDE ANTERIOR</th><th style="text-align:right;">LB/DÍA TRAMO</th><th style="text-align:right;">LB/DÍA ACUM.</th></tr>';
+        x.pts.forEach(p => { h += '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:6px;">' + rpF(p.fecha) + '</td><td>' + rpEsc(p.tipo) + '</td><td style="text-align:right;">' + rpN(p.peso_lb, 1) + '</td><td style="text-align:right;">' + rpN(p.dias_desde_anterior, 0) + '</td><td style="text-align:right;">' + rpN(p.lb_desde_anterior, 1) + '</td><td style="text-align:right;">' + rpN(p.gdp_tramo_lb, 2) + '</td><td style="text-align:right;">' + rpN(p.gdp_acumulada_lb, 2) + '</td></tr>'; });
         h += '</table></td></tr>';
       }
     });
     h += '</table></div>';
-    if (lista.length > 200) h += '<div style="font-size:12px;color:#93A59B;">Mostrando 200; usa la búsqueda para acotar.</div>';
+    if (lista.length > 200) h += '<div style="font-size:12px;color:#9A9A9A;">Mostrando 200; usa la búsqueda para acotar.</div>';
     return h;
   }
   function rpToggle(k, llave) { RP.abierto[llave] = !RP.abierto[llave]; rpRefrescarHist(k); }
   function rpRefrescarHist(k) { const e = document.getElementById('rphist-' + k); if (e) e.innerHTML = rpHistHtml(k); }
 
-  function rpCard(titulo, sub, cuerpo) { return '<div style="background:#16211C;border:1px solid #24332C;border-radius:14px;padding:14px;margin-bottom:16px;"><div style="font-weight:700;font-size:17px;">' + titulo + '</div>' + (sub ? '<div style="font-size:13px;color:#93A59B;margin:2px 0 10px;">' + sub + '</div>' : '') + cuerpo + '</div>'; }
+  function rpCard(titulo, sub, cuerpo) { return '<div style="background:#121212;border:1px solid #2B2B2B;border-radius:14px;padding:14px;margin-bottom:16px;"><div style="font-weight:700;font-size:17px;">' + titulo + '</div>' + (sub ? '<div style="font-size:13px;color:#9A9A9A;margin:2px 0 10px;">' + sub + '</div>' : '') + cuerpo + '</div>'; }
   function rpRender() {
     if (!RP.datos) return;
     const keep = {}; ['lev', 'ini', 'eng'].forEach(k => { const m = document.getElementById('rpmsg-' + k); keep[k] = m ? m.innerHTML : ''; });
