@@ -3078,12 +3078,28 @@ function cxRender() {
   let h = '<div style="font-size:12px;color:#9A9A9A;">Fuente: ' + (CX.imgs.length ? CX.imgs.length + ' foto(s)' + (CX.texto ? ' + instrucción' : '') : 'instrucción escrita') + '</div>';
   h += '<div style="font-size:17px;font-weight:600;margin:2px 0 8px;">Entendí: ' + cxE(d.entendido || CX_NOMBRES[t]) + '</div>';
   h += '<div style="border:1px solid #3A3A3A;border-radius:8px;padding:8px 10px;font-size:14px;margin-bottom:10px;"><span style="color:#9A9A9A;">Estos datos van a:</span> ' + cxE(CX_VA[t]) + ' <button type="button" onclick="cxCambiarTipo()" style="' + CX_BTN2 + 'padding:3px 9px;font-size:12px;margin-left:6px;">Cambiar</button></div>';
-  (d.advertencias || []).forEach(a => { h += '<div style="color:#E3B341;font-size:13px;margin-bottom:5px;">Revisa: ' + cxE(a) + '</div>'; });
+  cxAdvertencias(d).forEach(a => { h += '<div style="color:#E3B341;font-size:13px;margin-bottom:5px;">Revisa: ' + cxE(a) + '</div>'; });
   h += '<div id="cxKpi"></div><div id="cxForm"></div>';
   h += cxImagenesHtml();
   h += '<div id="cxMsg" style="margin:10px 0;font-size:14px;"></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" id="cxOk" onclick="cxGuardar()" style="' + CX_BTN + 'flex:1;min-width:200px;">' + (t === 'venta' ? 'Confirmar venta' : 'Confirmar y guardar') + '</button><button type="button" onclick="cxCorregir()" style="' + CX_BTN2 + '">Corregir instrucción</button></div>';
   cxCuerpo(h);
   if (t === 'gasto') cxGastoForm(); else if (t === 'compra') cxCompraForm(); else if (t === 'venta') cxVentaForm(); else cxAnimalesForm();
+}
+// Advertencias de Claude: cada una dice en qué fila está (si el texto no la nombra, se busca por el número que menciona).
+function cxAdvertencias(d) {
+  const filas = (CX.d && CX.d.filas) || [], out = [], dichas = new Set();
+  (d.advertencias || []).forEach(a => {
+    let t = String(a);
+    if (!/fila|animal \d/i.test(t)) {
+      const nums = (t.match(/\d{3,}/g) || []).map(cxNz), hit = [];
+      filas.forEach((f, i) => { const k = cxNz(f.q || f.arete || f.id_interno || ''); if (k && nums.includes(k)) hit.push(i + 1); });
+      if (hit.length) t += ' (fila ' + hit.join(' y ') + ')';
+    }
+    const m = t.match(/fila (\d+)/i); if (m) dichas.add(Number(m[1]));
+    out.push(t);
+  });
+  filas.forEach((f, i) => { if (f.dudoso && !dichas.has(i + 1)) out.push('Fila ' + (i + 1) + (f.q || f.arete ? ' («' + (f.q || f.arete) + '»)' : '') + ': la lectura de la foto no es segura, compárala con el documento.'); });
+  return out;
 }
 function cxCorregir() { cxEntrada(); }
 function cxCambiarTipo() {
@@ -3162,10 +3178,10 @@ function cxCompraForm() {
     '<div><label style="' + CX_LBL + '">Destino de la compra</label>' + cxSel(CX_DEST, c.destino, "CX.d.destino=this.value", 'width:100%;') + '</div>' +
     '<div><label style="' + CX_LBL + '">Lote (toda compra va a un lote)</label>' + cxSel([['__nuevo', 'Lote nuevo']].concat(cat.lotes.map(l => [l.lote_id, l.lote_id + ' · ' + (l.nombre || '')])), c.lote, "CX.d.lote=this.value;cxCompraForm()", 'width:100%;') + '</div>' +
     (c.lote === '__nuevo' ? '<div><label style="' + CX_LBL + '">Nombre del lote nuevo</label><input value="' + cxE(c.loteNombre) + '" oninput="CX.d.loteNombre=this.value" style="' + CX_IN + 'width:100%;"></div>' : '') + '</div>';
-  h += '<div style="overflow-x:auto;margin-top:12px;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:720px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>Arete origen</th><th>ID interno</th><th>Sexo</th><th>Peso lb</th><th>Precio Q</th><th>Ubicación</th><th>Destino</th><th></th></tr>';
+  h += '<div style="overflow-x:auto;margin-top:12px;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:720px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>#</th><th>Arete origen</th><th>ID interno</th><th>Sexo</th><th>Peso lb</th><th>Precio Q</th><th>Ubicación</th><th>Destino</th><th></th></tr>';
   c.filas.forEach((f, i) => {
     const uopts = [['', '—']].concat(ub.map(u => [u, u])); if (f.ubicacion && !ub.includes(f.ubicacion)) uopts.push([f.ubicacion, '⚠ ' + f.ubicacion + ' (no existe)']);
-    h += '<tr style="border-top:1px solid #2B2B2B;' + (f.dudoso ? 'background:#1F1B10;' : '') + '"><td style="padding:4px;"><input value="' + cxE(f.arete) + '" oninput="CX.d.filas[' + i + '].arete=this.value" style="' + CX_IN + 'width:92px;"></td>' +
+    h += '<tr style="border-top:1px solid #2B2B2B;' + (f.dudoso ? 'background:#1F1B10;' : '') + '">' + '<td style="padding:4px 6px 4px 0;vertical-align:top;color:#9A9A9A;font-size:12px;">' + (i + 1) + '</td>' + '<td style="padding:4px;"><input value="' + cxE(f.arete) + '" oninput="CX.d.filas[' + i + '].arete=this.value" style="' + CX_IN + 'width:92px;"></td>' +
       '<td style="padding:4px;"><input value="' + cxE(f.id_interno) + '" oninput="CX.d.filas[' + i + '].id_interno=this.value" style="' + CX_IN + 'width:80px;"></td>' +
       '<td style="padding:4px;">' + cxSel([['', '—'], ['M', 'Macho'], ['H', 'Hembra']], f.sexo, "CX.d.filas[" + i + "].sexo=this.value", 'width:92px;') + '</td>' +
       '<td style="padding:4px;"><input type="number" step="0.1" value="' + cxE(f.peso) + '" oninput="CX.d.filas[' + i + '].peso=this.value;cxCompraTot()" style="' + CX_IN + 'width:84px;"></td>' +
@@ -3240,9 +3256,9 @@ function cxAnimalesForm() {
   if (t !== 'asignar') h += '<div><label style="' + CX_LBL + '">Fecha (dd/mm/aaaa)</label><input value="' + cxE(d.fecha) + '" placeholder="01/12/2026" oninput="CX.d.fecha=this.value" style="' + CX_IN + 'width:100%;"></div>';
   if (usaCorral) h += '<div><label style="' + CX_LBL + '">' + (t === 'engorde' ? 'Corral de engorde (todos)' : 'Destino (todos)') + '</label>' + cxSel([['', 'Elegir…']].concat(ub.map(u => [u, u])), d.corral, "CX.d.corral=this.value", 'width:100%;') + '</div>';
   if (t === 'mover') h += '<div><label style="' + CX_LBL + '">Motivo (opcional)</label><input value="' + cxE(d.motivo) + '" oninput="CX.d.motivo=this.value" style="' + CX_IN + 'width:100%;"></div>';
-  h += '</div><div style="overflow-x:auto;margin-top:12px;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:560px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>' + (t === 'asignar' ? 'Arete de origen' : 'ID interno o arete') + '</th>' + (t === 'asignar' ? '<th>ID interno nuevo</th>' : '') + (usaPeso ? '<th>Peso lb</th>' : '') + (usaCorral ? '<th>Corral</th>' : '') + '<th>Animal</th><th></th></tr>';
+  h += '</div><div style="overflow-x:auto;margin-top:12px;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:560px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>#</th><th>' + (t === 'asignar' ? 'Arete de origen' : 'ID interno o arete') + '</th>' + (t === 'asignar' ? '<th>ID interno nuevo</th>' : '') + (usaPeso ? '<th>Peso lb</th>' : '') + (usaCorral ? '<th>Corral</th>' : '') + '<th>Animal</th><th></th></tr>';
   d.filas.forEach((f, i) => {
-    h += '<tr style="border-top:1px solid #2B2B2B;' + (f.dudoso ? 'background:#1F1B10;' : '') + '"><td style="padding:4px;"><input value="' + cxE(f.q) + '" oninput="CX.d.filas[' + i + '].q=this.value;cxBuscar(CX.d.filas[' + i + '],\'' + t + '\');cxPintarEstado(' + i + ');cxAnKpi()" style="' + CX_IN + 'width:110px;"></td>' +
+    h += '<tr style="border-top:1px solid #2B2B2B;' + (f.dudoso ? 'background:#1F1B10;' : '') + '">' + '<td style="padding:4px 6px 4px 0;vertical-align:top;color:#9A9A9A;font-size:12px;">' + (i + 1) + '</td>' + '<td style="padding:4px;"><input value="' + cxE(f.q) + '" oninput="CX.d.filas[' + i + '].q=this.value;cxBuscar(CX.d.filas[' + i + '],\'' + t + '\');cxPintarEstado(' + i + ');cxAnKpi()" style="' + CX_IN + 'width:110px;"></td>' +
       (t === 'asignar' ? '<td style="padding:4px;"><input value="' + cxE(f.nuevoId) + '" oninput="CX.d.filas[' + i + '].nuevoId=this.value" style="' + CX_IN + 'width:100px;"></td>' : '') +
       (usaPeso ? '<td style="padding:4px;"><input type="number" step="0.1" value="' + cxE(f.peso) + '" oninput="CX.d.filas[' + i + '].peso=this.value;cxAnKpi()" style="' + CX_IN + 'width:90px;"></td>' : '') +
       (usaCorral ? '<td style="padding:4px;">' + cxSel([['', '(el de todos)']].concat(ub.map(u => [u, u])), f.corral, "CX.d.filas[" + i + "].corral=this.value", 'width:130px;') + '</td>' : '') +
@@ -3290,9 +3306,9 @@ function cxVentaForm() {
     '<div><label style="' + CX_LBL + '">Fecha (dd/mm/aaaa)</label><input value="' + cxE(d.fecha) + '" placeholder="01/12/2026" oninput="CX.d.fecha=this.value" style="' + CX_IN + 'width:100%;"></div>' +
     '<div><label style="' + CX_LBL + '">Modalidad de venta</label>' + cxSel([['Pesado', 'Pesado (por libra)'], ['Precio Fijo', 'Precio fijo (por animal)']], d.modalidad, "CX.d.modalidad=this.value;cxVentaForm()", 'width:100%;') + '</div>' +
     '<div><label style="' + CX_LBL + '">' + (fijo ? 'Precio por animal si falta (Q)' : 'Precio por libra si falta (Q)') + '</label><input type="number" step="0.01" value="' + cxE(d.precioRef) + '" oninput="CX.d.precioRef=this.value;cxVentaKpi()" style="' + CX_IN + 'width:100%;"></div></div>';
-  h += '<div style="overflow-x:auto;margin-top:12px;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:600px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>ID interno o arete</th><th>Peso venta (lb)</th><th>' + (fijo ? 'Precio (Q)' : 'Precio / lb (Q)') + '</th><th>Animal</th><th></th></tr>';
+  h += '<div style="overflow-x:auto;margin-top:12px;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:600px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>#</th><th>ID interno o arete</th><th>Peso venta (lb)</th><th>' + (fijo ? 'Precio (Q)' : 'Precio / lb (Q)') + '</th><th>Animal</th><th></th></tr>';
   d.filas.forEach((f, i) => {
-    h += '<tr style="border-top:1px solid #2B2B2B;' + (f.dudoso ? 'background:#1F1B10;' : '') + '"><td style="padding:4px;vertical-align:top;"><input value="' + cxE(f.q) + '" oninput="CX.d.filas[' + i + '].q=this.value;cxBuscar(CX.d.filas[' + i + '],\'venta\');cxVentaPintarFila(' + i + ');cxVentaKpi()" style="' + CX_IN + 'width:110px;"></td>' +
+    h += '<tr style="border-top:1px solid #2B2B2B;' + (f.dudoso ? 'background:#1F1B10;' : '') + '">' + '<td style="padding:4px 6px 4px 0;vertical-align:top;color:#9A9A9A;font-size:12px;">' + (i + 1) + '</td>' + '<td style="padding:4px;vertical-align:top;"><input value="' + cxE(f.q) + '" oninput="CX.d.filas[' + i + '].q=this.value;cxBuscar(CX.d.filas[' + i + '],\'venta\');cxVentaPintarFila(' + i + ');cxVentaKpi()" style="' + CX_IN + 'width:110px;"></td>' +
       '<td style="padding:4px;vertical-align:top;"><input type="number" step="0.1" value="' + cxE(f.peso) + '" oninput="CX.d.filas[' + i + '].peso=this.value;cxVentaPintarFila(' + i + ');cxVentaKpi()" style="' + CX_IN + 'width:100px;"></td>' +
       '<td style="padding:4px;vertical-align:top;"><input type="number" step="0.01" value="' + cxE(f.precio) + '" oninput="CX.d.filas[' + i + '].precio=this.value;cxVentaKpi()" style="' + CX_IN + 'width:100px;"></td>' +
       '<td style="padding:4px;"><div id="cxst-' + i + '">' + cxEstado(i) + '</div><div id="cxva-' + i + '">' + cxVentaFila(f).map(x => '<div style="color:#E3B341;font-size:12px;">⚠ ' + cxE(x) + '</div>').join('') + '</div></td>' +
