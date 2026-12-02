@@ -790,7 +790,7 @@
         <select id="movDestino">
           <option value="">— Elegir destino —</option>
           <optgroup label="Corrales"><option>Corral 1</option><option>Corral 2</option><option>Corral 3</option><option>Corral 4</option></optgroup>
-          <optgroup label="Fincas"><option>Paso Caballos</option><option>La Palma</option><option>La Unión</option></optgroup>
+          <optgroup label="Fincas"><option>Paso Caballos</option><option>La Palma</option><option>La Unión Solo</option><option>La Unión Compartida</option></optgroup>
         </select></div>
       <div class="form-group"><label>Fecha del movimiento *</label><input type="date" id="movFecha"></div>
       <div class="form-group"><label id="movMotivoLbl">Motivo / nota (opcional)</label><input type="text" id="movMotivo" placeholder="Ej. cambio de corral por espacio"></div>
@@ -2105,7 +2105,7 @@
       ['Concepto', 'Proveedor', 'Monto', 'Factura', 'Vence', 'FotoFactura', 'Notas', 'AnimBuscar', 'AnimLista'].forEach(k => { gxEl('gxg' + k).value = ''; });
       gxEl('gxgLote').innerHTML = gxOpts(GX.cat.lotes.map(l => l.id), 'Elige…');
       Array.from(gxEl('gxgLote').options).forEach(o => { const l = GX.cat.lotes.find(x => x.id === o.value); if (l && l.nombre) o.textContent = l.id + ' — ' + l.nombre; });
-      gxEl('gxgUbic').innerHTML = gxOpts(GX.cat.ubicaciones, 'Elige…');
+      gxEl('gxgUbic').innerHTML = gxOpts(GX.cat.ubicaciones.filter(u => u !== 'La Unión'), 'Elige…');
       gxEl('gxgVenta').innerHTML = '<option value="">Elige…</option>' + GX.cat.ventas.map(v => '<option value="' + gxEsc(v.id) + '">' + gxEsc(v.id) + ' · ' + gxFecha(v.fecha) + ' · ' + gxEsc(v.cliente) + ' (' + v.cantidad + ')</option>').join('');
       gxEl('gxgPagarAhora').checked = false; gxEl('gxgPagoCampos').style.display = 'none'; gxEl('gxgPagoCampos').innerHTML = '';
       gxEl('gxgAnimRes').style.display = 'none'; gxEl('gxgAnimRes').innerHTML = '';
@@ -2468,7 +2468,7 @@
 
 
     // ===================== MÓDULO ALIMENTACIÓN =====================
-    const AC_UBICS = ['Corral 1', 'Corral 2', 'Corral 3', 'Corral 4', 'Paso Caballos', 'La Palma', 'La Unión'];
+    const AC_UBICS = ['Corral 1', 'Corral 2', 'Corral 3', 'Corral 4', 'Paso Caballos', 'La Palma', 'La Unión Solo', 'La Unión Compartida'];
     let acRegs = [], acRango = null, acIniciado = false, acGuardando = false;
 
     function acFmt(n) { return String(Math.round(n * 2) / 2); }
@@ -2642,7 +2642,7 @@
         .then(r => r.json())
         .then(res => {
           if (res.error) throw new Error(res.error);
-          ubicData = res;
+          ubicData = res; ubicData.ubicaciones = ['Corral 1', 'Corral 2', 'Corral 3', 'Corral 4', 'Paso Caballos', 'La Palma', 'La Unión Solo', 'La Unión Compartida'];
           const vivos = new Set(res.animales.map(a => a.uid));
           ubicSel.forEach(u => { if (!vivos.has(u)) ubicSel.delete(u); });
           renderUbicaciones();
@@ -2778,8 +2778,7 @@
       if (!fecha) { msg.innerHTML = '<div class="u-error">Falta la fecha.</div>'; return; }
       if (ubicConfirmando && !motivo) { msg.innerHTML = '<div class="u-error">Para confirmar estas advertencias escribe el motivo.</div>'; return; }
       btn.disabled = true; const txt = btn.textContent; btn.textContent = 'Guardando…';
-      fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'MOVER_ANIMALES', uids: [...ubicSel], destino: destino, fecha: fecha, motivo: motivo, confirmarAdvertencias: ubicConfirmando }) })
-        .then(r => r.json())
+      cxPost(CX_API, { accion: 'MOVER', idCaptura: 'MOV-' + Date.now().toString(36), fecha: fecha, motivo: motivo, confirmarAdvertencias: ubicConfirmando, items: [...ubicSel].map(uid => ({ uid: uid, destino: destino })) })
         .then(res => {
           btn.disabled = false; btn.textContent = txt;
           if (res.requiereConfirmacion) {
