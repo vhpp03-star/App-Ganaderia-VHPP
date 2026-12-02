@@ -2929,6 +2929,7 @@
 // ============================================================
 const CX_LEER = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/leer-foto";
 const CX_API = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/captura";
+const CX_VERIF = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/verificar";
 const CX = { cat: null, res: null, tipo: '', fotos: [], imgs: [], idCap: '', texto: '', enviando: false, d: null, aclar: '' };
 const CX_CATEGORIAS = ["Compra de animales", "Concentrado", "Flete de concentrado", "Flete de animales", "Veterinario y medicinas", "Mano de Obra", "Combustible", "Mantenimiento", "Servicios", "Impuestos", "Otros"];
 const CX_SIN_REPARTO = ["Compra de animales", "Concentrado", "Flete de concentrado"];
@@ -3010,19 +3011,43 @@ async function cxLeer() {
     CX.aclar = ''; CX.res = r; CX.tipo = r.tipo; if (!CX.idCap) CX.idCap = 'CAP-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
     CX.rolImg = (r.datos && r.datos.tipo_imagen) || 'Detalle';
     if (typeof RP !== 'undefined' && !RP.datos) await cxCargarAnimales();
+    await cxCargarBajas();
     cxPreparar(); cxRender();
   } catch (e) { cxEntrada(); cxMsg((e && e.message) || 'Sin conexión. Intenta de nuevo.'); }
 }
 
 // ---------- Modelos editables ----------
 function cxAnimales() { return (typeof RP !== 'undefined' && RP.datos && RP.datos.animales) || []; }
+function cxBajas() { return CX.bajas || []; }
+async function cxCargarBajas() {
+  if (CX.bajas) return;
+  try { const r = await cxPost(CX_VERIF, {}); if (r && r.ok) CX.bajas = r.bajas || []; } catch (e) { }
+}
+// Parecidos: mismo número con un dígito de diferencia, o uno contenido en el otro (nunca se corrige solo).
+function cxParecidos(x) {
+  if (!x) return [];
+  const cerca = (a, b) => {
+    if (!a || !b) return false; if (a === b) return true;
+    if (a.length >= 3 && b.length >= 3 && (a.includes(b) || b.includes(a))) return true;
+    if (Math.abs(a.length - b.length) > 1 || a.length < 3) return false;
+    let i = 0, j = 0, dif = 0;
+    while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++dif > 1) return false; if (a.length > b.length) i++; else if (a.length < b.length) j++; else { i++; j++; } }
+    return dif + (a.length - i) + (b.length - j) <= 1;
+  };
+  const lista = cxAnimales().map(a => Object.assign({ _baja: false }, a)).concat(cxBajas().map(a => ({ llave: a.llave, id_interno: a.id_interno, arete_origen: a.arete_origen, lote_id: a.lote_id, etapa: a.estado, _baja: true })));
+  return lista.filter(a => cerca(x, cxNz(a.id_interno)) || cerca(x, cxNz(a.arete_origen))).slice(0, 6);
+}
 function cxBuscar(f, modo) {
-  const as = cxAnimales(), q = String(f.q || '').trim(); f.uid = ''; f.cands = []; f.estado = q ? 'ninguno' : 'vacio';
+  const as = cxAnimales(), q = String(f.q || '').trim(); f.uid = ''; f.cands = []; f.baja = null; f.sim = []; f.estado = q ? 'ninguno' : 'vacio';
   if (!q) return;
   const x = cxNz(q), porId = as.filter(a => a.id_interno && cxNz(a.id_interno) === x), porAr = as.filter(a => a.arete_origen && cxNz(a.arete_origen) === x);
   let c = modo === 'asignar' ? porAr : (f.ref === 'arete' ? porAr : porId);
   if (!c.length) c = modo === 'asignar' ? [] : (f.ref === 'arete' ? porId : porAr);
-  if (c.length === 1) { f.uid = c[0].llave; f.estado = 'ok'; } else if (c.length > 1) { f.cands = c; f.estado = 'varios'; }
+  if (c.length === 1) { f.uid = c[0].llave; f.estado = 'ok'; return; }
+  if (c.length > 1) { f.cands = c; f.estado = 'varios'; return; }
+  const b = cxBajas().filter(a => (a.id_interno && cxNz(a.id_interno) === x) || (a.arete_origen && cxNz(a.arete_origen) === x));
+  if (b.length) { f.baja = b[0]; f.estado = 'baja'; return; }
+  f.sim = cxParecidos(x);
 }
 function cxPreparar() {
   const d = CX.res.datos, t = CX.tipo;
@@ -3072,7 +3097,7 @@ async function cxForzarTipo(k) {
     const cuerpo = { texto: CX.texto, tipo: map[k] }; if (CX.imgs.length) cuerpo.fotos = CX.imgs.map(i => ({ tipo: i.tipo, datos: i.datos }));
     const r = await cxPost(CX_LEER, cuerpo);
     if (r.error) { cxEntrada(); cxMsg(r.error); return; }
-    CX.res = r; CX.tipo = r.tipo; if (typeof RP !== 'undefined' && !RP.datos) await cxCargarAnimales(); cxPreparar(); cxRender();
+    CX.res = r; CX.tipo = r.tipo; if (typeof RP !== 'undefined' && !RP.datos) await cxCargarAnimales(); await cxCargarBajas(); cxPreparar(); cxRender();
   } catch (e) { cxEntrada(); cxMsg((e && e.message) || 'Sin conexión.'); }
 }
 function cxImagenesHtml() {
@@ -3169,15 +3194,28 @@ function cxEstado(i) {
     if (t === 'asignar' && a.id_interno) h += '<div style="color:#F28B82;">Ya tiene ID interno ' + cxE(a.id_interno) + '</div>';
     if (a.etapa === 'Por definir' && t !== 'venta') h += '<div style="margin-top:3px;color:#E3B341;">Sin destino. Define: ' + cxSel([['', 'Elegir…'], ['Levante', 'Levante'], ['Engorde', 'Engorde']], f.def, "CX.d.filas[" + i + "].def=this.value", 'padding:3px 6px;font-size:12px;') + '</div>';
   } else if (f.estado === 'varios') h = cxSel([['', '⚠ Hay varios: elige…']].concat(f.cands.map(c => [c.llave, cxEtiq(c)])), '', "cxElegir(" + i + ",this.value)", 'width:100%;font-size:12px;');
-  else if (f.estado === 'ninguno') h = '<span style="color:#E3B341;">⚠ No se encontró entre los animales activos</span>';
+  else if (f.estado === 'baja' && f.baja) {
+    const b = f.baja, quien = (b.id_interno ? 'ID ' + b.id_interno : 'Arete ' + (b.arete_origen || '—')) + ' · ' + b.lote_id;
+    h = '<div style="color:#F28B82;">⚠ ' + cxE(quien) + ' ya está ' + cxE(String(b.estado || 'dado de baja').toLowerCase()) + (b.ordenId ? ' en ' + cxE(b.ordenId) : '') + (b.fechaVenta ? ' el ' + cxE(cxFmt(b.fechaVenta)) : '') + (b.cliente ? ' a ' + cxE(b.cliente) : '') + '.</div><div style="color:#9A9A9A;font-size:12px;">Revisa si el número está mal o si hay que rectificar esa operación. Esta fila no se puede guardar así.</div>';
+  }
+  else if (f.estado === 'ninguno') {
+    h = '<div style="color:#E3B341;">⚠ No existe ningún animal con «' + cxE(f.q) + '» en la base.</div>';
+    if (f.sim && f.sim.length) h += '<div style="font-size:12px;color:#9A9A9A;margin-top:2px;">¿Es alguno de estos?</div>' + cxSel([['', 'Elegir el correcto…']].concat(f.sim.map(c => [c.llave + (c._baja ? '|baja' : ''), cxEtiq(c) + (c._baja ? ' (ya dado de baja)' : '')])), '', "cxElegirSim(" + i + ",this.value)", 'width:100%;font-size:12px;');
+  }
   else h = '<span style="color:#9A9A9A;">—</span>';
   return h;
+}
+function cxElegirSim(i, v) {
+  if (!v) return; const f = CX.d.filas[i], uid = v.split('|')[0];
+  if (v.indexOf('|baja') > 0) { f.baja = cxBajas().find(b => b.llave === uid) || null; f.estado = 'baja'; f.uid = ''; } else { f.uid = uid; f.estado = 'ok'; }
+  const a = cxAnimales().find(z => z.llave === uid) || f.baja; if (a) f.q = a.id_interno || a.arete_origen || f.q;
+  (CX.tipo === 'venta' ? cxVentaPintarFila : cxPintarEstado)(i); (CX.tipo === 'venta' ? cxVentaKpi : cxAnKpi)();
 }
 function cxElegir(i, uid) { const f = CX.d.filas[i]; f.uid = uid; f.estado = uid ? 'ok' : 'varios'; cxPintarEstado(i); cxAnKpi(); }
 function cxPintarEstado(i) { const e = document.getElementById('cxst-' + i); if (e) e.innerHTML = cxEstado(i); }
 function cxAnKpi() {
   const fs = CX.d.filas, ok = fs.filter(f => f.estado === 'ok').length, ps = fs.map(f => cxNum(f.peso)).filter(x => x > 0), sp = ps.reduce((a, b) => a + b, 0), t = CX.tipo;
-  const k = [['Animales', fs.length], ['Encontrados', ok + ' de ' + fs.length]];
+  const k = [['Animales', fs.length], ['Verificados en la base', ok + ' de ' + fs.length]];
   if (t === 'repesa' || t === 'engorde') { k.push(['Peso total', cxL(sp) + ' lb']); k.push(['Promedio', ps.length ? cxL(sp / ps.length) + ' lb' : '—']); }
   cxKpi(k);
 }
@@ -3216,7 +3254,7 @@ function cxVentaTot() {
 }
 function cxVentaKpi() {
   const t = cxVentaTot(), fs = CX.d.filas;
-  cxKpi([['Animales', fs.length + (t.n < fs.length ? ' (' + t.n + ' listos)' : '')], ['Total libras', t.lb > 0 ? cxL(t.lb) + ' lb' : '—'], ['Promedio', t.n && t.lb > 0 ? cxL(t.lb / t.n) + ' lb' : '—'], ['Total venta', cxQ(t.total)]]);
+  cxKpi([['Verificados en la base', t.n + ' de ' + fs.length], ['Total libras', t.lb > 0 ? cxL(t.lb) + ' lb' : '—'], ['Promedio', t.n && t.lb > 0 ? cxL(t.lb / t.n) + ' lb' : '—'], ['Total venta', cxQ(t.total)]]);
 }
 function cxVentaPintarFila(i) {
   const e = document.getElementById('cxst-' + i); if (e) e.innerHTML = cxEstado(i);
@@ -3303,7 +3341,8 @@ function cxValidar() {
     if (!d.filas.length) mal.push('No hay animales.');
     const vistos = {};
     d.filas.forEach((f, i) => {
-      if (f.estado !== 'ok') mal.push('Fila ' + (i + 1) + ' («' + (f.q || '—') + '»): elige o corrige el animal.');
+      if (f.estado === 'baja' && f.baja) mal.push('Fila ' + (i + 1) + ' («' + (f.q || '—') + '»): ese animal ya está ' + String(f.baja.estado || 'dado de baja').toLowerCase() + (f.baja.ordenId ? ' en ' + f.baja.ordenId : '') + '. Corrige el número o quita la fila.');
+      else if (f.estado !== 'ok') mal.push('Fila ' + (i + 1) + ' («' + (f.q || '—') + '»): no está en la base. Elige el correcto o quita la fila.');
       else { if (vistos[f.uid]) mal.push('Fila ' + (i + 1) + ': el animal está repetido.'); vistos[f.uid] = 1; }
       if (d.modalidad === 'Pesado' && !(cxNum(f.peso) > 0)) mal.push('Fila ' + (i + 1) + ': falta el peso de venta (venta pesada).');
       if (!(cxNum(f.precio) > 0 || cxNum(d.precioRef) > 0)) mal.push('Fila ' + (i + 1) + ': falta el precio.');
@@ -3325,7 +3364,8 @@ function cxValidar() {
     if (t === 'mover' && !d.corral && d.filas.some(f => !f.corral)) mal.push('Falta el destino.');
     const vistos = {};
     d.filas.forEach((f, i) => {
-      if (f.estado !== 'ok') mal.push('Fila ' + (i + 1) + ' («' + (f.q || '—') + '»): elige o corrige el animal.');
+      if (f.estado === 'baja' && f.baja) mal.push('Fila ' + (i + 1) + ' («' + (f.q || '—') + '»): ese animal ya está ' + String(f.baja.estado || 'dado de baja').toLowerCase() + (f.baja.ordenId ? ' en ' + f.baja.ordenId : '') + '. Corrige el número o quita la fila.');
+      else if (f.estado !== 'ok') mal.push('Fila ' + (i + 1) + ' («' + (f.q || '—') + '»): no está en la base. Elige el correcto o quita la fila.');
       else { if (vistos[f.uid]) mal.push('Fila ' + (i + 1) + ': el animal está repetido.'); vistos[f.uid] = 1; }
       if ((t === 'repesa' || t === 'engorde') && !(cxNum(f.peso) > 0)) mal.push('Fila ' + (i + 1) + ': falta el peso en libras.');
       if (t === 'asignar') { if (!f.nuevoId.trim()) mal.push('Fila ' + (i + 1) + ': falta el ID interno nuevo.'); const a = cxAnimales().find(z => z.llave === f.uid); if (a && a.id_interno) mal.push('Fila ' + (i + 1) + ': ese animal ya tiene ID interno.'); }
