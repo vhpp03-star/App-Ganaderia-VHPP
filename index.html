@@ -3073,7 +3073,7 @@ function cxPreparar() {
     CX.d = { fecha: cxFmt(d.fecha), proveedor: d.proveedor || '', concepto: d.concepto || '', monto: d.monto == null ? '' : d.monto, categoria: d.categoria || '', factura: d.factura || '', nivel: '', destino: '', ids: '', prev: null };
   } else if (t === 'compra') {
     const dest = CX_DEST.includes(d.destino) ? d.destino : 'Por definir';
-    CX.d = { fecha: cxFmt(d.fecha), vendedor: d.vendedor || '', modalidad: d.modalidad || 'Pesado', destino: dest, lote: '__nuevo', loteNombre: '', filas: (d.animales || []).map(a => ({ arete: a.arete || '', id_interno: a.id_interno || '', sexo: a.sexo === 'Macho' ? 'M' : a.sexo === 'Hembra' ? 'H' : '', peso: a.peso == null ? '' : a.peso, precio: a.precio == null ? (d.precio_referencia == null ? '' : d.precio_referencia) : a.precio, ubicacion: a.ubicacion || '', destino: a.destino || '', dudoso: a.confianza != null && a.confianza < 0.7 })) };
+    CX.d = { fecha: cxFmt(d.fecha), vendedor: d.vendedor || '', modalidad: d.modalidad || 'Pesado', destino: dest, lote: '__nuevo', loteNombre: '', vence: '', pagoEstado: '', pago: { fecha: '', monto: '', forma: '', banco: '', referencia: '' }, flete: { estado: '', monto: '', proveedor: '', vence: '', pagoEstado: '', pago: { fecha: '', monto: '', forma: '', banco: '', referencia: '' } }, filas: (d.animales || []).map(a => ({ arete: a.arete || '', id_interno: a.id_interno || '', sexo: a.sexo === 'Macho' ? 'M' : a.sexo === 'Hembra' ? 'H' : '', peso: a.peso == null ? '' : a.peso, precio: a.precio == null ? (d.precio_referencia == null ? '' : d.precio_referencia) : a.precio, ubicacion: a.ubicacion || '', destino: a.destino || '', dudoso: a.confianza != null && a.confianza < 0.7 })) };
     if (!CX.d.loteNombre) CX.d.loteNombre = (CX.d.vendedor ? CX.d.vendedor + ' ' : 'Compra ') + (CX.d.fecha || '').slice(0, 5);
   } else if (t === 'venta') {
     const ref = d.precio_referencia == null ? '' : d.precio_referencia;
@@ -3209,7 +3209,36 @@ function cxCompraForm() {
   });
   h += '</table></div><button type="button" onclick="CX.d.filas.push({arete:\'\',id_interno:\'\',sexo:\'\',peso:\'\',precio:\'\',ubicacion:\'\',destino:\'\'});cxCompraForm()" style="' + CX_BTN2 + 'margin-top:8px;padding:6px 12px;">+ Animal</button>' +
     '<div style="font-size:12px;color:#9A9A9A;margin-top:8px;">Finca y corral son datos internos: no van en la orden de compra del vendedor. El sexo y el ID interno pueden completarse al llegar a la finca.</div>';
-  document.getElementById('cxForm').innerHTML = h; cxCompraTot();
+  document.getElementById('cxForm').innerHTML = h + '<div id="cxCuenta"></div>'; cxCompraTot(); cxCompraCuenta();
+}
+function cxCompraTotal() { const c = CX.d; return c.filas.reduce((a, f) => { const p = cxNum(f.precio), w = cxNum(f.peso); return a + (c.modalidad === 'Precio Fijo' ? (p || 0) : (p && w ? p * w : 0)); }, 0); }
+const CX_FORMAS = ['Transferencia', 'Tarjeta', 'Cheque', 'Efectivo'];
+function cxPagoCampos(o, ruta, total, parcial) {
+  const f = o.forma;
+  return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:6px;">' +
+    '<div><label style="' + CX_LBL + '">Fecha del pago</label><input value="' + cxE(o.fecha) + '" placeholder="(la de la compra)" oninput="' + ruta + '.fecha=this.value" style="' + CX_IN + 'width:100%;"></div>' +
+    '<div><label style="' + CX_LBL + '">Monto pagado (Q)</label>' + (parcial ? '<input type="number" step="0.01" value="' + cxE(o.monto) + '" oninput="' + ruta + '.monto=this.value" style="' + CX_IN + 'width:100%;">' : '<div style="padding:9px 0;font-weight:600;">' + cxQ(total) + '</div>') + '</div>' +
+    '<div><label style="' + CX_LBL + '">Forma de pago</label>' + cxSel([['', 'Elegir…']].concat(CX_FORMAS), f, ruta + ".forma=this.value;cxCompraCuenta()", 'width:100%;') + '</div>' +
+    (f === 'Transferencia' || f === 'Cheque' ? '<div><label style="' + CX_LBL + '">Banco</label><input value="' + cxE(o.banco) + '" oninput="' + ruta + '.banco=this.value" style="' + CX_IN + 'width:100%;"></div>' : '') +
+    (f === 'Cheque' ? '<div><label style="' + CX_LBL + '">Número de cheque</label><input value="' + cxE(o.referencia) + '" oninput="' + ruta + '.referencia=this.value" style="' + CX_IN + 'width:100%;"></div>' : f === 'Transferencia' ? '<div><label style="' + CX_LBL + '">Referencia (opcional)</label><input value="' + cxE(o.referencia) + '" oninput="' + ruta + '.referencia=this.value" style="' + CX_IN + 'width:100%;"></div>' : '') + '</div>';
+}
+function cxCompraCuenta() {
+  const c = CX.d, e = document.getElementById('cxCuenta'); if (!e) return; const total = cxCompraTotal(), fl = c.flete;
+  const estados = [['', 'Elegir…'], ['pendiente', 'Pendiente de pago'], ['completa', 'Pagada completa'], ['parcial', 'Pago parcial']];
+  let h = '<div style="margin-top:16px;border-top:1px solid #2B2B2B;padding-top:12px;"><div style="font-size:15px;font-weight:600;margin-bottom:6px;">Cuenta de la compra · ' + cxQ(total) + '</div>' +
+    '<label style="' + CX_LBL + '">¿Cómo está esta cuenta?</label>' + cxSel(estados, c.pagoEstado, "CX.d.pagoEstado=this.value;cxCompraCuenta()", 'width:100%;max-width:320px;');
+  if (c.pagoEstado === 'completa' || c.pagoEstado === 'parcial') h += cxPagoCampos(c.pago, 'CX.d.pago', total, c.pagoEstado === 'parcial');
+  if (c.pagoEstado === 'pendiente' || c.pagoEstado === 'parcial') h += '<div style="margin-top:6px;"><label style="' + CX_LBL + '">Vence el (dd/mm/aaaa, opcional)</label><input value="' + cxE(c.vence) + '" oninput="CX.d.vence=this.value" style="' + CX_IN + 'width:170px;"></div>';
+  h += '</div><div style="margin-top:14px;border-top:1px solid #2B2B2B;padding-top:12px;"><div style="font-size:15px;font-weight:600;margin-bottom:6px;">Transporte (flete de animales)</div>' +
+    '<label style="' + CX_LBL + '">¿Hubo flete?</label>' + cxSel([['', 'Elegir…'], ['no', 'No aplica (los dejaron directo en la finca)'], ['monto', 'Sí, tengo el monto']], fl.estado, "CX.d.flete.estado=this.value;cxCompraCuenta()", 'width:100%;max-width:380px;');
+  if (fl.estado === 'monto') {
+    h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:6px;"><div><label style="' + CX_LBL + '">Monto del flete (Q)</label><input type="number" step="0.01" value="' + cxE(fl.monto) + '" oninput="CX.d.flete.monto=this.value" style="' + CX_IN + 'width:100%;"></div>' +
+      '<div><label style="' + CX_LBL + '">Transportista</label><input value="' + cxE(fl.proveedor) + '" oninput="CX.d.flete.proveedor=this.value" style="' + CX_IN + 'width:100%;"></div></div>' +
+      '<label style="' + CX_LBL + 'margin-top:6px;">¿Cómo está el flete?</label>' + cxSel(estados, fl.pagoEstado, "CX.d.flete.pagoEstado=this.value;cxCompraCuenta()", 'width:100%;max-width:320px;');
+    if (fl.pagoEstado === 'completa' || fl.pagoEstado === 'parcial') h += cxPagoCampos(fl.pago, 'CX.d.flete.pago', cxNum(fl.monto) || 0, fl.pagoEstado === 'parcial');
+    if (fl.pagoEstado === 'pendiente' || fl.pagoEstado === 'parcial') h += '<div style="margin-top:6px;"><label style="' + CX_LBL + '">Vence el (opcional)</label><input value="' + cxE(fl.vence) + '" oninput="CX.d.flete.vence=this.value" style="' + CX_IN + 'width:170px;"></div>';
+  }
+  h += '</div>'; e.innerHTML = h;
 }
 function cxCompraTot() {
   const c = CX.d, fs = c.filas, pesos = fs.map(f => cxNum(f.peso)).filter(x => x > 0), sp = pesos.reduce((a, b) => a + b, 0);
@@ -3513,6 +3542,20 @@ function cxValidar() {
     if (!d.vendedor.trim()) mal.push('Falta el vendedor.');
     if (d.lote === '__nuevo' && !d.loteNombre.trim()) mal.push('Ponle nombre al lote nuevo.');
     if (!d.filas.length) mal.push('No hay animales.');
+    const chk = (nombre, est, o, total) => {
+      if (!est) { mal.push(nombre + ': elige cómo está la cuenta (pendiente, pagada o pago parcial).'); return; }
+      if (est === 'pendiente') return;
+      if (!CX_FORMAS.includes(o.forma)) mal.push(nombre + ': elige la forma de pago.');
+      if ((o.forma === 'Transferencia' || o.forma === 'Cheque') && !o.banco.trim()) mal.push(nombre + ': escribe el banco.');
+      if (o.forma === 'Cheque' && !o.referencia.trim()) mal.push(nombre + ': escribe el número de cheque.');
+      if (o.fecha.trim() && !cxISO(o.fecha)) mal.push(nombre + ': la fecha del pago debe ser dd/mm/aaaa.');
+      if (est === 'parcial' && !(cxNum(o.monto) > 0 && cxNum(o.monto) < total)) mal.push(nombre + ': el pago parcial debe ser mayor que cero y menor que el total (' + cxQ(total) + ').');
+    };
+    const totC = cxCompraTotal();
+    chk('Cuenta de la compra', d.pagoEstado, d.pago, totC);
+    if (d.pagoEstado && d.pagoEstado !== 'pendiente' && d.modalidad === 'Pesado' && d.filas.some(f => !(cxNum(f.peso) > 0))) mal.push('Cuenta de la compra: el pago necesita todos los pesos (compra pesada). Si no los tienes aún, déjala pendiente.');
+    if (!d.flete.estado) mal.push('Transporte: elige si hubo flete o no aplica.');
+    else if (d.flete.estado === 'monto') { if (!(cxNum(d.flete.monto) > 0)) mal.push('Transporte: escribe el monto del flete.'); chk('Flete', d.flete.pagoEstado, d.flete.pago, cxNum(d.flete.monto) || 0); }
     d.filas.forEach((f, i) => {
       if (!f.arete.trim() && !f.id_interno.trim()) mal.push('Fila ' + (i + 1) + ': el animal necesita arete de origen o, si no tiene, nuestro ID interno.');
       if (f.id_interno.trim() && ((CX.idsUsados || []).map(cxNz).includes(cxNz(f.id_interno)) || d.filas.some((g, k) => k !== i && g.id_interno.trim() && cxNz(g.id_interno) === cxNz(f.id_interno)))) mal.push('Fila ' + (i + 1) + ': el ID interno ' + f.id_interno.trim() + ' ya existe en otro animal o está repetido en esta compra.');
@@ -3578,6 +3621,9 @@ async function cxEnviar() {
   if (t === 'compra') {
     const cuerpo = { accion: 'GUARDAR_COMPRA', idCaptura: id, fecha: fecha, vendedor: d.vendedor.trim(), modalidad: d.modalidad, destino: d.destino, animales: d.filas.map(f => ({ arete: f.arete, id_interno: f.id_interno, sexo: f.sexo === 'M' ? 'Macho' : f.sexo === 'H' ? 'Hembra' : '', peso: f.peso, precio: f.precio, ubicacion: f.ubicacion, destino: f.destino })) };
     if (d.lote === '__nuevo') cuerpo.loteNombre = d.loteNombre.trim(); else cuerpo.loteId = d.lote;
+    const tot = cxCompraTotal(), mkPago = (est, o, total) => (est === 'completa' || est === 'parcial') ? { fecha: cxISO(o.fecha) || fecha, monto: est === 'completa' ? total : cxNum(o.monto), forma: o.forma, banco: o.banco.trim(), referencia: o.referencia.trim() } : null;
+    cuerpo.pago = mkPago(d.pagoEstado, d.pago, tot); cuerpo.vence = d.pagoEstado === 'completa' ? '' : cxISO(d.vence);
+    if (d.flete.estado === 'monto') cuerpo.flete = { monto: cxNum(d.flete.monto), proveedor: d.flete.proveedor.trim(), vence: d.flete.pagoEstado === 'completa' ? '' : cxISO(d.flete.vence), pago: mkPago(d.flete.pagoEstado, d.flete.pago, cxNum(d.flete.monto) || 0) };
     return cxPost(CX_API, cuerpo);
   }
   const fs = d.filas;
