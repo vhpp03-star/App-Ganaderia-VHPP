@@ -510,45 +510,6 @@
       <button type="button" onclick="vtCargar(true)" class="btn-cancelar" style="padding:9px 16px;">Actualizar</button>
     </div>
 
-    <!-- Venta en armado: solo aparece cuando llega desde Capturar. Pasa a Capturar en la siguiente parte. -->
-    <div id="ventaArmado" style="display:none;margin-bottom:20px;">
-      <div style="background:var(--superficie);padding:15px;border-radius:12px;border:1px solid #EDEDED;margin-bottom:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-          <h3 style="margin:0;">Venta en armado</h3>
-          <button type="button" class="btn-cancelar" style="padding:6px 12px;font-size:13px;" onclick="vtCancelarArmado()">Cancelar venta</button>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:15px;">
-          <div><label>Cliente *</label><input type="text" id="ventaCliente" placeholder="Nombre del cliente"></div>
-          <div><label>Fecha *</label><input type="date" id="ventaFecha"></div>
-          <div><label>Modalidad *</label><select id="ventaModalidad" onchange="recalcularResumenVenta()"><option value="Pesado">Pesado (por lb)</option><option value="Precio Fijo">Precio Fijo</option></select></div>
-          <div><label>Precio Ref. (Q) *</label><input type="number" id="ventaPrecioRef" placeholder="Ej. 13.00" oninput="recalcularResumenVenta()"></div>
-        </div>
-      </div>
-      <div style="background:var(--superficie);padding:15px;border-radius:12px;border:1px solid var(--borde);margin-bottom:14px;">
-        <div style="overflow-x:auto;">
-          <table class="tabla-compras">
-            <thead>
-              <tr>
-                <th>Arete/Origen</th><th>ID Animal</th><th>Sexo</th><th>Lote</th>
-                <th>Peso Compra</th><th>Peso Venta</th><th>Precio Venta</th><th>Estado</th><th>Acción</th>
-              </tr>
-            </thead>
-            <tbody id="tablaVentaBody"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="panel-resumen">
-        <div class="resumen-item">Animales<span class="resumen-valor" id="resCantVenta">0</span></div>
-        <div class="resumen-item">Total Libras<span class="resumen-valor" id="resLbsVenta">0.00</span></div>
-        <div class="resumen-item">Peso Promedio<span class="resumen-valor" id="resPesoPromVenta">0.00 lbs</span></div>
-        <div class="resumen-item">Precio Promedio<span class="resumen-valor" id="resPromVenta">Q 0.00</span></div>
-        <div class="resumen-item">Total Venta<span class="resumen-valor" id="resPagarVenta">Q 0.00</span></div>
-      </div>
-      <div style="text-align:right;">
-        <button id="btnConfirmarVenta" onclick="onClickBotonPrincipalVenta()" style="padding:12px 25px;font-size:16px;width:100%;max-width:300px;" disabled>Completa la lista primero</button>
-      </div>
-    </div>
-
     <!-- Lista: búsqueda + filtros + chips / tabla de animales vendidos -->
     <div id="vtLista">
       <div style="background:var(--superficie);padding:15px;border-radius:12px;border:1px solid var(--borde);margin-bottom:14px;">
@@ -646,46 +607,6 @@
   <!-- NUEVO: MODAL ACTUALIZAR INGRESO INTELIGENTE -->
   
   <!-- NUEVO: MODAL PEGAR DATOS DE VENTA -->
-  <div class="modal-overlay" id="modalPegadoVenta">
-    <div class="modal">
-      <h2 style="margin-top:0; color:#2E2E2F;">Ingresar Venta</h2>
-      <p style="font-size: 13px; color: #6E6E6E; margin-top: -10px;">Pega la información (Arete, ID, Sexo, Peso, Precio). Busca solo entre animales Activos.</p>
-      <textarea id="textoPegadoVenta" rows="8" placeholder="Ejemplo:&#10;2514, 101, H, 495, N/A&#10;N/A, 205, M, 780, 12.50"></textarea>
-      <div class="modal-botones">
-        <button class="btn-cancelar" onclick="cerrarModalPegadoVenta()">Cancelar</button>
-        <button onclick="procesarPegadoVenta()" id="btnBuscarVenta" style="background-color:#2E2E2F;">Buscar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- NUEVO: MODAL ELEGIR ORDEN A RECTIFICAR -->
-  <div class="modal-overlay" id="modalElegirOrdenRectificar">
-    <div class="modal">
-      <h2 style="margin-top:0; color:#B7791F;">Elegir Orden a Rectificar</h2>
-      <div id="listaOrdenesElegir" style="max-height:55vh; overflow-y:auto;">Cargando...</div>
-      <div class="modal-botones">
-        <button class="btn-cancelar" onclick="cerrarModalElegirOrdenRectificar()">Cancelar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- NUEVO: MODAL LOGÍSTICA DE VENTA -->
-  <div class="modal-overlay" id="modalLogisticaVenta">
-    <div class="modal">
-      <h2 style="margin-top:0; color:#2E2E2F;">Generar Orden de Venta</h2>
-      <p style="font-size: 13px; margin-top:0; color: #6E6E6E;">Llena estos datos para generar el PDF formal.</p>
-      <div class="form-group">
-        <label>Cantidad de Camiones</label>
-        <input type="number" id="ventaCantCamiones" value="1" min="1" onchange="generarCamposTransporteVenta()" style="width: 80px; display: block;">
-      </div>
-      <div id="contenedorTransporteVenta"></div>
-      <div class="modal-botones">
-        <button class="btn-cancelar" onclick="cerrarModalLogisticaVenta()">Cancelar</button>
-        <button onclick="confirmarVentaFinal()" id="btnEnviarVenta" style="background-color:#2E2E2F;">Enviar</button>
-      </div>
-    </div>
-  </div>
-
   <!-- LA MINI OFICINA: MODAL VER/EDITAR LOTE -->
   <div class="modal-overlay" id="modalVerLote">
     <div class="modal">
@@ -1096,7 +1017,6 @@
       inicializarColumnasInv();
       construirPanelColumnasInv();
       invRenderFiltros(); invAplicar();
-      document.getElementById('ventaFecha').valueAsDate = new Date();
       cargarOrdenesVenta();
     }
 
@@ -1308,420 +1228,6 @@
       document.getElementById('contadorInventario').innerText = `${datos.length} animal(es) encontrado(s).`;
     }
 
-    // ============================================================
-    // NUEVO: MÓDULO DE VENTAS
-    // ============================================================
-    let resultadosVentaGlobal = [];
-    let modoVenta = 'ingreso'; // 'ingreso' | 'rectificar'
-    let idVentaRectificando = null;
-    let ventasCache = null;
-
-    function parsearLineasVenta(texto) {
-      const lineas = [];
-      texto.trim().split('\n').forEach(l => {
-        if (!l.trim()) return;
-        let cols = l.split(','); if (cols.length < 5) cols = l.split('\t');
-        lineas.push({
-          areteOrigen: _limpiarNA(cols[0]),
-          idInterno: _limpiarNA(cols[1]),
-          sexo: _limpiarNA(cols[2]),
-          peso: (cols[3] || '').replace(/[^0-9.]/g, '').trim(),
-          precio: _limpiarNA(cols[4])
-        });
-      });
-      return lineas;
-    }
-
-    function abrirModalPegadoVenta() {
-      document.getElementById('modalPegadoVenta').style.display = 'flex';
-      document.getElementById('textoPegadoVenta').value = '';
-    }
-    function cerrarModalPegadoVenta() {
-      document.getElementById('modalPegadoVenta').style.display = 'none';
-    }
-
-    function procesarPegadoVenta() {
-      const texto = document.getElementById('textoPegadoVenta').value.trim();
-      if (!texto) { alert('Pega la información primero.'); return; }
-      const lineas = parsearLineasVenta(texto);
-      if (lineas.length === 0) { alert('No se pudo leer ninguna línea.'); return; }
-
-      const boton = document.getElementById('btnBuscarVenta');
-      boton.innerText = 'Buscando...'; boton.disabled = true;
-
-      fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'BUSCAR_ANIMALES_VENTA', lineas: lineas }) })
-        .then(res => res.json())
-        .then(res => {
-          boton.innerText = 'Buscar'; boton.disabled = false;
-          if (res.error) { alert('Error: ' + res.error); return; }
-          modoVenta = 'ingreso';
-          idVentaRectificando = null;
-          resultadosVentaGlobal = res.resultados.map(r => ({
-            ...r,
-            pesoVenta: r.linea.peso || '',
-            precioVenta: (r.linea.precio && r.linea.precio.toString().toUpperCase() !== 'N/A') ? r.linea.precio : ''
-          }));
-          cerrarModalPegadoVenta();
-          renderizarTablaVenta();
-        })
-        .catch(() => { boton.innerText = 'Buscar'; boton.disabled = false; alert('Error de red.'); });
-    }
-
-    function renderizarTablaVenta() {
-      const tbody = document.getElementById('tablaVentaBody');
-      if (resultadosVentaGlobal.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#A0AEC0;padding:15px;">Sin animales en la venta.</td></tr>';
-        actualizarBotonPrincipalVenta();
-        recalcularResumenVenta();
-        return;
-      }
-
-      tbody.innerHTML = resultadosVentaGlobal.map((r, idx) => {
-        if (modoVenta === 'rectificar') {
-          const a = r.animal;
-          const nu = r.nuevo; // animal elegido para reemplazar (si hay)
-          const mostrado = nu || a;
-          const accion = nu
-            ? `<button class="btn-eliminar" onclick="deshacerCambioAnimal(${idx})" style="font-size:11px;">Deshacer</button>`
-            : `<button onclick="toggleCambioAnimal(${idx})" style="background-color:#B7791F;font-size:11px;padding:4px 8px;">Cambiar animal</button>`;
-          return `<tr${nu ? ' style="background:rgba(246,173,85,0.12);"' : ''}>
-            <td>${mostrado.arete || '—'}</td><td>${mostrado.idAnimal || '—'}</td><td>${mostrado.sexo || '—'}</td><td>${mostrado.loteId || '—'}</td><td>${nu ? '—' : (a.pesoCompra || '—')}</td>
-            <td><input type="number" value="${a.peso}" oninput="actualizarValorVenta(${idx}, 'peso', this.value)"></td>
-            <td><input type="number" value="${a.precio}" oninput="actualizarValorVenta(${idx}, 'precio', this.value)"></td>
-            <td style="color:${nu ? '#B7791F' : '#2E2E31'};">${nu ? 'Cambio pendiente' : 'Editable'}</td><td>${accion}</td>
-          </tr>` + (nu ? `<tr><td colspan="9" style="color:#B7791F;font-size:12px;">Reemplaza a: arete ${a.arete || '—'}, ID ${a.idAnimal || '—'}, ${a.loteId || ''} — ese animal volverá a Activo.</td></tr>` : '') +
-          `<tr id="filaBuscadorCambio_${idx}" style="display:none;"><td colspan="9"><div id="buscadorCambio_${idx}"></div></td></tr>`;
-        }
-
-        if (r.estado === 'encontrado') {
-          const a = r.animal;
-          return `<tr>
-            <td>${a.arete || '—'}</td><td>${a.idAnimal || '—'}</td><td>${a.sexo || '—'}</td>
-            <td>${a.loteId || '—'}</td><td>${a.pesoCompra || 0}</td>
-            <td><input type="number" value="${r.pesoVenta}" oninput="actualizarValorVenta(${idx}, 'pesoVenta', this.value)"></td>
-            <td><input type="number" value="${r.precioVenta}" placeholder="Ref." oninput="actualizarValorVenta(${idx}, 'precioVenta', this.value)"></td>
-            <td style="color:#2E2E31;">✅ Listo</td>
-            <td><button class="btn-eliminar" onclick="quitarFilaVenta(${idx})">X</button></td>
-          </tr>`;
-        }
-
-        if (r.estado === 'varios') {
-          // No ofrecer en el dropdown un animal que ya quedó asignado a otra fila de esta misma venta
-          const yaUsados = _filaSheetsYaUsadosEnVenta(idx);
-          const opciones = r.candidatos.filter(c => !yaUsados.has(c.filaSheet))
-            .map(c => `<option value="${c.filaSheet}">${c.loteId} — ${c.sexo || '—'}, ${c.diasTranscurridos || '?'} días</option>`).join('');
-          return `<tr>
-            <td colspan="2"><select onchange="elegirCandidatoVenta(${idx}, this.value)"><option value="">-- Elegir animal --</option>${opciones}</select></td>
-            <td colspan="6" style="color:#B7791F;">⚠️ Varios animales coinciden, elige uno</td>
-            <td><button class="btn-eliminar" onclick="quitarFilaVenta(${idx})">X</button></td>
-          </tr>`;
-        }
-
-        // ninguno
-        const etiqueta = (r.linea.areteOrigen && r.linea.areteOrigen.toUpperCase() !== 'N/A') ? r.linea.areteOrigen : r.linea.idInterno;
-        return `<tr>
-          <td colspan="2">${etiqueta || '—'}</td>
-          <td colspan="5" style="color:#C53030;">
-            ❌ No se encontró — <button onclick="toggleBusquedaManualVenta(${idx})" style="background-color:#A0AEC0;font-size:11px;padding:4px 8px;">Buscar manualmente</button>
-            <div id="buscadorVenta_${idx}" style="display:none;margin-top:4px;"></div>
-          </td>
-          <td><button class="btn-eliminar" onclick="quitarFilaVenta(${idx})">X</button></td>
-        </tr>`;
-      }).join('');
-
-      actualizarBotonPrincipalVenta();
-      recalcularResumenVenta();
-    }
-
-    function actualizarValorVenta(idx, campo, valor) {
-      if (modoVenta === 'rectificar') resultadosVentaGlobal[idx].animal[campo] = valor;
-      else resultadosVentaGlobal[idx][campo] = valor;
-      recalcularResumenVenta();
-    }
-
-    // Devuelve el conjunto de filaSheet ya asignados a OTRAS filas de la venta que se
-    // está armando ahora mismo — para que un mismo animal no se pueda elegir dos veces
-    // en la misma orden (ni por el dropdown de "varios coinciden" ni por "Buscar manualmente").
-    function _filaSheetsYaUsadosEnVenta(idxActual) {
-      const usados = new Set();
-      resultadosVentaGlobal.forEach((r, i) => {
-        if (i !== idxActual && r.estado === 'encontrado' && r.animal) usados.add(r.animal.filaSheet);
-      });
-      return usados;
-    }
-
-    function elegirCandidatoVenta(idx, filaSheet) {
-      if (!filaSheet) return;
-      if (_filaSheetsYaUsadosEnVenta(idx).has(Number(filaSheet))) {
-        alert('Ese animal ya está asignado a otra fila de esta misma venta.');
-        renderizarTablaVenta();
-        return;
-      }
-      const r = resultadosVentaGlobal[idx];
-      const elegido = r.candidatos.find(c => c.filaSheet == filaSheet);
-      r.estado = 'encontrado';
-      r.animal = elegido;
-      renderizarTablaVenta();
-    }
-
-    function quitarFilaVenta(idx) {
-      resultadosVentaGlobal.splice(idx, 1);
-      renderizarTablaVenta();
-    }
-
-    function toggleBusquedaManualVenta(idx) {
-      const cont = document.getElementById(`buscadorVenta_${idx}`);
-      const mostrar = cont.style.display === 'none';
-      cont.style.display = mostrar ? 'block' : 'none';
-      if (!mostrar) return;
-      cont.innerHTML = `<input type="text" placeholder="Lote, arete, ID, sexo..." oninput="filtrarBusquedaManualVenta(${idx}, this.value)">
-        <div id="resultadosBusquedaVenta_${idx}" style="margin-top:6px;max-height:150px;overflow-y:auto;"></div>`;
-      obtenerTodosAnimales(() => filtrarBusquedaManualVenta(idx, ''));
-    }
-
-    function filtrarBusquedaManualVenta(idx, texto) {
-      const t = texto.toLowerCase();
-      // No mostrar como opción un animal que ya quedó asignado a otra fila de esta misma venta
-      const yaUsados = _filaSheetsYaUsadosEnVenta(idx);
-      const resultados = (todosAnimalesCache || []).filter(a => (a.estadoAnimal || '') === 'Activo' && !yaUsados.has(a.filaSheet) && (
-        (a.loteId || '').toLowerCase().includes(t) || (a.arete || '').toString().toLowerCase().includes(t) ||
-        (a.idAnimal || '').toString().toLowerCase().includes(t) || (a.sexo || '').toLowerCase().includes(t)
-      )).slice(0, 20);
-      const cont = document.getElementById(`resultadosBusquedaVenta_${idx}`);
-      if (resultados.length === 0) { cont.innerHTML = '<em>Sin resultados</em>'; return; }
-      cont.innerHTML = resultados.map(a =>
-        `<label style="display:block;margin:3px 0;"><input type="radio" name="manv_${idx}" onclick="seleccionarManualVenta(${idx}, ${a.filaSheet})"> ${a.loteId} — Arete:${a.arete || '—'} ID:${a.idAnimal || '—'}, ${a.sexo || '—'}</label>`
-      ).join('');
-    }
-
-    function seleccionarManualVenta(idx, filaSheet) {
-      if (_filaSheetsYaUsadosEnVenta(idx).has(filaSheet)) {
-        alert('Ese animal ya está asignado a otra fila de esta misma venta.');
-        renderizarTablaVenta();
-        return;
-      }
-      const animal = (todosAnimalesCache || []).find(a => a.filaSheet === filaSheet);
-      if (!animal) return;
-      const r = resultadosVentaGlobal[idx];
-      r.estado = 'encontrado';
-      r.animal = { filaSheet: animal.filaSheet, idAnimal: animal.idAnimal, loteId: animal.loteId, arete: animal.arete, sexo: animal.sexo, pesoCompra: '—' };
-      renderizarTablaVenta();
-    }
-
-    function recalcularResumenVenta() {
-      const modalidad = document.getElementById('ventaModalidad').value;
-      const precioRef = parseFloat(document.getElementById('ventaPrecioRef').value) || 0;
-      let cant = 0, totalLbs = 0, sumaPrecios = 0, totalPagar = 0;
-
-      resultadosVentaGlobal.forEach(r => {
-        let peso, precio;
-        if (modoVenta === 'rectificar') {
-          peso = parseFloat(r.animal.peso) || 0;
-          precio = parseFloat(r.animal.precio) || precioRef;
-        } else {
-          if (r.estado !== 'encontrado') return;
-          peso = parseFloat(r.pesoVenta) || 0;
-          precio = parseFloat(r.precioVenta) || precioRef;
-        }
-        cant++; totalLbs += peso; sumaPrecios += precio;
-        totalPagar += modalidad === 'Precio Fijo' ? precio : peso * precio;
-      });
-
-      const prom = cant > 0 ? sumaPrecios / cant : 0;
-      const pesoProm = cant > 0 ? totalLbs / cant : 0;
-      document.getElementById('resCantVenta').innerText = cant;
-      document.getElementById('resLbsVenta').innerText = totalLbs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      document.getElementById('resPesoPromVenta').innerText = pesoProm.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' lbs';
-      document.getElementById('resPromVenta').innerText = 'Q ' + prom.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      document.getElementById('resPagarVenta').innerText = 'Q ' + totalPagar.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function actualizarBotonPrincipalVenta() {
-      const boton = document.getElementById('btnConfirmarVenta');
-      if (resultadosVentaGlobal.length === 0) {
-        boton.disabled = true; boton.innerText = 'Completa la lista primero';
-        return;
-      }
-      if (modoVenta === 'rectificar') {
-        boton.disabled = false; boton.innerText = 'Guardar Rectificación';
-        return;
-      }
-      const pendientes = resultadosVentaGlobal.filter(r => r.estado !== 'encontrado').length;
-      if (pendientes > 0) { boton.disabled = true; boton.innerText = `Faltan ${pendientes} por identificar`; }
-      else { boton.disabled = false; boton.innerText = 'Confirmar Venta'; }
-    }
-
-    function onClickBotonPrincipalVenta() {
-      if (modoVenta === 'rectificar') guardarRectificacionVenta();
-      else abrirModalLogisticaVenta();
-    }
-
-    // --- Flujo de ingreso: logística y confirmación final ---
-    function abrirModalLogisticaVenta() {
-      const cliente = document.getElementById('ventaCliente').value.trim();
-      const fecha = document.getElementById('ventaFecha').value;
-      if (!cliente || !fecha) { alert('Cliente y Fecha son obligatorios.'); return; }
-      document.getElementById('modalLogisticaVenta').style.display = 'flex';
-      document.getElementById('ventaCantCamiones').value = 1;
-      generarCamposTransporteVenta();
-    }
-    function cerrarModalLogisticaVenta() {
-      document.getElementById('modalLogisticaVenta').style.display = 'none';
-    }
-    function generarCamposTransporteVenta() {
-      const cant = parseInt(document.getElementById('ventaCantCamiones').value) || 1;
-      const contenedor = document.getElementById('contenedorTransporteVenta');
-      contenedor.innerHTML = '';
-      for (let i = 1; i <= cant; i++) {
-        contenedor.innerHTML += `<div style="background:#f8fafc;padding:10px;border:1px solid var(--borde);border-radius:6px;margin-bottom:10px;">
-          <strong style="font-size:12px;color:#2E2E2F;">Camión ${i}</strong>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:5px;">
-            <div><input type="text" class="placa-camion-venta" placeholder="Placa"></div>
-            <div><input type="text" class="piloto-camion-venta" placeholder="Nombre del Piloto"></div>
-          </div>
-        </div>`;
-      }
-    }
-
-    function confirmarVentaFinal() {
-      const camionesData = [];
-      document.querySelectorAll('#contenedorTransporteVenta > div').forEach(div => {
-        camionesData.push({
-          placa: div.querySelector('.placa-camion-venta').value.trim() || 'N/A',
-          piloto: div.querySelector('.piloto-camion-venta').value.trim() || 'No asignado'
-        });
-      });
-
-      const animalesPayload = resultadosVentaGlobal
-        .filter(r => r.estado === 'encontrado')
-        .map(r => ({ filaSheet: r.animal.filaSheet, peso: r.pesoVenta, precio: r.precioVenta }));
-
-      const boton = document.getElementById('btnEnviarVenta');
-      boton.innerText = 'Guardando...'; boton.disabled = true;
-
-      fetch(API_URL, {
-        method: 'POST', body: JSON.stringify({
-          accion: 'CONFIRMAR_VENTA',
-          fecha: document.getElementById('ventaFecha').value,
-          cliente: document.getElementById('ventaCliente').value.trim(),
-          modalidadVenta: document.getElementById('ventaModalidad').value,
-          precioRef: document.getElementById('ventaPrecioRef').value,
-          animales: animalesPayload,
-          camiones: camionesData
-        })
-      }).then(res => res.json()).then(res => {
-        boton.innerText = 'Enviar'; boton.disabled = false;
-        if (res.error) { alert('Error: ' + res.error); return; }
-        alert(res.mensaje || 'Venta registrada.');
-        cerrarModalLogisticaVenta();
-        resultadosVentaGlobal = [];
-        document.getElementById('ventaCliente').value = '';
-        document.getElementById('ventaPrecioRef').value = '';
-        renderizarTablaVenta();
-        document.getElementById('ventaArmado').style.display = 'none';
-        ventasCache = null;
-        cargarOrdenesVenta();
-      }).catch(() => { boton.innerText = 'Enviar'; boton.disabled = false; alert('Error de red.'); });
-    }
-
-    // --- Flujo de rectificación ---
-    function abrirModalElegirOrdenRectificar() {
-      document.getElementById('modalElegirOrdenRectificar').style.display = 'flex';
-      cargarListaOrdenesParaElegir();
-    }
-    function cerrarModalElegirOrdenRectificar() {
-      document.getElementById('modalElegirOrdenRectificar').style.display = 'none';
-    }
-    function cargarListaOrdenesParaElegir() {
-      const cont = document.getElementById('listaOrdenesElegir');
-      cont.innerHTML = 'Cargando...';
-      ventasCache = null; // siempre fresco al abrir, por si hubo una venta nueva
-      obtenerOrdenesVenta(ordenes => {
-        if (ordenes.length === 0) { cont.innerHTML = '<em>No hay órdenes de venta registradas.</em>'; return; }
-        cont.innerHTML = ordenes.map(o =>
-          `<div class="tarjeta" style="margin-bottom:8px;cursor:pointer;" onclick="elegirOrdenParaRectificar('${o.idVenta}')">
-            <h3 style="margin:0;color:#2E2E2F;">${o.idVenta}</h3>
-            <p style="margin:4px 0;">${o.cliente} — ${o.fecha} — ${o.cantidad} animales</p>
-          </div>`
-        ).join('');
-      });
-    }
-    function elegirOrdenParaRectificar(idVenta) {
-      cerrarModalElegirOrdenRectificar();
-      fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'OBTENER_DETALLE_VENTA', idVenta: idVenta }) })
-        .then(res => res.json())
-        .then(res => {
-          modoVenta = 'rectificar';
-          idVentaRectificando = idVenta;
-          resultadosVentaGlobal = (res.detalle || []).map(d => ({ estado: 'editable', animal: d }));
-          renderizarTablaVenta();
-        })
-        .catch(() => alert('Error de red.'));
-    }
-
-    // --- Rectificar: cambiar el animal de una fila ---
-    function toggleCambioAnimal(idx) {
-      const fila = document.getElementById(`filaBuscadorCambio_${idx}`);
-      const mostrar = fila.style.display === 'none';
-      fila.style.display = mostrar ? '' : 'none';
-      if (!mostrar) return;
-      document.getElementById(`buscadorCambio_${idx}`).innerHTML =
-        `<input type="text" placeholder="Escribe lote, arete o ID del animal correcto (ej. Lote-008, 92)..." oninput="filtrarCambioAnimal(${idx}, this.value)">
-         <div id="resultadosCambio_${idx}" style="margin-top:6px;max-height:180px;overflow-y:auto;"></div>`;
-      todosAnimalesCache = null; // siempre fresco: así no aparece como Activo uno ya vendido
-      obtenerTodosAnimales(() => filtrarCambioAnimal(idx, ''));
-    }
-    function filtrarCambioAnimal(idx, texto) {
-      const t = texto.toLowerCase().trim();
-      const enOrden = new Set(resultadosVentaGlobal.map(r => Number(r.nuevo ? r.nuevo.filaSheet : r.animal.filaCompra)));
-      const res = (todosAnimalesCache || []).filter(a => (a.estadoAnimal || '') === 'Activo' && !enOrden.has(a.filaSheet) && (
-        t === '' || (a.loteId || '').toLowerCase().includes(t) || (a.arete || '').toString().toLowerCase().includes(t) ||
-        (a.idAnimal || '').toString().toLowerCase().includes(t))).slice(0, 25);
-      const cont = document.getElementById(`resultadosCambio_${idx}`);
-      if (!cont) return;
-      if (res.length === 0) { cont.innerHTML = '<em>Sin resultados (solo aparecen animales Activos)</em>'; return; }
-      cont.innerHTML = res.map(a =>
-        `<label style="display:block;margin:3px 0;"><input type="radio" name="camb_${idx}" onclick="elegirCambioAnimal(${idx}, ${a.filaSheet})"> ${a.loteId} — Arete:${a.arete || '—'} ID:${a.idAnimal || '—'}, ${a.sexo || '—'}${a.caracteristicas ? ', ' + a.caracteristicas : ''}</label>`).join('');
-    }
-    function elegirCambioAnimal(idx, filaSheet) {
-      const a = (todosAnimalesCache || []).find(x => x.filaSheet === filaSheet);
-      if (!a) return;
-      resultadosVentaGlobal[idx].nuevo = { filaSheet: a.filaSheet, arete: a.arete, idAnimal: a.idAnimal, sexo: a.sexo, loteId: a.loteId };
-      renderizarTablaVenta();
-    }
-    function deshacerCambioAnimal(idx) {
-      resultadosVentaGlobal[idx].nuevo = null;
-      renderizarTablaVenta();
-    }
-
-    function guardarRectificacionVenta() {
-      const hayCambioAnimal = resultadosVentaGlobal.filter(r => r.nuevo);
-      if (hayCambioAnimal.length > 0 && !confirm('Vas a cambiar ' + hayCambioAnimal.length + ' animal(es) de la orden ' + idVentaRectificando + '.\nEl animal equivocado volverá a Activo y el elegido quedará como Vendido. ¿Continuar?')) return;
-      const cambios = resultadosVentaGlobal.map(r => ({ filaVenta: r.animal.filaVenta, peso: r.animal.peso, precio: r.animal.precio, nuevaFilaCompra: r.nuevo ? r.nuevo.filaSheet : null }));
-      const boton = document.getElementById('btnConfirmarVenta');
-      boton.innerText = 'Guardando...'; boton.disabled = true;
-
-      fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'RECTIFICAR_VENTA', idVenta: idVentaRectificando, cambios: cambios }) })
-        .then(res => res.json())
-        .then(res => {
-          if (res.error) { alert('Error: ' + res.error); boton.disabled = false; return; }
-          alert(res.mensaje || 'Rectificación aplicada.');
-          modoVenta = 'ingreso'; idVentaRectificando = null;
-          resultadosVentaGlobal = [];
-          renderizarTablaVenta();
-          ventasCache = null;
-          cargarOrdenesVenta();
-        }).catch(() => { alert('Error de red.'); boton.disabled = false; });
-    }
-
-    // --- Sección 3: chips de Órdenes de Venta ---
-    function obtenerOrdenesVenta(callback) {
-      if (ventasCache) { callback(ventasCache); return; }
-      fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'LISTAR_ORDENES_VENTA' }) })
-        .then(res => res.json())
-        .then(res => { ventasCache = res.ordenes || []; callback(ventasCache); });
-    }
-
     function cargarOrdenesVenta() { vtCargar(true); }
 
     // ============================================================
@@ -1887,11 +1393,6 @@
       window.scrollTo(0, 0);
     }
     function vtCerrar() { vtAbierta = null; document.getElementById('vtDetalle').style.display = 'none'; document.getElementById('vtLista').style.display = 'block'; }
-    function vtCancelarArmado() {
-      if (resultadosVentaGlobal.length && !confirm('Se descartará la venta que estás armando. ¿Continuar?')) return;
-      resultadosVentaGlobal = []; renderizarTablaVenta(); document.getElementById('ventaArmado').style.display = 'none';
-    }
-
     // Reporte de lo que está filtrado (o de una sola orden).
     function vtExportar(idOrden) {
       if (!VT.cargado) return;
@@ -3508,7 +3009,7 @@ async function cxLeer() {
     if (r.aclaracion) { cxEntrada(r.aclaracion); return; }
     CX.aclar = ''; CX.res = r; CX.tipo = r.tipo; if (!CX.idCap) CX.idCap = 'CAP-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
     CX.rolImg = (r.datos && r.datos.tipo_imagen) || 'Detalle';
-    if (CX.tipo !== 'venta' && typeof RP !== 'undefined' && !RP.datos) await cxCargarAnimales();
+    if (typeof RP !== 'undefined' && !RP.datos) await cxCargarAnimales();
     cxPreparar(); cxRender();
   } catch (e) { cxEntrada(); cxMsg((e && e.message) || 'Sin conexión. Intenta de nuevo.'); }
 }
@@ -3532,7 +3033,9 @@ function cxPreparar() {
     CX.d = { fecha: cxFmt(d.fecha), vendedor: d.vendedor || '', modalidad: d.modalidad || 'Pesado', destino: dest, lote: '__nuevo', loteNombre: '', filas: (d.animales || []).map(a => ({ arete: a.arete || '', id_interno: a.id_interno || '', sexo: a.sexo === 'Macho' ? 'M' : a.sexo === 'Hembra' ? 'H' : '', peso: a.peso == null ? '' : a.peso, precio: a.precio == null ? (d.precio_referencia == null ? '' : d.precio_referencia) : a.precio, ubicacion: a.ubicacion || '', destino: a.destino || '', dudoso: a.confianza != null && a.confianza < 0.7 })) };
     if (!CX.d.loteNombre) CX.d.loteNombre = (CX.d.vendedor ? CX.d.vendedor + ' ' : 'Compra ') + (CX.d.fecha || '').slice(0, 5);
   } else if (t === 'venta') {
-    CX.d = {};
+    const ref = d.precio_referencia == null ? '' : d.precio_referencia;
+    CX.d = { cliente: d.cliente || '', fecha: cxFmt(d.fecha), modalidad: d.modalidad === 'Precio Fijo' ? 'Precio Fijo' : 'Pesado', precioRef: ref, camiones: [{ placa: '', piloto: '' }], revisado: false,
+      filas: (d.animales || []).map(a => { const f = { q: a.id_interno || a.arete || '', ref: a.id_interno ? 'id' : 'arete', peso: a.peso == null ? '' : a.peso, precio: a.precio == null ? ref : a.precio, dudoso: a.confianza != null && a.confianza < 0.7 }; cxBuscar(f, 'venta'); return f; }) };
   } else {
     CX.d = { fecha: cxFmt(d.fecha), corral: d.corral || '', motivo: d.motivo || '', filas: (d.animales || []).map(a => {
       const asign = t === 'asignar', q = asign ? (a.arete || '') : (a.id_interno || a.arete || '');
@@ -3552,8 +3055,8 @@ function cxRender() {
   h += '<div style="border:1px solid #3A3A3A;border-radius:8px;padding:8px 10px;font-size:14px;margin-bottom:10px;"><span style="color:#9A9A9A;">Estos datos van a:</span> ' + cxE(CX_VA[t]) + ' <button type="button" onclick="cxCambiarTipo()" style="' + CX_BTN2 + 'padding:3px 9px;font-size:12px;margin-left:6px;">Cambiar</button></div>';
   (d.advertencias || []).forEach(a => { h += '<div style="color:#E3B341;font-size:13px;margin-bottom:5px;">Revisa: ' + cxE(a) + '</div>'; });
   h += '<div id="cxKpi"></div><div id="cxForm"></div>';
-  if (t !== 'venta') h += cxImagenesHtml();
-  h += '<div id="cxMsg" style="margin:10px 0;font-size:14px;"></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" id="cxOk" onclick="cxGuardar()" style="' + CX_BTN + 'flex:1;min-width:200px;">' + (t === 'venta' ? 'Llevar a la pantalla de ventas' : 'Confirmar y guardar') + '</button><button type="button" onclick="cxCorregir()" style="' + CX_BTN2 + '">Corregir instrucción</button></div>';
+  h += cxImagenesHtml();
+  h += '<div id="cxMsg" style="margin:10px 0;font-size:14px;"></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" id="cxOk" onclick="cxGuardar()" style="' + CX_BTN + 'flex:1;min-width:200px;">' + (t === 'venta' ? 'Confirmar venta' : 'Confirmar y guardar') + '</button><button type="button" onclick="cxCorregir()" style="' + CX_BTN2 + '">Corregir instrucción</button></div>';
   cxCuerpo(h);
   if (t === 'gasto') cxGastoForm(); else if (t === 'compra') cxCompraForm(); else if (t === 'venta') cxVentaForm(); else cxAnimalesForm();
 }
@@ -3569,7 +3072,7 @@ async function cxForzarTipo(k) {
     const cuerpo = { texto: CX.texto, tipo: map[k] }; if (CX.imgs.length) cuerpo.fotos = CX.imgs.map(i => ({ tipo: i.tipo, datos: i.datos }));
     const r = await cxPost(CX_LEER, cuerpo);
     if (r.error) { cxEntrada(); cxMsg(r.error); return; }
-    CX.res = r; CX.tipo = r.tipo; cxPreparar(); cxRender();
+    CX.res = r; CX.tipo = r.tipo; if (typeof RP !== 'undefined' && !RP.datos) await cxCargarAnimales(); cxPreparar(); cxRender();
   } catch (e) { cxEntrada(); cxMsg((e && e.message) || 'Sin conexión.'); }
 }
 function cxImagenesHtml() {
@@ -3664,7 +3167,7 @@ function cxEstado(i) {
   if (f.estado === 'ok' && a) {
     h = '<span>✓ ' + cxE(cxEtiq(a)) + (a.peso_compra ? ' · compra ' + cxL(a.peso_compra) + ' lb' : '') + '</span>';
     if (t === 'asignar' && a.id_interno) h += '<div style="color:#F28B82;">Ya tiene ID interno ' + cxE(a.id_interno) + '</div>';
-    if (a.etapa === 'Por definir') h += '<div style="margin-top:3px;color:#E3B341;">Sin destino. Define: ' + cxSel([['', 'Elegir…'], ['Levante', 'Levante'], ['Engorde', 'Engorde']], f.def, "CX.d.filas[" + i + "].def=this.value", 'padding:3px 6px;font-size:12px;') + '</div>';
+    if (a.etapa === 'Por definir' && t !== 'venta') h += '<div style="margin-top:3px;color:#E3B341;">Sin destino. Define: ' + cxSel([['', 'Elegir…'], ['Levante', 'Levante'], ['Engorde', 'Engorde']], f.def, "CX.d.filas[" + i + "].def=this.value", 'padding:3px 6px;font-size:12px;') + '</div>';
   } else if (f.estado === 'varios') h = cxSel([['', '⚠ Hay varios: elige…']].concat(f.cands.map(c => [c.llave, cxEtiq(c)])), '', "cxElegir(" + i + ",this.value)", 'width:100%;font-size:12px;');
   else if (f.estado === 'ninguno') h = '<span style="color:#E3B341;">⚠ No se encontró entre los animales activos</span>';
   else h = '<span style="color:#9A9A9A;">—</span>';
@@ -3697,34 +3200,87 @@ function cxAnimalesForm() {
   document.getElementById('cxForm').innerHTML = h; cxAnKpi();
 }
 
-// ---------- Venta (por ahora lleva a la pantalla de ventas) ----------
+// ---------- Venta: se revisa y se confirma aquí mismo; genera la orden de venta y su PDF ----------
+const CX_PESO_ALTO = 1800;
+function cxVentaFila(f) {
+  const a = cxAnimales().find(z => z.llave === f.uid), p = cxNum(f.peso), v = [];
+  if (a && p > 0 && a.peso_compra && p < Number(a.peso_compra)) v.push('El peso de venta (' + cxL(p) + ' lb) es menor que el de compra (' + cxL(a.peso_compra) + ' lb).');
+  if (p > CX_PESO_ALTO) v.push('Peso muy alto (' + cxL(p) + ' lb): revisa que no se haya leído mal.');
+  return v;
+}
+function cxVentaTot() {
+  const d = CX.d, fijo = d.modalidad === 'Precio Fijo', ref = cxNum(d.precioRef) || 0;
+  let n = 0, lb = 0, total = 0;
+  d.filas.forEach(f => { if (f.estado !== 'ok') return; const p = cxNum(f.peso) || 0, pr = cxNum(f.precio) || ref; n++; lb += p; total += fijo ? pr : p * pr; });
+  return { n: n, lb: lb, total: total };
+}
+function cxVentaKpi() {
+  const t = cxVentaTot(), fs = CX.d.filas;
+  cxKpi([['Animales', fs.length + (t.n < fs.length ? ' (' + t.n + ' listos)' : '')], ['Total libras', t.lb > 0 ? cxL(t.lb) + ' lb' : '—'], ['Promedio', t.n && t.lb > 0 ? cxL(t.lb / t.n) + ' lb' : '—'], ['Total venta', cxQ(t.total)]]);
+}
+function cxVentaPintarFila(i) {
+  const e = document.getElementById('cxst-' + i); if (e) e.innerHTML = cxEstado(i);
+  const w = document.getElementById('cxva-' + i); if (w) w.innerHTML = cxVentaFila(CX.d.filas[i]).map(x => '<div style="color:#E3B341;font-size:12px;">⚠ ' + cxE(x) + '</div>').join('');
+}
+function cxVentaCamion() {
+  return CX.d.camiones.map((c, i) => '<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;"><span style="font-size:12px;color:#9A9A9A;min-width:62px;">Camión ' + (i + 1) + '</span><input placeholder="Placa" value="' + cxE(c.placa) + '" oninput="CX.d.camiones[' + i + '].placa=this.value" style="' + CX_IN + 'width:110px;"><input placeholder="Piloto" value="' + cxE(c.piloto) + '" oninput="CX.d.camiones[' + i + '].piloto=this.value" style="' + CX_IN + 'flex:1;min-width:120px;">' + (CX.d.camiones.length > 1 ? '<button type="button" onclick="CX.d.camiones.splice(' + i + ',1);cxVentaForm()" style="' + CX_BTN2 + 'padding:4px 9px;">✕</button>' : '') + '</div>').join('');
+}
+function cxVentaRevisado(v) { CX.d.revisado = v; const b = document.getElementById('cxOk'); if (b) b.disabled = !v; }
 function cxVentaForm() {
-  const d = CX.res.datos, an = d.animales || [];
-  let h = '<div style="font-size:13px;color:#9A9A9A;margin-bottom:6px;">' + (d.cliente ? 'Cliente: ' + cxE(d.cliente) + ' · ' : '') + (d.fecha ? cxFmt(d.fecha) + ' · ' : '') + an.length + ' animal(es) leído(s)</div><table style="width:100%;border-collapse:collapse;font-size:13px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>ID interno</th><th>Arete</th><th>Peso lb</th><th>Precio</th></tr>';
-  an.forEach(a => { h += '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:4px;">' + cxE(a.id_interno || '—') + '</td><td>' + cxE(a.arete || '—') + '</td><td>' + cxE(a.peso == null ? '—' : a.peso) + '</td><td>' + cxE(a.precio == null ? '—' : a.precio) + '</td></tr>'; });
-  h += '</table><div style="font-size:12px;color:#9A9A9A;margin-top:8px;">La venta todavía se confirma en su propia pantalla (con búsqueda de animales, camiones y PDF). Se conecta aquí en la siguiente parte.</div>';
-  document.getElementById('cxForm').innerHTML = h;
-  const ps = an.map(a => cxNum(a.peso)).filter(x => x > 0), sp = ps.reduce((a, b) => a + b, 0); cxKpi([['Animales', an.length], ['Peso total', cxL(sp) + ' lb']]);
+  const d = CX.d, fijo = d.modalidad === 'Precio Fijo';
+  let h = '';
+  if (CX.imgs.length) {
+    h += '<div style="font-size:12px;color:#9A9A9A;margin-bottom:4px;">Documento original (toca una foto para agrandarla y compara los pesos):</div><div style="display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;">' +
+      CX.imgs.map(i => '<img src="data:' + cxE(i.tipo) + ';base64,' + i.datos + '" onclick="this.style.maxHeight=this.style.maxHeight===\'none\'?\'180px\':\'none\';this.style.maxWidth=this.style.maxWidth===\'none\'?\'320px\':\'none\'" style="max-height:180px;max-width:320px;border:1px solid #3A3A3A;border-radius:8px;cursor:zoom-in;">').join('') + '</div>';
+  }
+  h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">' +
+    '<div><label style="' + CX_LBL + '">Cliente</label><input value="' + cxE(d.cliente) + '" oninput="CX.d.cliente=this.value" style="' + CX_IN + 'width:100%;"></div>' +
+    '<div><label style="' + CX_LBL + '">Fecha (dd/mm/aaaa)</label><input value="' + cxE(d.fecha) + '" placeholder="01/12/2026" oninput="CX.d.fecha=this.value" style="' + CX_IN + 'width:100%;"></div>' +
+    '<div><label style="' + CX_LBL + '">Modalidad de venta</label>' + cxSel([['Pesado', 'Pesado (por libra)'], ['Precio Fijo', 'Precio fijo (por animal)']], d.modalidad, "CX.d.modalidad=this.value;cxVentaForm()", 'width:100%;') + '</div>' +
+    '<div><label style="' + CX_LBL + '">' + (fijo ? 'Precio por animal si falta (Q)' : 'Precio por libra si falta (Q)') + '</label><input type="number" step="0.01" value="' + cxE(d.precioRef) + '" oninput="CX.d.precioRef=this.value;cxVentaKpi()" style="' + CX_IN + 'width:100%;"></div></div>';
+  h += '<div style="overflow-x:auto;margin-top:12px;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:600px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>ID interno o arete</th><th>Peso venta (lb)</th><th>' + (fijo ? 'Precio (Q)' : 'Precio / lb (Q)') + '</th><th>Animal</th><th></th></tr>';
+  d.filas.forEach((f, i) => {
+    h += '<tr style="border-top:1px solid #2B2B2B;' + (f.dudoso ? 'background:#1F1B10;' : '') + '"><td style="padding:4px;vertical-align:top;"><input value="' + cxE(f.q) + '" oninput="CX.d.filas[' + i + '].q=this.value;cxBuscar(CX.d.filas[' + i + '],\'venta\');cxVentaPintarFila(' + i + ');cxVentaKpi()" style="' + CX_IN + 'width:110px;"></td>' +
+      '<td style="padding:4px;vertical-align:top;"><input type="number" step="0.1" value="' + cxE(f.peso) + '" oninput="CX.d.filas[' + i + '].peso=this.value;cxVentaPintarFila(' + i + ');cxVentaKpi()" style="' + CX_IN + 'width:100px;"></td>' +
+      '<td style="padding:4px;vertical-align:top;"><input type="number" step="0.01" value="' + cxE(f.precio) + '" oninput="CX.d.filas[' + i + '].precio=this.value;cxVentaKpi()" style="' + CX_IN + 'width:100px;"></td>' +
+      '<td style="padding:4px;"><div id="cxst-' + i + '">' + cxEstado(i) + '</div><div id="cxva-' + i + '">' + cxVentaFila(f).map(x => '<div style="color:#E3B341;font-size:12px;">⚠ ' + cxE(x) + '</div>').join('') + '</div></td>' +
+      '<td style="padding:4px;vertical-align:top;"><button type="button" onclick="CX.d.filas.splice(' + i + ',1);cxVentaForm()" style="' + CX_BTN2 + 'padding:4px 9px;">✕</button></td></tr>';
+  });
+  h += '</table></div><button type="button" onclick="CX.d.filas.push({q:\'\',ref:\'id\',peso:\'\',precio:\'\',uid:\'\',cands:[],estado:\'vacio\'});cxVentaForm()" style="' + CX_BTN2 + 'margin-top:8px;padding:6px 12px;">+ Animal</button>';
+  h += '<div style="margin-top:14px;"><div style="' + CX_LBL + '">Transporte (sale en el PDF interno de la orden)</div>' + cxVentaCamion() + '<button type="button" onclick="CX.d.camiones.push({placa:\'\',piloto:\'\'});cxVentaForm()" style="' + CX_BTN2 + 'padding:4px 10px;font-size:13px;">+ Camión</button></div>';
+  h += '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:14px;padding:10px;border:1px solid #3A3A3A;border-radius:8px;font-size:14px;cursor:pointer;"><input type="checkbox" ' + (d.revisado ? 'checked ' : '') + 'onchange="cxVentaRevisado(this.checked)" style="margin-top:3px;"><span>Revisé los animales, los pesos y los precios contra el documento. Aquí se maneja dinero real.</span></label>';
+  document.getElementById('cxForm').innerHTML = h; cxVentaKpi();
+  const b = document.getElementById('cxOk'); if (b) b.disabled = !d.revisado;
 }
-function capSet(id, v) { const el = document.getElementById(id); if (el && v !== null && v !== undefined && v !== '') el.value = v; }
-function capSexoCorto(x) { return String(x || '').charAt(0).toUpperCase() === 'H' ? 'Hembra' : String(x || '').charAt(0).toUpperCase() === 'M' ? 'Macho' : ''; }
-async function cxLlevarVenta() {
-  const d = CX.res.datos;
-  const lineas = (d.animales || []).map(a => ({ areteOrigen: a.arete || '', idInterno: a.id_interno || '', sexo: capSexoCorto(a.sexo), peso: a.peso == null ? '' : String(a.peso), precio: a.precio == null ? '' : String(a.precio) }));
-  if (!lineas.length) { cxMsg('No se leyó ningún animal.'); return; }
-  capCerrar(); cambiarVista('vista-ventas'); document.getElementById('ventaArmado').style.display = 'block';
-  capSet('ventaCliente', d.cliente); capSet('ventaFecha', d.fecha); capSet('ventaModalidad', d.modalidad); capSet('ventaPrecioRef', d.precio_referencia);
+async function cxGuardarVenta() {
+  const mal = cxValidar();
+  if (mal.length) { cxMsg('Corrige esto antes de guardar:\n- ' + mal.join('\n- ')); return; }
+  const d = CX.d, t = cxVentaTot(), avisos = [];
+  d.filas.forEach((f, i) => cxVentaFila(f).forEach(x => avisos.push('Fila ' + (i + 1) + ': ' + x)));
+  if (!confirm('CONFIRMAR VENTA A ' + d.cliente.trim().toUpperCase() + '\n' + d.fecha + ' · ' + d.modalidad + '\n\n' + t.n + ' animales' + (t.lb > 0 ? ' · ' + cxL(t.lb) + ' lb' : '') + '\nTotal: ' + cxQ(t.total) + (avisos.length ? '\n\nAvisos:\n- ' + avisos.join('\n- ') : '') + '\n\nSe generará la orden de venta con su PDF. ¿Confirmas?')) return;
+  CX.enviando = true; const b = document.getElementById('cxOk'); b.disabled = true; b.textContent = 'Guardando…';
   try {
-    const res = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'BUSCAR_ANIMALES_VENTA', lineas: lineas }) })).json();
-    if (res.error) { alert('Error: ' + res.error); return; }
-    modoVenta = 'ingreso'; idVentaRectificando = null;
-    resultadosVentaGlobal = res.resultados.map(r => ({ ...r, pesoVenta: r.linea.peso || '', precioVenta: r.linea.precio || '' }));
-    renderizarTablaVenta();
-    alert('Revisa los animales encontrados, completa lo que falte y confirma la venta. Todavía no se guardó nada.');
-  } catch (e) { alert('Error de red.'); }
+    if (CX.imgs.length && !CX.imgsGuardadas) {
+      const ri = await cxPost(CX_LEER, { accion: 'GUARDAR_IMAGENES', accionRegistro: 'venta', idCaptura: CX.idCap, imagenes: CX.imgs.map(i => ({ datos: i.datos, tipo: i.tipo, rol: CX.rolImg, nombre: i.nombre })) });
+      if (ri.error) throw new Error('No se pudieron guardar las imágenes: ' + ri.error + ' No se registró nada.');
+      CX.imgsGuardadas = true;
+    }
+    const r = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({
+      accion: 'CONFIRMAR_VENTA', idCaptura: CX.idCap, fecha: cxISO(d.fecha), cliente: d.cliente.trim(), modalidadVenta: d.modalidad, precioRef: cxNum(d.precioRef),
+      animales: d.filas.map(f => ({ filaSheet: parseInt(String(f.uid).replace(/\D/g, ''), 10), peso: cxNum(f.peso) || 0, precio: cxNum(f.precio) || cxNum(d.precioRef) || 0 })),
+      camiones: d.camiones.filter(c => c.placa.trim() || c.piloto.trim()).map(c => ({ placa: c.placa.trim() || 'N/A', piloto: c.piloto.trim() || 'No asignado' }))
+    }) })).json();
+    if (r.error) throw new Error(r.error);
+    if (CX.imgs.length && r.idVenta) cxPost(CX_LEER, { accion: 'VINCULAR', idCaptura: CX.idCap, referencia: r.idVenta }).catch(() => { });
+    VT.cargado = false; vtCargar(true);
+    RP.datos = null; inventarioCompletoCache = null; invAplicar(); cxCargarAnimales();
+    const ev = CX.imgs.length ? '\nImágenes guardadas para auditoría: ' + CX.imgs.length + '.' : '';
+    cxCuerpo('<div style="font-size:18px;font-weight:600;margin-bottom:8px;">Venta registrada</div><div style="white-space:pre-line;margin-bottom:14px;">' + cxE((r.duplicado ? 'Esta venta ya estaba registrada' + (r.idVenta ? ' como ' + r.idVenta : '') + '. No se duplicó.' : 'Orden de venta ' + (r.idVenta || '') + ' creada.') + (r.avisoPdf ? '\n' + r.avisoPdf : '') + ev) + '</div>' +
+      (r.idVenta ? '<button type="button" onclick="capCerrar();cambiarVista(\'vista-ventas\');setTimeout(function(){vtAbrir(\'' + cxE(r.idVenta) + '\')},700)" style="' + CX_BTN + 'width:100%;margin-bottom:8px;">Ver la orden de venta</button>' : '') +
+      '<button type="button" onclick="cxNueva()" style="' + CX_BTN2 + 'width:100%;">Capturar otra cosa</button>');
+  } catch (e) { cxMsg((e && e.message) || 'Sin conexión. No se guardó nada; intenta de nuevo.'); b.disabled = false; b.textContent = 'Confirmar venta'; }
+  CX.enviando = false;
 }
-
-// ---------- Guardado ----------
 async function cxCargarAnimales() {
   try { const r = await rpLlamar({ accion: 'LISTAR' }); if (!r.error) RP.datos = r; } catch (e) { }
 }
@@ -3741,6 +3297,17 @@ function cxValidar() {
       else if (d.nivel !== 'General' && !d.destino && d.nivel !== 'Animales personalizados') mal.push('Elige el lote o la ubicación.');
       if (!d.prev || !d.prev.n) mal.push('El gasto necesita animales en esa fecha para repartirse.');
     }
+  } else if (t === 'venta') {
+    if (!cxISO(d.fecha)) mal.push('La fecha debe ser dd/mm/aaaa.');
+    if (!d.cliente.trim()) mal.push('Falta el cliente.');
+    if (!d.filas.length) mal.push('No hay animales.');
+    const vistos = {};
+    d.filas.forEach((f, i) => {
+      if (f.estado !== 'ok') mal.push('Fila ' + (i + 1) + ' («' + (f.q || '—') + '»): elige o corrige el animal.');
+      else { if (vistos[f.uid]) mal.push('Fila ' + (i + 1) + ': el animal está repetido.'); vistos[f.uid] = 1; }
+      if (d.modalidad === 'Pesado' && !(cxNum(f.peso) > 0)) mal.push('Fila ' + (i + 1) + ': falta el peso de venta (venta pesada).');
+      if (!(cxNum(f.precio) > 0 || cxNum(d.precioRef) > 0)) mal.push('Fila ' + (i + 1) + ': falta el precio.');
+    });
   } else if (t === 'compra') {
     if (!cxISO(d.fecha)) mal.push('La fecha debe ser dd/mm/aaaa.');
     if (!d.vendedor.trim()) mal.push('Falta el vendedor.');
@@ -3775,7 +3342,7 @@ function cxResumen() {
 }
 async function cxGuardar() {
   if (CX.enviando) return;
-  if (CX.tipo === 'venta') { cxLlevarVenta(); return; }
+  if (CX.tipo === 'venta') { await cxGuardarVenta(); return; }
   const mal = cxValidar();
   if (mal.length) { cxMsg('Corrige esto antes de guardar:\n- ' + mal.join('\n- ')); return; }
   if (!confirm('¿Guardar? ' + cxResumen())) return;
