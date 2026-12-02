@@ -3073,7 +3073,7 @@ function cxPreparar() {
     CX.d = { fecha: cxFmt(d.fecha), proveedor: d.proveedor || '', concepto: d.concepto || '', monto: d.monto == null ? '' : d.monto, categoria: d.categoria || '', factura: d.factura || '', nivel: '', destino: '', ids: '', prev: null };
   } else if (t === 'compra') {
     const dest = CX_DEST.includes(d.destino) ? d.destino : 'Por definir';
-    CX.d = { fecha: cxFmt(d.fecha), vendedor: d.vendedor || '', modalidad: d.modalidad || 'Pesado', destino: dest, lote: '__nuevo', loteNombre: '', vence: '', pagoEstado: '', pago: { fecha: '', monto: '', forma: '', banco: '', referencia: '' }, flete: { estado: '', monto: '', proveedor: '', vence: '', pagoEstado: '', pago: { fecha: '', monto: '', forma: '', banco: '', referencia: '' } }, filas: (d.animales || []).map(a => ({ arete: a.arete || '', id_interno: a.id_interno || '', sexo: a.sexo === 'Macho' ? 'M' : a.sexo === 'Hembra' ? 'H' : '', peso: a.peso == null ? '' : a.peso, precio: a.precio == null ? (d.precio_referencia == null ? '' : d.precio_referencia) : a.precio, ubicacion: a.ubicacion || '', destino: a.destino || '', dudoso: a.confianza != null && a.confianza < 0.7 })) };
+    CX.d = { fecha: cxFmt(d.fecha), vendedor: d.vendedor || '', modalidad: d.modalidad || 'Pesado', destino: dest, lote: '__nuevo', loteNombre: '', vence: '', pagoEstado: '', pago: { fecha: '', monto: '', forma: '', banco: '', referencia: '', foto: null }, flete: { estado: '', monto: '', proveedor: '', vence: '', pagoEstado: '', pago: { fecha: '', monto: '', forma: '', banco: '', referencia: '', foto: null } }, filas: (d.animales || []).map(a => ({ arete: a.arete || '', id_interno: a.id_interno || '', sexo: a.sexo === 'Macho' ? 'M' : a.sexo === 'Hembra' ? 'H' : '', peso: a.peso == null ? '' : a.peso, precio: a.precio == null ? (d.precio_referencia == null ? '' : d.precio_referencia) : a.precio, ubicacion: a.ubicacion || '', destino: a.destino || '', dudoso: a.confianza != null && a.confianza < 0.7 })) };
     if (!CX.d.loteNombre) CX.d.loteNombre = (CX.d.vendedor ? CX.d.vendedor + ' ' : 'Compra ') + (CX.d.fecha || '').slice(0, 5);
   } else if (t === 'venta') {
     const ref = d.precio_referencia == null ? '' : d.precio_referencia;
@@ -3191,11 +3191,13 @@ function cxCompraForm() {
   let h = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">' +
     '<div><label style="' + CX_LBL + '">Fecha de compra (dd/mm/aaaa)</label><input value="' + cxE(c.fecha) + '" oninput="CX.d.fecha=this.value" style="' + CX_IN + 'width:100%;"></div>' +
     '<div><label style="' + CX_LBL + '">Vendedor</label><input value="' + cxE(c.vendedor) + '" oninput="CX.d.vendedor=this.value" style="' + CX_IN + 'width:100%;"></div>' +
-    '<div><label style="' + CX_LBL + '">Modalidad</label>' + cxSel(['Pesado', 'Precio Fijo'], c.modalidad, "CX.d.modalidad=this.value;cxCompraTot()", 'width:100%;') + '</div>' +
+    '<div><label style="' + CX_LBL + '">Modalidad</label>' + cxSel(['Pesado', 'Precio Fijo'], c.modalidad, "CX.d.modalidad=this.value;cxCompraForm()", 'width:100%;') + '</div>' +
     '<div><label style="' + CX_LBL + '">Destino de la compra</label>' + cxSel(CX_DEST, c.destino, "CX.d.destino=this.value", 'width:100%;') + '</div>' +
     '<div><label style="' + CX_LBL + '">Nombre del lote (se crea con esta compra)</label>'+'<input value="' + cxE(c.loteNombre) + '" oninput="CX.d.loteNombre=this.value" style="' + CX_IN + 'width:100%;"></div></div>' +
+    '<div style="margin-top:10px;display:flex;gap:10px;align-items:end;flex-wrap:wrap;"><div><label style="' + CX_LBL + '">' + (c.modalidad === 'Pesado' ? 'Precio pactado por libra (Q), para todos los animales' : 'Precio pactado por animal (Q), para todos') + '</label><input type="number" step="0.01" id="cxPrecioTodos" placeholder="Opcional" style="' + CX_IN + 'width:200px;"></div>' +
+    '<button type="button" onclick="const v=document.getElementById(\'cxPrecioTodos\').value;if(v!==\'\'){CX.d.filas.forEach(f=>f.precio=v);cxCompraForm();}" style="' + CX_BTN2 + 'padding:8px 12px;">Aplicar a todas las filas</button></div>' +
     '<div style="margin-top:8px;font-size:15px;font-weight:600;">Se creará ' + cxE(CX.proximoLote || 'un lote nuevo') + '</div>';
-  h += '<div style="overflow-x:auto;margin-top:12px;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:720px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>#</th><th>Arete origen</th><th>ID interno</th><th>Sexo</th><th>Peso lb</th><th>Precio Q</th><th>Ubicación</th><th>Destino</th><th></th></tr>';
+  h += '<div style="overflow-x:auto;margin-top:12px;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:720px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>#</th><th>Arete origen</th><th>ID interno</th><th>Sexo</th><th>Peso lb</th><th>' + (c.modalidad === 'Pesado' ? 'Precio Q por lb' : 'Precio Q por animal') + '</th><th>Ubicación</th><th>Destino</th><th></th></tr>';
   c.filas.forEach((f, i) => {
     const uopts = [['', '—']].concat(ub.map(u => [u, u])); if (f.ubicacion && !ub.includes(f.ubicacion)) uopts.push([f.ubicacion, '⚠ ' + f.ubicacion + ' (no existe)']);
     h += '<tr style="border-top:1px solid #2B2B2B;' + (f.dudoso ? 'background:#1F1B10;' : '') + '">' + '<td style="padding:4px 6px 4px 0;vertical-align:top;color:#9A9A9A;font-size:12px;">' + (i + 1) + '</td>' + '<td style="padding:4px;"><input value="' + cxE(f.arete) + '" oninput="CX.d.filas[' + i + '].arete=this.value" style="' + CX_IN + 'width:92px;"></td>' +
@@ -3220,7 +3222,14 @@ function cxPagoCampos(o, ruta, total, parcial) {
     '<div><label style="' + CX_LBL + '">Monto pagado (Q)</label>' + (parcial ? '<input type="number" step="0.01" value="' + cxE(o.monto) + '" oninput="' + ruta + '.monto=this.value" style="' + CX_IN + 'width:100%;">' : '<div style="padding:9px 0;font-weight:600;">' + cxQ(total) + '</div>') + '</div>' +
     '<div><label style="' + CX_LBL + '">Forma de pago</label>' + cxSel([['', 'Elegir…']].concat(CX_FORMAS), f, ruta + ".forma=this.value;cxCompraCuenta()", 'width:100%;') + '</div>' +
     (f === 'Transferencia' || f === 'Cheque' ? '<div><label style="' + CX_LBL + '">Banco</label><input value="' + cxE(o.banco) + '" oninput="' + ruta + '.banco=this.value" style="' + CX_IN + 'width:100%;"></div>' : '') +
-    (f === 'Cheque' ? '<div><label style="' + CX_LBL + '">Número de cheque</label><input value="' + cxE(o.referencia) + '" oninput="' + ruta + '.referencia=this.value" style="' + CX_IN + 'width:100%;"></div>' : f === 'Transferencia' ? '<div><label style="' + CX_LBL + '">Referencia (opcional)</label><input value="' + cxE(o.referencia) + '" oninput="' + ruta + '.referencia=this.value" style="' + CX_IN + 'width:100%;"></div>' : '') + '</div>';
+    (f === 'Cheque' ? '<div><label style="' + CX_LBL + '">Número de cheque</label><input value="' + cxE(o.referencia) + '" oninput="' + ruta + '.referencia=this.value" style="' + CX_IN + 'width:100%;"></div>' : f === 'Transferencia' ? '<div><label style="' + CX_LBL + '">Referencia (opcional)</label><input value="' + cxE(o.referencia) + '" oninput="' + ruta + '.referencia=this.value" style="' + CX_IN + 'width:100%;"></div>' : '') + '</div>' +
+    (f ? '<div style="margin-top:8px;"><label style="' + CX_LBL + '">' + (f === 'Tarjeta' ? 'Foto del voucher' : f === 'Cheque' ? 'Foto del cheque' : f === 'Efectivo' ? 'Foto del recibo' : 'Foto del comprobante') + '</label><input type="file" accept="image/*,application/pdf" onchange="cxFotoPago(this,\'' + ruta + '\')" style="font-size:13px;">' +
+      '<div style="font-size:12px;margin-top:4px;color:' + (o.foto ? '#8FBF8F' : '#D9A441') + ';">' + (o.foto ? '✓ Foto lista: ' + cxE(o.foto.nombre) : 'Falta el comprobante. Puedes guardar ahora y adjuntarlo después, pero la cuenta queda marcada como "falta comprobante".') + '</div></div>' : '');
+}
+async function cxFotoPago(inp, ruta) {
+  const f = inp.files && inp.files[0]; if (!f) return; const o = new Function('return ' + ruta)();
+  try { const r = f.type === 'application/pdf' ? await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok({ tipo: f.type, datos: fr.result }); fr.onerror = no; fr.readAsDataURL(f); }) : await capReducir(f); o.foto = { tipo: r.tipo, datos: r.datos, nombre: f.name }; } catch (e) { alert('No se pudo leer la foto.'); }
+  cxCompraCuenta();
 }
 function cxCompraCuenta() {
   const c = CX.d, e = document.getElementById('cxCuenta'); if (!e) return; const total = cxCompraTotal(), fl = c.flete;
@@ -3621,7 +3630,7 @@ async function cxEnviar() {
   if (t === 'compra') {
     const cuerpo = { accion: 'GUARDAR_COMPRA', idCaptura: id, fecha: fecha, vendedor: d.vendedor.trim(), modalidad: d.modalidad, destino: d.destino, animales: d.filas.map(f => ({ arete: f.arete, id_interno: f.id_interno, sexo: f.sexo === 'M' ? 'Macho' : f.sexo === 'H' ? 'Hembra' : '', peso: f.peso, precio: f.precio, ubicacion: f.ubicacion, destino: f.destino })) };
     if (d.lote === '__nuevo') cuerpo.loteNombre = d.loteNombre.trim(); else cuerpo.loteId = d.lote;
-    const tot = cxCompraTotal(), mkPago = (est, o, total) => (est === 'completa' || est === 'parcial') ? { fecha: cxISO(o.fecha) || fecha, monto: est === 'completa' ? total : cxNum(o.monto), forma: o.forma, banco: o.banco.trim(), referencia: o.referencia.trim() } : null;
+    const tot = cxCompraTotal(), mkPago = (est, o, total) => (est === 'completa' || est === 'parcial') ? { fecha: cxISO(o.fecha) || fecha, monto: est === 'completa' ? total : cxNum(o.monto), forma: o.forma, banco: o.banco.trim(), referencia: o.referencia.trim(), foto: o.foto ? { tipo: o.foto.tipo, datos: o.foto.datos } : null } : null;
     cuerpo.pago = mkPago(d.pagoEstado, d.pago, tot); cuerpo.vence = d.pagoEstado === 'completa' ? '' : cxISO(d.vence);
     if (d.flete.estado === 'monto') cuerpo.flete = { monto: cxNum(d.flete.monto), proveedor: d.flete.proveedor.trim(), vence: d.flete.pagoEstado === 'completa' ? '' : cxISO(d.flete.vence), pago: mkPago(d.flete.pagoEstado, d.flete.pago, cxNum(d.flete.monto) || 0) };
     return cxPost(CX_API, cuerpo);
@@ -3651,7 +3660,7 @@ async function cxEnviar() {
 }
 function cxListo(r) {
   let m = r.mensaje || 'Guardado.';
-  if (CX.tipo === 'compra') m = 'Compra guardada' + (r.loteId ? ' en ' + r.loteId : '') + '.' + (r.avisoIdInterno ? '\n' + r.avisoIdInterno : '');
+  if (CX.tipo === 'compra') m = 'Compra guardada' + (r.loteId ? ' en ' + r.loteId : '') + '.' + (r.avisoIdInterno ? '\n' + r.avisoIdInterno : '') + (r.avisoFlete ? '\n' + r.avisoFlete : '') + (r.faltaComprobante ? '\nFalta adjuntar el comprobante del pago de la compra.' : '') + (r.faltaComprobanteFlete ? '\nFalta adjuntar el comprobante del pago del flete.' : '');
   if (CX.tipo === 'gasto') m = 'Gasto guardado' + (r.id ? ' (' + r.id + ')' : '') + '.';
   if (CX.imgs.length && (CX.tipo === 'repesa' || CX.tipo === 'engorde')) cxPost(CX_LEER, { accion: 'VINCULAR', idCaptura: CX.idCap, referencia: (CX.tipo === 'repesa' ? 'REP-' : 'ENG-') + CX.idCap }).catch(() => { });
   const ev = CX.imgs.length ? '\nImágenes guardadas para auditoría: ' + CX.imgs.length + '.' : '';
