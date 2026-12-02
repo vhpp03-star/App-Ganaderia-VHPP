@@ -424,9 +424,10 @@
     <div style="height:90px"></div>
   </div>
 
-  <!-- VISTA CONCENTRADO -->
+  <!-- VISTA TRANSPORTE (de concentrado) -->
   <div id="vista-concentrado" class="view-section">
     <div class="header"><h1>Transporte</h1></div>
+    <div id="trKpi"></div>
 
     <div class="cc-card">
       <h3>Consultar por fechas</h3>
@@ -434,6 +435,8 @@
         <div><label class="cc-lbl" for="ccDesde">Desde</label><input type="date" id="ccDesde"></div>
         <div><label class="cc-lbl" for="ccHasta">Hasta</label><input type="date" id="ccHasta"></div>
       </div>
+      <label class="cc-lbl" for="ccFiltroDest">Destino</label>
+      <select id="ccFiltroDest" style="margin-bottom:10px;"><option value="">Todos los destinos</option></select>
       <div class="cc-atajos">
         <button type="button" onclick="ccAtajo('hoy')">Hoy</button>
         <button type="button" onclick="ccAtajo('ayer')">Ayer</button>
@@ -450,11 +453,18 @@
       <h3>Registrar un viaje</h3>
       <label class="cc-lbl" for="ccFecha">Fecha del viaje</label>
       <input type="date" id="ccFecha">
+      <label class="cc-lbl" style="margin-top:10px;display:block;">¿A dónde llevó el concentrado?</label>
+      <div id="ccDestinos" style="display:flex;gap:10px;"></div>
       <div class="cc-tipos" id="ccTipos"></div>
       <label class="cc-lbl" for="ccNota">Nota (opcional)</label>
       <input type="text" id="ccNota" maxlength="200" placeholder="Ej. salió tarde, lluvia…">
       <button type="button" id="ccBtnGuardar" onclick="ccGuardar()" style="width:100%; padding:12px; margin-top:12px;">Guardar viaje</button>
       <div class="cc-msg" id="ccMsgGuardar"></div>
+    </div>
+
+    <div class="cc-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;"><h3 style="margin:0;">Tarifario de concentrado y fletes</h3><button type="button" onclick="trTarifaForm()" style="padding:8px 12px;">Cambiar precio</button></div>
+      <div id="trTarifario" class="cc-vacio">Cargando…</div>
     </div>
     <div style="height:90px"></div>
   </div>
@@ -870,13 +880,13 @@
     // En las versiones de prueba (cualquier enlace que no sea el de la app real) nada se guarda: los guardados se simulan.
     const _fetchReal = window.fetch.bind(window);
     const MODO_PRUEBA = /\.vercel\.app$/.test(location.hostname) && !/^app-ganaderia-vhpp(-vhpp03-3610s-projects|-git-main-vhpp03-3610s-projects)?\.vercel\.app$/.test(location.hostname);
-    const PRUEBA_LECTURA = /^(LISTAR|OBTENER|BUSCAR|GASTOS_LISTAR|GASTOS_BUSCAR|GASTO_DETALLE|CATALOGOS|VENTAS_LISTAR|COSTOS_ANIMALES|REPARTO_PREVIA|LOGIN|PASSKEY_LOGIN|PASSKEY_LISTAR|VERIFICAR_SESION|CERRAR_SESION|HISTORIAL|CONSULTAR)/;
+    const PRUEBA_LECTURA = /^(LISTAR|OBTENER|BUSCAR|TARIFAS_LISTAR|GASTOS_LISTAR|GASTOS_BUSCAR|GASTO_DETALLE|CATALOGOS|VENTAS_LISTAR|COSTOS_ANIMALES|REPARTO_PREVIA|LOGIN|PASSKEY_LOGIN|PASSKEY_LISTAR|VERIFICAR_SESION|CERRAR_SESION|HISTORIAL|CONSULTAR)/;
     const _fetchOriginal = function (url, o) {
       if (MODO_PRUEBA && o && typeof o.body === 'string') {
         try {
           const c = JSON.parse(o.body), a = c && c.accion;
           if (a && !PRUEBA_LECTURA.test(a)) {
-            if (a === 'RECTIFICAR_VENTA' && String(url).indexOf('/rectificar') > 0) { c.prueba = true; o = Object.assign({}, o, { body: JSON.stringify(c) }); }
+            if ((a === 'RECTIFICAR_VENTA' && String(url).indexOf('/rectificar') > 0) || ((a === 'RECTIFICAR_VIAJE' || a === 'QUITAR_VIAJE') && String(url).indexOf('/transporte') > 0)) { c.prueba = true; o = Object.assign({}, o, { body: JSON.stringify(c) }); }
             else return Promise.resolve(new Response(JSON.stringify({ ok: true, prueba: true, mensaje: 'MODO PRUEBA: no se guardó nada.', idVenta: 'Venta-PRUEBA' }), { headers: { 'Content-Type': 'application/json' } }));
           }
         } catch (e) { }
@@ -1965,6 +1975,11 @@
     function ccTxtFecha(iso, conAnio) { const d = ccDe(iso); return d.getDate() + ' de ' + CC_MESES[d.getMonth()] + (conAnio ? ' de ' + d.getFullYear() : ''); }
     function ccEsc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
+    const TR_URL = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/transporte";
+    let trDestinos = ['Paso Caballos', 'La Palma'], trDestino = null;
+    const trQ = n => 'Q ' + (Number(n) || 0).toLocaleString('es-GT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const trF = iso => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '';
+
     function ccAlEntrar() {
       if (!ccIniciado) {
         ccIniciado = true;
@@ -1972,30 +1987,32 @@
           '<div><label class="cc-lbl" for="ccQq' + i + '">' + t + ' (qq)</label><input type="number" inputmode="numeric" min="0" max="500" step="1" id="ccQq' + i + '" placeholder="0"></div>').join('');
         document.getElementById('ccFecha').value = ccIso(new Date());
         document.getElementById('ccFecha').max = ccIso(new Date());
+        trPintarDestinos();
         ccAtajo('mes', true);
       }
-      ccConsultar();
+      ccConsultar(); trTarifas();
     }
-
+    function trPintarDestinos() {
+      document.getElementById('ccDestinos').innerHTML = trDestinos.map(d => '<button type="button" class="' + (trDestino === d ? '' : 'sec') + '" onclick="trDestino=\'' + d + '\';trPintarDestinos()" style="flex:1;padding:12px;">' + ccEsc(d) + '</button>').join('');
+      const f = document.getElementById('ccFiltroDest'); if (f && f.options.length <= 1) f.innerHTML = '<option value="">Todos los destinos</option>' + trDestinos.map(d => '<option>' + ccEsc(d) + '</option>').join('');
+    }
     function ccAtajo(tipo, sinConsultar) {
       const h = new Date(), hoy = ccIso(h);
       let d = hoy, a = hoy;
-      if (tipo === 'ayer') { const y = new Date(h); y.setDate(y.getDate()-1); d = a = ccIso(y); }
-      else if (tipo === '7') { const y = new Date(h); y.setDate(y.getDate()-6); d = ccIso(y); }
+      if (tipo === 'ayer') { const y = new Date(h); y.setDate(y.getDate() - 1); d = a = ccIso(y); }
+      else if (tipo === '7') { const y = new Date(h); y.setDate(y.getDate() - 6); d = ccIso(y); }
       else if (tipo === 'mes') { d = ccIso(new Date(h.getFullYear(), h.getMonth(), 1)); }
       document.getElementById('ccDesde').value = d; document.getElementById('ccHasta').value = a;
       if (!sinConsultar) ccConsultar();
     }
-
     function ccConsultar() {
-      const desde = document.getElementById('ccDesde').value, hasta = document.getElementById('ccHasta').value;
+      const desde = document.getElementById('ccDesde').value, hasta = document.getElementById('ccHasta').value, dest = document.getElementById('ccFiltroDest').value;
       const msg = document.getElementById('ccMsgConsulta'); msg.className = 'cc-msg'; msg.textContent = '';
       if (!desde || !hasta) { msg.className = 'cc-msg err'; msg.textContent = 'Elige las dos fechas.'; return; }
       if (desde > hasta) { msg.className = 'cc-msg err'; msg.textContent = "La fecha 'Desde' no puede ser mayor que 'Hasta'."; return; }
       const btn = document.getElementById('ccBtnConsultar'); btn.disabled = true; btn.textContent = 'Consultando…';
       document.getElementById('ccResultado').innerHTML = '<div class="cc-vacio">Cargando…</div>';
-      fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'LISTAR_CONCENTRADO', desde: desde, hasta: hasta }) })
-        .then(r => r.json())
+      cxPost(TR_URL, { accion: 'LISTAR_CONCENTRADO', desde: desde, hasta: hasta, destino: dest })
         .then(r => {
           if (r.error) { document.getElementById('ccResultado').innerHTML = ''; msg.className = 'cc-msg err'; msg.textContent = r.error; return; }
           ccViajes = r.viajes || []; ccRango = { desde: desde, hasta: hasta }; ccPintar();
@@ -2003,64 +2020,49 @@
         .catch(() => { document.getElementById('ccResultado').innerHTML = ''; msg.className = 'cc-msg err'; msg.textContent = 'No se pudo consultar. Revisa tu internet.'; })
         .finally(() => { btn.disabled = false; btn.textContent = 'Consultar'; });
     }
-
-    // Agrupa por día: { 'yyyy-mm-dd': { Desarrollo: n, ... } } y totales por tipo
     function ccCalcular() {
-      const dias = {}, totales = {}; CC_TIPOS.forEach(t => totales[t] = 0);
-      ccViajes.forEach(v => v.lineas.forEach(l => {
-        if (!dias[v.fecha]) { dias[v.fecha] = {}; CC_TIPOS.forEach(t => dias[v.fecha][t] = 0); }
-        if (dias[v.fecha][l.tipo] == null) dias[v.fecha][l.tipo] = 0;
-        if (totales[l.tipo] == null) totales[l.tipo] = 0;
-        dias[v.fecha][l.tipo] += l.qq; totales[l.tipo] += l.qq;
-      }));
-      const fechas = Object.keys(dias).sort();
+      const totales = {}; CC_TIPOS.forEach(t => totales[t] = 0);
+      let conc = 0, flete = 0;
+      ccViajes.forEach(v => { conc += v.concentrado || 0; flete += v.flete || 0; v.lineas.forEach(l => { totales[l.tipo] = (totales[l.tipo] || 0) + l.qq; }); });
       const total = Object.keys(totales).reduce((a, t) => a + totales[t], 0);
-      return { dias: dias, fechas: fechas, totales: totales, total: total };
+      return { totales: totales, total: total, conc: conc, flete: flete };
     }
-
     function ccPintar() {
       const cont = document.getElementById('ccResultado');
-      if (!ccViajes.length) { cont.innerHTML = '<div class="cc-card"><div class="cc-vacio">No hay movimientos de concentrado en estas fechas.</div></div>'; return; }
-      const c = ccCalcular();
-      let h = '<div class="cc-card"><h3>Movimientos · ' + ccEsc(ccRangoTexto()) + '</h3>';
-      c.fechas.forEach(f => {
-        const d = ccDe(f), totDia = Object.keys(c.dias[f]).reduce((a, t) => a + c.dias[f][t], 0);
-        h += '<div class="cc-dia"><div class="cc-dia-t">' + CC_DIAS[d.getDay()].charAt(0).toUpperCase() + CC_DIAS[d.getDay()].slice(1) + ' ' + ccTxtFecha(f) + '<span>' + totDia + ' qq</span></div>';
-        ccViajes.filter(v => v.fecha === f).forEach(v => {
-          h += '<div class="cc-viaje"><div>' + ccEsc(v.id) + '<small>' + ccEsc(v.usuario || '') + (v.nota ? ' · ' + ccEsc(v.nota) : '') + '</small></div><div class="qq">' +
-            v.lineas.map(l => l.qq + ' qq ' + ccEsc(l.tipo)).join('<br>') + '</div></div>';
-        });
-        h += '</div>';
+      if (!ccViajes.length) { document.getElementById('trKpi').innerHTML = ''; cont.innerHTML = '<div class="cc-card"><div class="cc-vacio">No hay viajes de concentrado en estas fechas.</div></div>'; return; }
+      const c = ccCalcular(), kp = (t, v) => '<div style="background:var(--superficie2,#111);border:1px solid var(--borde,#2B2B2B);border-radius:10px;padding:10px 12px;"><div style="font-size:11px;color:#9A9A9A;">' + t + '</div><div style="font-size:18px;font-weight:600;">' + v + '</div></div>';
+      document.getElementById('trKpi').innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px;">' + kp('Viajes', ccViajes.length) + kp('Quintales', c.total + ' qq') + kp('Concentrado', trQ(c.conc)) + kp('Fletes', trQ(c.flete)) + '</div>';
+      let h = '<div class="cc-card"><h3>Viajes · ' + ccEsc(ccRangoTexto()) + '</h3><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:640px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>Viaje</th><th>Fecha</th><th>Destino</th><th>Quintales</th><th style="text-align:right;">Concentrado</th><th style="text-align:right;">Flete</th><th>Gastos</th><th></th></tr>';
+      ccViajes.forEach(v => {
+        const col = v.estadoPago === 'Pagado' ? '#6EE7B7' : v.estadoPago === 'Parcial' ? '#E3B341' : '#F5B544';
+        h += '<tr style="border-top:1px solid #2B2B2B;vertical-align:top;"><td style="padding:7px 4px 7px 0;">' + ccEsc(v.id) + '<div style="font-size:11px;color:#9A9A9A;">' + ccEsc(v.usuario) + (v.nota ? ' · ' + ccEsc(v.nota) : '') + '</div></td><td>' + trF(v.fecha) + '</td><td>' + ccEsc(v.destino) + '</td><td>' + v.lineas.map(l => l.qq + ' ' + ccEsc(l.tipo)).join('<br>') + '</td>' +
+          '<td style="text-align:right;">' + trQ(v.concentrado) + (v.sinPrecio && v.sinPrecio.length ? '<div style="font-size:11px;color:#E3B341;">falta precio: ' + ccEsc(v.sinPrecio.join(', ')) + '</div>' : '') + '</td><td style="text-align:right;">' + trQ(v.flete) + '</td><td style="color:' + col + ';font-size:12px;">' + ccEsc(v.estadoPago || '—') + '</td>' +
+          '<td><button type="button" onclick="trRectForm(\'' + v.id + '\')" style="padding:5px 9px;font-size:12px;">Rectificar</button></td></tr>';
       });
-      h += '</div><div class="cc-card"><h3>Resumen por tipo</h3>';
+      h += '</table></div></div><div class="cc-card"><h3>Resumen por tipo</h3>';
       Object.keys(c.totales).forEach(t => { if (c.totales[t] > 0) h += '<div class="cc-res-fila"><span>' + ccEsc(t) + '</span><b>' + c.totales[t] + ' qq</b></div>'; });
       h += '<div class="cc-res-total"><span>TOTAL</span><b>' + c.total + ' qq</b></div>';
       h += '<button type="button" onclick="ccCopiar()" style="width:100%; padding:12px; margin-top:14px;">Copiar para WhatsApp</button><div class="cc-msg" id="ccMsgCopiar"></div></div>';
       cont.innerHTML = h;
     }
-
     function ccRangoTexto() {
       if (!ccRango) return '';
       return ccRango.desde === ccRango.hasta ? ccTxtFecha(ccRango.desde, true) : 'del ' + ccTxtFecha(ccRango.desde) + ' al ' + ccTxtFecha(ccRango.hasta, true);
     }
-
-    // Texto ordenado, una línea por dato, listo para WhatsApp
+    // Una línea por dato (fecha · destino · tipo · cantidad), y al final el total por tipo y el total general.
     function ccTextoCopia() {
       const c = ccCalcular(), L = [];
-      L.push('*CONCENTRADO*');
+      L.push('*TRANSPORTE DE CONCENTRADO*');
       L.push(ccRango.desde === ccRango.hasta ? ccTxtFecha(ccRango.desde, true) : 'Del ' + ccTxtFecha(ccRango.desde) + ' al ' + ccTxtFecha(ccRango.hasta, true));
-      c.fechas.forEach(f => {
-        L.push('');
-        L.push('*' + ccTxtFecha(f) + '*');
-        Object.keys(c.dias[f]).forEach(t => { if (c.dias[f][t] > 0) L.push(t + ': ' + c.dias[f][t] + ' qq'); });
-      });
       L.push('');
-      L.push('*RESUMEN*');
+      ccViajes.slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id)).forEach(v => v.lineas.forEach(l => L.push(trF(v.fecha) + ' · ' + v.destino + ' · ' + l.tipo + ' · ' + l.qq + ' qq')));
+      L.push('');
+      L.push('*TOTAL POR TIPO*');
       Object.keys(c.totales).forEach(t => { if (c.totales[t] > 0) L.push(t + ': ' + c.totales[t] + ' qq'); });
-      L.push('*TOTAL: ' + c.total + ' qq*');
+      L.push('');
+      L.push('*TOTAL GENERAL: ' + c.total + ' qq*');
       return L.join('\n');
     }
-
     function ccCopiar() {
       const txt = ccTextoCopia(), msg = document.getElementById('ccMsgCopiar');
       const ok = () => { msg.className = 'cc-msg ok'; msg.textContent = 'Copiado. Pégalo en WhatsApp.'; };
@@ -2072,13 +2074,13 @@
       };
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(ok).catch(respaldo); else respaldo();
     }
-
     function ccGuardar() {
       if (ccGuardando) return;
       const msg = document.getElementById('ccMsgGuardar'); msg.className = 'cc-msg'; msg.textContent = '';
       const fecha = document.getElementById('ccFecha').value;
       if (!fecha) { msg.className = 'cc-msg err'; msg.textContent = 'Elige la fecha del viaje.'; return; }
       if (fecha > ccIso(new Date())) { msg.className = 'cc-msg err'; msg.textContent = 'La fecha no puede ser futura.'; return; }
+      if (!trDestino) { msg.className = 'cc-msg err'; msg.textContent = 'Elige a dónde llevó el concentrado.'; return; }
       const lineas = [];
       for (let i = 0; i < CC_TIPOS.length; i++) {
         const raw = document.getElementById('ccQq' + i).value.trim();
@@ -2089,24 +2091,103 @@
       }
       if (!lineas.length) { msg.className = 'cc-msg err'; msg.textContent = 'Escribe la cantidad de al menos un tipo.'; return; }
       const total = lineas.reduce((a, l) => a + l.qq, 0);
-      const resumen = lineas.map(l => l.qq + ' qq ' + l.tipo).join('\n');
-      if (!confirm('¿Guardar este viaje?\n\n' + ccTxtFecha(fecha, true) + '\n' + resumen + '\nTotal: ' + total + ' qq' + (total > 40 ? '\n\nOjo: es más de 40 qq en un viaje.' : ''))) return;
+      if (!confirm('¿Guardar este viaje?\n\n' + ccTxtFecha(fecha, true) + ' · ' + trDestino + '\n' + lineas.map(l => l.qq + ' qq ' + l.tipo).join('\n') + '\nTotal: ' + total + ' qq' + (total > 40 ? '\n\nOjo: es más de 40 qq en un viaje.' : ''))) return;
       const idCap = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
       const btn = document.getElementById('ccBtnGuardar'); ccGuardando = true; btn.disabled = true; btn.textContent = 'Guardando…';
-      fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'REGISTRAR_CONCENTRADO_ADMIN', viajes: [{ idCaptura: idCap, fecha: fecha, capturadoEn: new Date().toISOString(), lineas: lineas, nota: document.getElementById('ccNota').value.trim() }] }) })
-        .then(r => r.json())
+      cxPost(TR_URL, { accion: 'REGISTRAR_CONCENTRADO_ADMIN', viajes: [{ idCaptura: idCap, fecha: fecha, destino: trDestino, capturadoEn: new Date().toISOString(), lineas: lineas, nota: document.getElementById('ccNota').value.trim() }] })
         .then(r => {
+          if (r.prueba) { msg.className = 'cc-msg ok'; msg.textContent = 'Prueba terminada: no se guardó nada.'; return; }
           const x = r.resultados && r.resultados[0];
           if (r.error || !x || x.estado === 'rechazado') { msg.className = 'cc-msg err'; msg.textContent = (r.error || (x && x.error) || 'No se pudo guardar.'); return; }
-          msg.className = 'cc-msg ok'; msg.textContent = 'Guardado como ' + x.idIngreso + '.';
+          msg.className = 'cc-msg ok'; msg.textContent = 'Guardado como ' + x.idIngreso + '. Se crearon sus gastos de concentrado y flete.' + (x.sinPrecio && x.sinPrecio.length ? ' Ojo: falta precio de ' + x.sinPrecio.join(', ') + ' en el tarifario.' : '');
           for (let i = 0; i < CC_TIPOS.length; i++) document.getElementById('ccQq' + i).value = '';
-          document.getElementById('ccNota').value = '';
+          document.getElementById('ccNota').value = ''; trDestino = null; trPintarDestinos();
           if (ccRango && fecha >= ccRango.desde && fecha <= ccRango.hasta) ccConsultar();
         })
-        .catch(() => { msg.className = 'cc-msg err'; msg.textContent = 'No se pudo guardar. Revisa tu internet y revisa la lista antes de reintentar.'; })
+        .catch(() => { msg.className = 'cc-msg err'; msg.textContent = 'No se pudo guardar. Revisa tu internet y la lista antes de reintentar.'; })
         .finally(() => { ccGuardando = false; btn.disabled = false; btn.textContent = 'Guardar viaje'; });
     }
 
+    // ---------- Tarifario ----------
+    function trTarifas() {
+      cxPost(TR_URL, { accion: 'TARIFAS_LISTAR' }).then(r => {
+        if (r.error) { document.getElementById('trTarifario').innerHTML = '<div class="cc-vacio">' + ccEsc(r.error) + '</div>'; return; }
+        trTarifas_ = r.tarifas; if (r.destinos && r.destinos.length) { trDestinos = r.destinos; trPintarDestinos(); }
+        let h = '<table style="width:100%;border-collapse:collapse;font-size:13px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>Concepto</th><th>Unidad</th><th style="text-align:right;">Precio</th><th>Desde</th><th>Hasta</th><th>Estado</th></tr>';
+        r.tarifas.forEach(t => { h += '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:6px 0;">' + ccEsc(t.insumo) + '</td><td>' + ccEsc(t.unidad) + '</td><td style="text-align:right;">' + trQ(t.precio) + '</td><td>' + trF(t.desde) + '</td><td>' + (t.hasta ? trF(t.hasta) : 'abierto') + '</td><td style="color:' + (t.estado === 'Vigente' ? '#6EE7B7' : '#9A9A9A') + ';">' + t.estado + '</td></tr>'; });
+        document.getElementById('trTarifario').innerHTML = h + '</table>';
+      }).catch(() => { document.getElementById('trTarifario').innerHTML = '<div class="cc-vacio">No se pudo cargar el tarifario.</div>'; });
+    }
+    let trTarifas_ = [];
+    function trModal(html) {
+      let m = document.getElementById('trModal');
+      if (!m) { m = document.createElement('div'); m.id = 'trModal'; m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding:20px 12px;overflow:auto;'; document.body.appendChild(m); }
+      m.innerHTML = '<div style="background:#141414;border:1px solid #2B2B2B;border-radius:14px;padding:18px;width:100%;max-width:560px;color:#EDEDED;">' + html + '</div>'; m.style.display = 'flex';
+    }
+    function trCerrar() { const m = document.getElementById('trModal'); if (m) m.style.display = 'none'; }
+    const TR_IN = 'width:100%;padding:10px;background:#0B0B0B;color:#EDEDED;border:1px solid #2B2B2B;border-radius:8px;font-size:15px;';
+    function trTarifaForm() {
+      const conceptos = [], vistos = {}; trTarifas_.forEach(t => { if (!vistos[t.insumo]) { vistos[t.insumo] = 1; conceptos.push(t); } });
+      trModal('<h3 style="margin:0 0 10px;">Cambiar precio</h3><label class="cc-lbl">Concepto</label><select id="trTfC" style="' + TR_IN + '">' + conceptos.map(t => '<option value="' + ccEsc(t.insumo) + '">' + ccEsc(t.insumo) + ' (' + ccEsc(t.unidad) + ')</option>').join('') + '</select>' +
+        '<label class="cc-lbl" style="margin-top:10px;display:block;">Precio nuevo (Q)</label><input type="number" step="0.01" id="trTfP" style="' + TR_IN + '"><label class="cc-lbl" style="margin-top:10px;display:block;">Rige desde</label><input type="date" id="trTfF" value="' + ccIso(new Date()) + '" style="' + TR_IN + '">' +
+        '<div style="font-size:12px;color:#9A9A9A;margin-top:8px;">El precio vigente se cierra el día anterior y queda en el historial.</div>' +
+        '<label class="cc-lbl" style="margin-top:10px;display:block;">Tu PIN de 6 números</label><input type="password" id="trPin" inputmode="numeric" maxlength="6" style="' + TR_IN + '"><div class="cc-msg" id="trMsg"></div>' +
+        '<div style="display:flex;gap:10px;margin-top:12px;"><button type="button" class="sec" onclick="trCerrar()" style="flex:1;padding:12px;">Cancelar</button><button type="button" id="trOk" onclick="trTarifaGuardar()" style="flex:1;padding:12px;">Guardar precio</button></div>');
+    }
+    function trTarifaGuardar() {
+      const t = trTarifas_.find(x => x.insumo === document.getElementById('trTfC').value), msg = document.getElementById('trMsg'), pin = document.getElementById('trPin').value.trim();
+      const precio = parseFloat(document.getElementById('trTfP').value), fecha = document.getElementById('trTfF').value;
+      msg.className = 'cc-msg err';
+      if (!(precio > 0)) { msg.textContent = 'Escribe el precio.'; return; } if (!fecha) { msg.textContent = 'Elige la fecha.'; return; } if (!/^\d{6}$/.test(pin)) { msg.textContent = 'Escribe tu PIN de 6 números.'; return; }
+      const b = document.getElementById('trOk'); b.disabled = true;
+      cxPost(TR_URL, { accion: 'TARIFA_CAMBIAR', pin: pin, categoria: t.categoria, insumo: t.insumo, unidad: t.unidad, precio: precio, fecha: fecha })
+        .then(r => { if (r.error) { msg.textContent = r.error; return; } msg.className = 'cc-msg ok'; msg.textContent = r.prueba ? 'Prueba terminada: no se guardó nada.' : r.mensaje; if (!r.prueba) { trTarifas(); setTimeout(trCerrar, 1200); } })
+        .catch(() => { msg.textContent = 'No se pudo guardar. Revisa tu internet.'; }).finally(() => { b.disabled = false; });
+    }
+
+    // ---------- Rectificar un viaje (con PIN) ----------
+    function trRectLista() {
+      trModal('<h3 style="margin:0 0 10px;">Rectificar transporte de concentrado</h3><div id="trRL" class="cc-vacio">Cargando…</div><button type="button" class="sec" onclick="trCerrar()" style="width:100%;padding:12px;margin-top:12px;">Cerrar</button>');
+      const h = new Date(), d = new Date(h); d.setDate(d.getDate() - 90);
+      cxPost(TR_URL, { accion: 'LISTAR_CONCENTRADO', desde: ccIso(d), hasta: ccIso(h) }).then(r => {
+        const el = document.getElementById('trRL'); if (!el) return;
+        if (r.error) { el.textContent = r.error; return; }
+        ccViajes = r.viajes || []; ccRango = { desde: ccIso(d), hasta: ccIso(h) };
+        if (!ccViajes.length) { el.textContent = 'No hay viajes en los últimos 90 días.'; return; }
+        el.className = ''; el.innerHTML = ccViajes.map(v => '<div onclick="trRectForm(\'' + v.id + '\')" style="border:1px solid #2B2B2B;border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;"><b>' + ccEsc(v.id) + '</b> · ' + trF(v.fecha) + ' · ' + ccEsc(v.destino) + '<div style="font-size:13px;color:#9A9A9A;">' + v.lineas.map(l => l.qq + ' qq ' + ccEsc(l.tipo)).join(' · ') + ' · ' + trQ(v.concentrado + v.flete) + ' · ' + ccEsc(v.usuario) + ' · ' + ccEsc(v.estadoPago || '—') + '</div></div>').join('');
+      }).catch(() => { const el = document.getElementById('trRL'); if (el) el.textContent = 'No se pudo cargar.'; });
+    }
+    let trRect = null;
+    function trRectForm(id) {
+      const v = ccViajes.find(x => x.id === id); if (!v) return; trRect = v;
+      const q = {}; v.lineas.forEach(l => q[l.tipo] = l.qq);
+      trModal('<h3 style="margin:0 0 4px;">Rectificar ' + ccEsc(v.id) + '</h3><div style="font-size:13px;color:#9A9A9A;margin-bottom:10px;">Registrado por ' + ccEsc(v.usuario) + '. Los gastos del viaje se ajustan solos.</div>' +
+        '<label class="cc-lbl">Fecha</label><input type="date" id="trRF" value="' + v.fecha + '" max="' + ccIso(new Date()) + '" style="' + TR_IN + '">' +
+        '<label class="cc-lbl" style="margin-top:10px;display:block;">Destino</label><select id="trRD" style="' + TR_IN + '">' + trDestinos.map(d => '<option' + (d === v.destino ? ' selected' : '') + '>' + ccEsc(d) + '</option>').join('') + '</select>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">' + CC_TIPOS.map((t, i) => '<div><label class="cc-lbl">' + t + ' (qq)</label><input type="number" min="0" max="500" id="trRQ' + i + '" value="' + (q[t] || '') + '" style="' + TR_IN + '"></div>').join('') + '</div>' +
+        '<label class="cc-lbl" style="margin-top:10px;display:block;">Nota</label><input type="text" id="trRN" maxlength="200" value="' + ccEsc(v.nota) + '" style="' + TR_IN + '">' +
+        '<label class="cc-lbl" style="margin-top:10px;display:block;">Tu PIN de 6 números</label><input type="password" id="trPin" inputmode="numeric" maxlength="6" style="' + TR_IN + '"><div class="cc-msg" id="trMsg"></div>' +
+        '<div style="display:flex;gap:10px;margin-top:12px;"><button type="button" class="sec" onclick="trRectLista()" style="flex:1;padding:12px;">Volver</button><button type="button" id="trOk" onclick="trRectGuardar()" style="flex:1;padding:12px;">Guardar cambios</button></div>' +
+        '<button type="button" class="sec" onclick="trQuitar()" style="width:100%;padding:10px;margin-top:10px;color:#FCA5A5;">Quitar este viaje</button>');
+    }
+    function trRectGuardar() {
+      const v = trRect, msg = document.getElementById('trMsg'), pin = document.getElementById('trPin').value.trim(); msg.className = 'cc-msg err';
+      const lineas = []; for (let i = 0; i < CC_TIPOS.length; i++) { const n = Number(document.getElementById('trRQ' + i).value || 0); if (n > 0) { if (!Number.isInteger(n) || n > 500) { msg.textContent = 'Solo quintales enteros entre 1 y 500.'; return; } lineas.push({ tipo: CC_TIPOS[i], qq: n }); } }
+      if (!lineas.length) { msg.textContent = 'El viaje necesita al menos un tipo. Para borrarlo usa "Quitar este viaje".'; return; }
+      if (!/^\d{6}$/.test(pin)) { msg.textContent = 'Escribe tu PIN de 6 números.'; return; }
+      const b = document.getElementById('trOk'); b.disabled = true;
+      cxPost(TR_URL, { accion: 'RECTIFICAR_VIAJE', pin: pin, idIngreso: v.id, fecha: document.getElementById('trRF').value, destino: document.getElementById('trRD').value, lineas: lineas, nota: document.getElementById('trRN').value.trim() })
+        .then(r => { if (r.error) { msg.textContent = r.error; return; } msg.className = 'cc-msg ok'; msg.textContent = r.prueba ? 'Prueba terminada: no se guardó nada.' : (r.mensaje + (r.sinPrecio && r.sinPrecio.length ? ' Falta precio de ' + r.sinPrecio.join(', ') + '.' : '')); if (!r.prueba) { ccConsultar(); setTimeout(trCerrar, 1400); } })
+        .catch(() => { msg.textContent = 'No se pudo guardar. Revisa tu internet.'; }).finally(() => { b.disabled = false; });
+    }
+    function trQuitar() {
+      const v = trRect, msg = document.getElementById('trMsg'), pin = document.getElementById('trPin').value.trim(); msg.className = 'cc-msg err';
+      if (!/^\d{6}$/.test(pin)) { msg.textContent = 'Escribe tu PIN de 6 números para quitar el viaje.'; return; }
+      const motivo = prompt('¿Por qué quitas el viaje ' + v.id + '? (sus gastos quedarán anulados)'); if (!motivo || motivo.trim().length < 3) return;
+      cxPost(TR_URL, { accion: 'QUITAR_VIAJE', pin: pin, idIngreso: v.id, motivo: motivo.trim() })
+        .then(r => { if (r.error) { msg.textContent = r.error; return; } msg.className = 'cc-msg ok'; msg.textContent = r.prueba ? 'Prueba terminada: no se quitó nada.' : r.mensaje; if (!r.prueba) { ccConsultar(); setTimeout(trCerrar, 1400); } })
+        .catch(() => { msg.textContent = 'No se pudo quitar. Revisa tu internet.'; });
+    }
 
     // ===================== MÓDULO ALIMENTACIÓN =====================
     const AC_UBICS = ['Corral 1', 'Corral 2', 'Corral 3', 'Corral 4', 'Paso Caballos', 'La Palma', 'La Unión Solo', 'La Unión Compartida'];
@@ -3002,7 +3083,7 @@ function cxEntrada(pregunta) {
   const _SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   h += '<div style="display:flex;justify-content:space-between;align-items:end;gap:8px;"><label style="' + CX_LBL + '">Instrucción (escribe o dicta)</label>' +
     (_SR ? '<button type="button" id="cxMic" onclick="cxDictar()" style="' + CX_BTN2 + 'padding:6px 12px;margin-bottom:4px;">🎤 Dictar</button>' : '') + '</div>' +
-    '<textarea id="cxTexto" rows="5" placeholder="Ej. Compra a Don Pedro, pesado, Q 12 la libra. Las fotos traen los aretes y pesos. Para corregir algo ya guardado escribe: rectificar una venta." style="' + CX_IN + 'width:100%;margin-bottom:10px;">' + cxE(CX.texto) + '</textarea>' +
+    '<textarea id="cxTexto" rows="5" placeholder="Ej. Compra a Don Pedro, pesado, Q 12 la libra. Las fotos traen los aretes y pesos. Para corregir algo ya guardado escribe: rectificar una venta, o rectificar un viaje de transporte." style="' + CX_IN + 'width:100%;margin-bottom:10px;">' + cxE(CX.texto) + '</textarea>' +
     '<label style="' + CX_LBL + '">Fotos o capturas (hasta 6)</label>' +
     '<input type="file" id="cxFotos" accept="image/*" multiple style="width:100%;color:#EDEDED;margin-bottom:4px;" onchange="cxFotosCambio(this)">' +
     '<div id="cxVista" style="font-size:13px;color:#9A9A9A;margin-bottom:12px;">' + (CX.fotos.length ? CX.fotos.length + ' foto(s) cargada(s). Si quieres cambiarlas, vuelve a elegirlas.' : '') + '</div>' +
@@ -3033,7 +3114,7 @@ async function cxLeer() {
   const t = document.getElementById('cxTexto'); if (t) CX.texto = t.value.trim();
   if (!CX.fotos.length && !CX.texto) { cxMsg('Escribe la instrucción o sube una foto.'); return; }
   if (!CX.fotos.length && /^\s*(rectific|corregir|modificar|cambiar)/i.test(CX.texto) && /rectific|corregi|modific|cambiar/i.test(CX.texto) && !/\d{3,}/.test(CX.texto)) {
-    if (/venta/i.test(CX.texto)) cxRxVentas(); else cxRxInicio();
+    if (/transporte|concentrado|viaje/i.test(CX.texto)) { capCerrar(); irGrupo('alimentacion'); cambiarVista('vista-concentrado'); trRectLista(); } else if (/venta/i.test(CX.texto)) cxRxVentas(); else cxRxInicio();
     return;
   }
   const btn = document.getElementById('cxLeerBtn'); btn.disabled = true; btn.textContent = 'Leyendo… (puede tardar unos segundos)';

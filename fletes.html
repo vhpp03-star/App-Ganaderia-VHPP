@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1512">
-<title>Concentrado</title>
+<title>Transporte</title>
 <link rel="manifest" href="manifest-fletes.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>
@@ -82,7 +82,7 @@
 <header>
   <div>
     <div class="marca">Hacienda Paso Caballos</div>
-    <h1>Concentrado</h1>
+    <h1>Transporte</h1>
   </div>
   <span class="pill" id="pillRed"><i></i><span id="pillTxt">…</span></span>
 </header>
@@ -103,6 +103,10 @@
     <label class="et" for="fecha">Fecha del viaje</label>
     <input type="date" id="fecha">
   </div>
+  <div class="campo">
+    <label class="et">¿A dónde llevó el concentrado?</label>
+    <div id="destinos" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
+  </div>
   <div id="tipos"></div>
   <div class="total"><span class="et" style="margin:0">Total del viaje</span><span class="v mono"><span id="totalQQ">0</span> qq</span></div>
   <div class="campo" style="margin-top:10px;">
@@ -114,7 +118,7 @@
 
 <h2 style="margin-top:6px;">Registros</h2>
 <div id="lista"></div>
-<footer>v1 · los registros se guardan en este teléfono hasta enviarse</footer>
+<footer>v2 · los registros se guardan en este teléfono hasta enviarse</footer>
 
 <!-- Confirmar -->
 <div class="velo" id="velConfirmar"><div class="caja">
@@ -130,6 +134,12 @@
   <p style="margin:0 0 14px;color:var(--apagado);font-size:14px;" id="loginMsg">Toca tu nombre y escribe tu PIN de 4 números. La primera vez se necesita internet.</p>
   <div id="listaUsuarios" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
   <input type="password" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••">
+  <div id="crearPin" style="display:none;">
+    <p style="margin:0 0 10px;color:var(--apagado);font-size:14px;">Primera vez: escribe el código de activación que te dio el administrador y crea tu PIN de 4 números. Acuérdate de él.</p>
+    <input type="password" id="codAct" autocomplete="off" placeholder="Código de activación" style="margin-bottom:10px;">
+    <input type="password" id="pin1" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="Tu PIN nuevo (4 números)" style="margin-bottom:10px;">
+    <input type="password" id="pin2" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="Repite tu PIN">
+  </div>
   <div class="error" id="loginErr"></div>
   <div class="botones"><button id="btnEntrar">Entrar</button></div>
 </div></div>
@@ -137,12 +147,15 @@
 <div id="toast"></div>
 
 <script>
-  const API_URL = "https://script.google.com/macros/s/AKfycbz_-dBAyfQKRIMTcR-GAjqMWqG33LnhTuL_pKdaaE9PuPHWZaHJSHw6H_jGbhGzIGJFBw/exec";
+  const API_URL = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/api";
+  const TR_URL = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/transporte";
+  const DESTINOS = ["Paso Caballos", "La Palma"];
+  let destino = null;
   const APP = "fletes";
   const TIPOS_DEF = ["Desarrollo", "Etapa 1", "Etapa 2", "Etapa 3"];
   const AVISO_QQ = 40;           // desde aquí la app pide confirmar doble
   const K_SESION = "vhpp.fletes.sesion", K_COLA = "vhpp.fletes.cola";
-  const DIAS_VISIBLES = 14, DIAS_GUARDAR_ENVIADOS = 45;
+  const DIAS_VISIBLES = 30, DIAS_GUARDAR_ENVIADOS = 45;
 
   // ---------- almacenamiento local ----------
   function lsGet(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
@@ -200,19 +213,23 @@
     });
     return out;
   }
+  function construirDestinos() {
+    $("destinos").innerHTML = DESTINOS.map(d => `<button type="button" data-d="${esc(d)}" class="${destino === d ? "" : "sec"}" style="min-height:56px;">${esc(d)}</button>`).join("");
+    $("destinos").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { destino = b.dataset.d; construirDestinos(); actualizarTotal(); }));
+  }
   function actualizarTotal() {
     const t = lineasActuales().reduce((a, l) => a + l.qq, 0);
     $("totalQQ").textContent = t;
-    $("btnGuardar").disabled = t <= 0 || !$("fecha").value;
+    $("btnGuardar").disabled = t <= 0 || !$("fecha").value || !destino;
   }
 
   $("btnGuardar").addEventListener("click", () => {
     const fecha = $("fecha").value, lineas = lineasActuales();
-    if (!fecha || !lineas.length) return;
+    if (!fecha || !lineas.length || !destino) return;
     if (fecha > hoyISO()) { toast("La fecha no puede ser futura."); return; }
     const total = lineas.reduce((a, l) => a + l.qq, 0);
     $("resumen").innerHTML =
-      `<div style="color:var(--apagado);font-size:14px;margin-bottom:8px;">${esc(fechaLarga(fecha))}</div>` +
+      `<div style="color:var(--apagado);font-size:14px;margin-bottom:8px;">${esc(fechaLarga(fecha))} · <b style="color:var(--texto)">${esc(destino)}</b></div>` +
       lineas.map(l => `<div class="lin" style="display:flex;justify-content:space-between;font-size:20px;padding:4px 0;"><span>${esc(l.tipo)}</span><b class="mono">${l.qq} qq</b></div>`).join("") +
       `<div style="display:flex;justify-content:space-between;border-top:2px solid var(--borde);margin-top:8px;padding-top:10px;font-size:22px;"><span>Total</span><b class="mono" style="color:var(--menta)">${total} qq</b></div>`;
     $("avisoGrande").innerHTML = total > AVISO_QQ ? `<div class="aviso">Son <b>${total} quintales</b>, más de lo normal en un viaje. Revisa que los números estén bien.</div>` : "";
@@ -222,12 +239,12 @@
   $("btnConfirmar").addEventListener("click", () => {
     $("velConfirmar").classList.remove("ver");
     const lineas = lineasActuales(), fecha = $("fecha").value;
-    if (!fecha || !lineas.length) return;
-    const viaje = { id: uuid(), fecha: fecha, lineas: lineas, nota: $("nota").value.trim(), capturadoEn: new Date().toISOString(), estado: "pendiente" };
+    if (!fecha || !lineas.length || !destino) return;
+    const viaje = { id: uuid(), fecha: fecha, destino: destino, lineas: lineas, nota: $("nota").value.trim(), capturadoEn: new Date().toISOString(), estado: "pendiente" };
     cola.push(viaje);
     if (!guardarCola()) { cola.pop(); alert("No se pudo guardar en el teléfono (almacenamiento lleno o bloqueado). El viaje NO quedó guardado."); return; }
     $("tipos").querySelectorAll("input").forEach(i => i.value = "");
-    $("nota").value = ""; actualizarTotal();
+    $("nota").value = ""; destino = null; construirDestinos(); actualizarTotal();
     toast("Viaje guardado");
     render();
     sincronizar();
@@ -263,7 +280,7 @@
         vs.map(v => {
           const chip = v.estado === "enviado" ? `<span class="chip env">Enviado${v.idIngreso ? " · " + esc(v.idIngreso) : ""}</span>`
             : v.estado === "rechazado" ? '<span class="chip rech">Rechazado</span>' : '<span class="chip pend">Por enviar</span>';
-          return `<div class="viaje"><div class="l1"><b class="mono">${totalViaje(v)} qq</b>${chip}</div>` +
+          return `<div class="viaje"><div class="l1"><b class="mono">${totalViaje(v)} qq${v.destino ? " · " + esc(v.destino) : ""}</b>${chip}</div>` +
             v.lineas.map(l => `<div class="lin"><span>${esc(l.tipo)}</span><span class="mono">${l.qq} qq</span></div>`).join("") +
             (v.nota ? `<div class="nota">${esc(v.nota)}</div>` : "") +
             (v.estado === "rechazado" ? `<div class="motivo">${esc(v.error || "El servidor no lo aceptó.")} Avisa al administrador.</div>` : "") + `</div>`;
@@ -284,9 +301,9 @@
         const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 30000);
         let r;
         try {
-          const resp = await fetch(API_URL, { method: "POST", signal: ctrl.signal, body: JSON.stringify({
+          const resp = await fetch(TR_URL, { method: "POST", signal: ctrl.signal, body: JSON.stringify({
             accion: "REGISTRAR_VIAJES_CONCENTRADO", token: sesion.token,
-            viajes: lote.map(v => ({ idCaptura: v.id, fecha: v.fecha, capturadoEn: v.capturadoEn, lineas: v.lineas, nota: v.nota })) }) });
+            viajes: lote.map(v => ({ idCaptura: v.id, fecha: v.fecha, destino: v.destino, capturadoEn: v.capturadoEn, lineas: v.lineas, nota: v.nota })) }) });
           r = await resp.json();
         } finally { clearTimeout(to); }
         if (r.sesionInvalida) { sesion = null; lsSet(K_SESION, null); mostrarLogin(r.error || "Tu sesión terminó. Entra de nuevo."); break; }
@@ -314,14 +331,14 @@
     usuariosApp.forEach(u => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = u.nombre; b.className = (usuarioElegido === u.id) ? "" : "sec";
-      b.addEventListener("click", () => { usuarioElegido = u.id; $("loginErr").textContent = ""; $("pin").value = ""; pintarUsuarios(); $("pin").focus(); });
+      b.addEventListener("click", () => { usuarioElegido = u.id; $("loginErr").textContent = ""; $("pin").value = ""; const nuevo = !!u.sinPin; $("crearPin").style.display = nuevo ? "" : "none"; $("pin").style.display = nuevo ? "none" : ""; $("btnEntrar").textContent = nuevo ? "Crear PIN y entrar" : "Entrar"; pintarUsuarios(); (nuevo ? $("codAct") : $("pin")).focus(); });
       c.appendChild(b);
     });
   }
   async function cargarUsuarios() {
     $("loginErr").textContent = "";
     try {
-      const resp = await fetch(API_URL, { method: "POST", body: JSON.stringify({ accion: "LISTAR_USUARIOS_APP", app: APP }) });
+      const resp = await fetch(TR_URL, { method: "POST", body: JSON.stringify({ accion: "USUARIOS_APP", app: APP }) });
       const r = await resp.json();
       if (r.error) { $("loginErr").textContent = r.error; return; }
       usuariosApp = r.usuarios || [];
@@ -340,11 +357,15 @@
   async function entrar() {
     if ($("btnEntrar").disabled) return;
     if (!usuarioElegido) { $("loginErr").textContent = "Primero toca tu nombre."; $("pin").value = ""; return; }
-    const pin = $("pin").value;
+    const nuevo = !!(usuariosApp.find(u => u.id === usuarioElegido) || {}).sinPin;
+    const pin = nuevo ? $("pin1").value : $("pin").value;
     if (pin.length !== 4) { $("loginErr").textContent = "El PIN tiene 4 números."; return; }
+    if (nuevo && pin !== $("pin2").value) { $("loginErr").textContent = "Los dos PIN no son iguales."; return; }
+    if (nuevo && !$("codAct").value.trim()) { $("loginErr").textContent = "Escribe el código de activación."; return; }
     $("btnEntrar").disabled = true; $("btnEntrar").textContent = "Verificando…"; $("loginErr").textContent = "";
     try {
-      const resp = await fetch(API_URL, { method: "POST", body: JSON.stringify({ accion: "LOGIN", app: APP, usuarioId: usuarioElegido, pin: pin }) });
+      const resp = nuevo ? await fetch(TR_URL, { method: "POST", body: JSON.stringify({ accion: "ACTIVAR_TRABAJADOR", app: APP, usuarioId: usuarioElegido, codigo: $("codAct").value.trim(), pin: pin }) })
+        : await fetch(API_URL, { method: "POST", body: JSON.stringify({ accion: "LOGIN", app: APP, usuarioId: usuarioElegido, pin: pin }) });
       const r = await resp.json();
       if (!r.ok) { $("loginErr").textContent = r.error || "No se pudo entrar."; $("pin").value = ""; }
       else {
@@ -354,7 +375,7 @@
         $("velLogin").classList.remove("ver"); render(); sincronizar();
       }
     } catch (e) { $("loginErr").textContent = "Sin conexión. Para entrar se necesita internet."; }
-    $("btnEntrar").disabled = false; $("btnEntrar").textContent = "Entrar";
+    $("btnEntrar").disabled = false; $("btnEntrar").textContent = (usuariosApp.find(u => u.id === usuarioElegido) || {}).sinPin ? "Crear PIN y entrar" : "Entrar";
   }
   $("btnSalir").addEventListener("click", () => {
     const pend = cola.filter(v => v.estado === "pendiente").length;
@@ -371,7 +392,7 @@
   // ---------- inicio ----------
   $("fecha").value = hoyISO(); $("fecha").max = hoyISO();
   $("fecha").addEventListener("input", actualizarTotal);
-  construirTipos(); actualizarTotal(); render();
+  construirTipos(); construirDestinos(); actualizarTotal(); render();
   if (!sesion) mostrarLogin(); else sincronizar();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
