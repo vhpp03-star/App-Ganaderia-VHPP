@@ -16,7 +16,8 @@
   button { font-family:inherit; font-weight:700; border:0; border-radius:10px; cursor:pointer; background:var(--menta); color:#04261A; font-size:16px; padding:14px 16px; min-height:48px; }
   button:active { transform:scale(.98); }
   button:disabled { background:#1B2822; color:var(--apagado); border:1px solid var(--campo); cursor:not-allowed; }
-  button.sec { background:#2A3A32; color:var(--texto); }
+  button.sec { background:#1B2822; color:var(--texto); border:2px solid var(--campo); }
+  button.on { border:2px solid #fff; }
   input { font-family:inherit; font-size:18px; background:var(--fondo); color:var(--texto); border:1px solid var(--campo); border-radius:10px; padding:12px; width:100%; min-height:48px; color-scheme:dark; }
   input:focus { outline:none; border-color:var(--menta); }
 
@@ -214,7 +215,7 @@
     return out;
   }
   function construirDestinos() {
-    $("destinos").innerHTML = DESTINOS.map(d => `<button type="button" data-d="${esc(d)}" class="${destino === d ? "" : "sec"}" style="min-height:56px;">${esc(d)}</button>`).join("");
+    $("destinos").innerHTML = DESTINOS.map(d => `<button type="button" data-d="${esc(d)}" class="${destino === d ? "on" : "sec"}" aria-pressed="${destino === d}" style="min-height:56px;">${destino === d ? "✓ " : ""}${esc(d)}</button>`).join("");
     $("destinos").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { destino = b.dataset.d; construirDestinos(); actualizarTotal(); }));
   }
   function actualizarTotal() {

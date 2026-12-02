@@ -126,6 +126,9 @@
     [style*="color: #2D3748"] { color:var(--texto) !important; }
     button[style*="color:#2E2E2F"], button[style*="color: #2E2E2F"] { color:#2A1A00 !important; }
     /* Botón deshabilitado: va al final y con más peso para que ningún color fijo lo tape */
+    #ccDestinos button { background:#1E1E1F; color:#EDEDED; border:2px solid #3A3A3C; }
+    #ccDestinos button:hover { background:#2A2A2B; }
+    #ccDestinos button.on { background:#6EE7B7; color:#04261A; border-color:#6EE7B7; }
     button:disabled, button[style]:disabled { background-color:#1E1E1E !important; color:#9A9A9A !important; border:1px solid #3A3A3C !important; cursor:not-allowed; opacity:1; }
 
 
@@ -1993,7 +1996,7 @@
       ccConsultar(); trTarifas();
     }
     function trPintarDestinos() {
-      document.getElementById('ccDestinos').innerHTML = trDestinos.map(d => '<button type="button" class="' + (trDestino === d ? '' : 'sec') + '" onclick="trDestino=\'' + d + '\';trPintarDestinos()" style="flex:1;padding:12px;">' + ccEsc(d) + '</button>').join('');
+      document.getElementById('ccDestinos').innerHTML = trDestinos.map(d => '<button type="button" class="' + (trDestino === d ? 'on' : '') + '" aria-pressed="' + (trDestino === d) + '" onclick="trDestino=\'' + d + '\';trPintarDestinos()" style="flex:1;padding:12px;">' + (trDestino === d ? '✓ ' : '') + ccEsc(d) + '</button>').join('');
       const f = document.getElementById('ccFiltroDest'); if (f && f.options.length <= 1) f.innerHTML = '<option value="">Todos los destinos</option>' + trDestinos.map(d => '<option>' + ccEsc(d) + '</option>').join('');
     }
     function ccAtajo(tipo, sinConsultar) {
