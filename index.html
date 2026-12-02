@@ -352,123 +352,44 @@
   </div>
 
   <div id="vista-compras" class="view-section active">
-    <div class="header">
-      <h1>Ingreso de Compra</h1>
+    <div class="header" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <h1>Inventario</h1>
+      <button type="button" onclick="capAbrir()" style="padding:11px 18px;font-size:15px;">+ Nueva compra</button>
     </div>
 
-    <div style="background: white; padding: 15px; border-radius: 8px; border: 1px solid var(--borde); margin-bottom: 20px;">
-      <h3 style="margin-top: 0; color: var(--verde-oscuro); border-bottom: 1px solid var(--borde); padding-bottom: 10px;">1. Datos Generales</h3>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px;">
-        <div><label>Lote Asignado *</label><select id="compraLote"><option value="">Cargando...</option></select></div>
-        <div><label>Fecha *</label><input type="date" id="compraFecha"></div>
-        <div><label>Destino</label><select id="compraDestino"><option value="">— Elegir —</option><option value="Engorde">Engorde</option><option value="Levante">Levante</option></select></div>
-        <div><label>Modalidad *</label><select id="compraModalidad" onchange="recalcularResumen()"><option value="Pesado">Pesado (por lb)</option><option value="Precio Fijo">Precio Fijo</option></select></div>
-        <div><label>Precio Ref. (Q) *</label><input type="number" id="compraPrecio" placeholder="Ej. 12.00" oninput="recalcularResumen()"></div>
-      </div>
+    <div style="background:var(--superficie);padding:15px;border-radius:12px;border:1px solid var(--borde);margin-bottom:14px;">
+      <input type="text" id="invBusquedaLibre" placeholder="Buscar en todo: ID interno, arete, lote, ubicación, características…" style="width:100%;box-sizing:border-box;margin:0 0 12px;font-size:16px;padding:12px;" oninput="invAplicar()">
+      <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--apagado);margin-bottom:6px;">Filtros (hasta 3)</div>
+      <div id="invFiltros"></div>
+      <details style="margin-top:10px;">
+        <summary style="cursor:pointer;color:var(--apagado);font-size:13px;">Más filtros: pesos, precios, días y fechas</summary>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px;">
+          <div><label style="font-size:12px;color:var(--apagado);">Peso compra desde (lb)</label><input type="number" id="invPesoMin" oninput="invAplicar()"></div>
+          <div><label style="font-size:12px;color:var(--apagado);">hasta</label><input type="number" id="invPesoMax" oninput="invAplicar()"></div>
+          <div><label style="font-size:12px;color:var(--apagado);">Precio desde (Q)</label><input type="number" id="invPrecioMin" oninput="invAplicar()"></div>
+          <div><label style="font-size:12px;color:var(--apagado);">hasta</label><input type="number" id="invPrecioMax" oninput="invAplicar()"></div>
+          <div><label style="font-size:12px;color:var(--apagado);">Días desde</label><input type="number" id="invDiasMin" oninput="invAplicar()"></div>
+          <div><label style="font-size:12px;color:var(--apagado);">hasta</label><input type="number" id="invDiasMax" oninput="invAplicar()"></div>
+          <div><label style="font-size:12px;color:var(--apagado);">Compra desde</label><input type="date" id="invFechaCompraDesde" onchange="invAplicar()"></div>
+          <div><label style="font-size:12px;color:var(--apagado);">hasta</label><input type="date" id="invFechaCompraHasta" onchange="invAplicar()"></div>
+          <div><label style="font-size:12px;color:var(--apagado);">Venta desde</label><input type="date" id="invFechaVentaDesde" onchange="invAplicar()"></div>
+          <div><label style="font-size:12px;color:var(--apagado);">hasta</label><input type="date" id="invFechaVentaHasta" onchange="invAplicar()"></div>
+        </div>
+      </details>
     </div>
 
-    <div style="background: white; padding: 15px; border-radius: 8px; border: 1px solid var(--borde); margin-bottom: 20px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px;">
-        <h3 style="margin: 0; color: var(--verde-oscuro);">2. Lista de Animales</h3>
-        <div>
-          <button onclick="abrirModalIngreso()" style="background-color: #2E2E30; margin-right: 5px;">⚖️ Actualizar Ingreso</button>
-          <button onclick="abrirModalPegado()" style="background-color: #d69e2e; margin-right: 5px;">📋 Pegar Datos</button>
-          <button onclick="agregarFilaAnimal()">+ Fila Manual</button>
-        </div>
+    <div style="background:var(--superficie);padding:15px;border-radius:12px;border:1px solid var(--borde);">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <p id="contadorInventario" style="font-size:14px;color:var(--apagado);margin:0;"></p>
+        <button onclick="toggleColumnasInv()" class="btn-cancelar" style="padding:6px 12px;font-size:13px;">Columnas</button>
       </div>
-      <div style="overflow-x: auto;">
-        <table class="tabla-compras">
-          <thead>
-            <tr>
-              <th style="width: 11%;">Arete/Origen</th>
-              <th style="width: 10%;">Peso (lbs)</th>
-              <th style="width: 10%;">Precio (Q)</th>
-              <th style="width: 10%;">ID Animal</th>
-              <th style="width: 8%;">Sexo</th>
-              <th style="width: 24%;">Características</th>
-              <th style="width: 15%;">Ubicación</th>
-              <th style="width: 10%;">Acción</th>
-            </tr>
-          </thead>
-          <tbody id="tablaAnimalesBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="panel-resumen">
-      <div class="resumen-item">Animales<span class="resumen-valor" id="resCant">0</span></div>
-      <div class="resumen-item">Total Libras<span class="resumen-valor" id="resLbs">0.00</span></div>
-      <div class="resumen-item">Peso Promedio<span class="resumen-valor" id="resPesoProm">0.00 lbs</span></div>
-      <div class="resumen-item">Precio Promedio<span class="resumen-valor" id="resProm">Q 0.00</span></div>
-      <div class="resumen-item">Total Compra<span class="resumen-valor" id="resPagar" style="color: #E53E3E;">Q 0.00</span></div>
-    </div>
-
-    <div style="text-align: right; margin-bottom: 20px;">
-      <button id="btnGuardarCompra" onclick="guardarCompra()" style="padding: 12px 25px; font-size: 16px; width: 100%; max-width: 300px;">💾 Guardar Compra en Inventario</button>
-    </div>
-
-    <!-- NUEVO: INVENTARIO FILTRABLE DE ANIMALES -->
-    <div style="background: white; padding: 15px; border-radius: 8px; border: 1px solid var(--borde); margin-top: 20px;">
-      <h3 style="margin-top: 0; color: var(--verde-oscuro); border-bottom: 1px solid var(--borde); padding-bottom: 10px;">3. Inventario de Animales</h3>
-
-      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:15px;">
-        <input type="text" id="invBusquedaLibre" placeholder="Buscar por lote, arete, ID..." style="flex:1; min-width:180px; margin-top:0;" oninput="filtrarInventario()">
-        <button onclick="toggleFiltrosInv()" id="btnToggleFiltros" style="background-color:#3A3A3B;">🔍 Filtros</button>
-        <button onclick="mostrarTodoInventario()" style="background-color:#2E2E30;">📋 Mostrar Todos</button>
-        <button onclick="toggleColumnasInv()" style="background-color:#6E6E6E;">🗂️ Columnas</button>
-      </div>
-
-      <div id="panelFiltrosInv" style="display:none; background:#f8fafc; border:1px solid var(--borde); border-radius:8px; padding:15px; margin-bottom:15px;">
-
-        <p style="font-weight:bold; color:var(--verde-oscuro); font-size:12px; margin:0 0 8px 0; text-transform:uppercase; letter-spacing:0.5px;">Categorías</p>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px; margin-bottom:18px;">
-          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">Lote</label><div id="chipsLote" class="chips-cont"></div></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">Ubicación</label><div id="chipsUbicacion" class="chips-cont"></div></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">Sexo</label><div id="chipsSexo" class="chips-cont"></div></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">Estado</label><div id="chipsEstado" class="chips-cont"></div></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">Etapa Actual</label><div id="chipsEtapa" class="chips-cont"></div></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">Modalidad</label><div id="chipsModalidad" class="chips-cont"></div></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">Destino Inicial</label><div id="chipsDestino" class="chips-cont"></div></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">ID Origen contiene</label><input type="text" id="invIdOrigen" placeholder="Ej. 2514"></div>
-          <div><label style="font-size:12px;font-weight:bold;color:#9A9A9B;">ID Interno contiene</label><input type="text" id="invIdInterno" placeholder="Ej. 101"></div>
-        </div>
-
-        <p style="font-weight:bold; color:var(--verde-oscuro); font-size:12px; margin:0 0 8px 0; text-transform:uppercase; letter-spacing:0.5px;">Rangos</p>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:10px; margin-bottom:18px;">
-          <div><label style="font-size:12px;color:#9A9A9B;">Peso desde</label><input type="number" id="invPesoMin"></div>
-          <div><label style="font-size:12px;color:#9A9A9B;">hasta</label><input type="number" id="invPesoMax"></div>
-          <div><label style="font-size:12px;color:#9A9A9B;">Precio desde</label><input type="number" id="invPrecioMin"></div>
-          <div><label style="font-size:12px;color:#9A9A9B;">hasta</label><input type="number" id="invPrecioMax"></div>
-          <div><label style="font-size:12px;color:#9A9A9B;">Días desde</label><input type="number" id="invDiasMin"></div>
-          <div><label style="font-size:12px;color:#9A9A9B;">hasta</label><input type="number" id="invDiasMax"></div>
-        </div>
-
-        <p style="font-weight:bold; color:var(--verde-oscuro); font-size:12px; margin:0 0 8px 0; text-transform:uppercase; letter-spacing:0.5px;">Fechas</p>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:18px;">
-          <div><label style="font-size:12px;color:#9A9A9B;">Compra desde</label><input type="date" id="invFechaCompraDesde"></div>
-          <div><label style="font-size:12px;color:#9A9A9B;">hasta</label><input type="date" id="invFechaCompraHasta"></div>
-          <div><label style="font-size:12px;color:#9A9A9B;">Ingreso Engorda desde</label><input type="date" id="invFechaEngordaDesde"></div>
-          <div><label style="font-size:12px;color:#9A9A9B;">hasta</label><input type="date" id="invFechaEngordaHasta"></div>
-          <div><label style="font-size:12px;color:#9A9A9B;">Venta desde</label><input type="date" id="invFechaVentaDesde"></div>
-          <div><label style="font-size:12px;color:#9A9A9B;">hasta</label><input type="date" id="invFechaVentaHasta"></div>
-        </div>
-
-        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-          <button onclick="filtrarInventario(); toggleFiltrosInv();" style="background-color:#3A3A3B;">Aplicar Filtros</button>
-          <button onclick="limpiarFiltrosInventario()" class="btn-cancelar">Limpiar</button>
-          <button onclick="toggleFiltrosInv()" class="btn-cancelar">Cerrar</button>
-        </div>
-      </div>
-
-      <div id="panelColumnasInv" style="display:none; padding:10px; background:#f8fafc; border:1px solid var(--borde); border-radius:6px; margin-bottom:15px; max-height:300px; overflow-y:auto;"></div>
-
-      <div style="overflow-x: auto;">
+      <div id="panelColumnasInv" style="display:none;padding:10px;background:var(--superficie-2);border:1px solid var(--borde);border-radius:8px;margin-bottom:12px;max-height:300px;overflow-y:auto;"></div>
+      <div style="overflow-x:auto;">
         <table class="tabla-compras">
           <thead><tr id="filaEncabezadosInv"></tr></thead>
-          <tbody id="cuerpoInventario"><tr><td style="text-align:center;color:#A0AEC0;padding:15px;">Usa los filtros o "Mostrar Todos" para ver el inventario.</td></tr></tbody>
+          <tbody id="cuerpoInventario"><tr><td style="text-align:center;color:var(--apagado);padding:15px;">Cargando inventario…</td></tr></tbody>
         </table>
       </div>
-      <p id="contadorInventario" style="font-size:12px;color:#6E6E6E;margin-top:8px;"></p>
     </div>
   </div>
 
@@ -1240,11 +1161,10 @@
       appIniciada = true;
       actualizarPieSesion();
       restaurarNavegacion();
-      document.getElementById('compraFecha').valueAsDate = new Date();
-      cargarLotes(); agregarFilaAnimal(); generarCamposTransporte();
+      cargarLotes();
       inicializarColumnasInv();
       construirPanelColumnasInv();
-      obtenerInventarioCompleto(() => {}); // precarga silenciosa: solo llena los filtros, no muestra nada aún
+      invRenderFiltros(); invAplicar();
       document.getElementById('ventaFecha').valueAsDate = new Date();
       cargarOrdenesVenta();
     }
@@ -1289,37 +1209,83 @@
     let inventarioFiltrado = [];
     let columnasVisiblesInv = {};
     let ordenInv = { campo: 'fechaCompra', asc: false };
-    let filtrosCategoricos = { loteId: [], ubicacionActual: [], sexo: [], estadoAnimal: [], etapaActual: [], modalidadCompra: [], destinoInicial: [] };
+    // ---------- Inventario: búsqueda general + hasta 3 filtros ----------
+    const INV_UBIC = ['Paso Caballos', 'La Palma', 'La Unión Solo', 'La Unión Compartida', 'Corral 1', 'Corral 2', 'Corral 3', 'Corral 4'];
+    const INV_CAMPOS = {
+      estadoAnimal: { l: 'Estado', vals: () => ['Activo', 'Muerto', 'Vendido'] },
+      loteId: { l: 'Lote', vals: () => [...new Set((inventarioCompletoCache || []).map(a => a.loteId).filter(Boolean))].sort() },
+      ubicacionActual: { l: 'Ubicación', vals: () => INV_UBIC },
+      etapaActual: { l: 'Etapa', vals: () => ['Levante', 'Engorde'] },
+      sexo: { l: 'Sexo', vals: () => ['Macho', 'Hembra'] },
+      modalidadCompra: { l: 'Modalidad de compra', vals: () => ['Pesado', 'Precio Fijo'] },
+      destinoInicial: { l: 'Destino inicial', vals: () => ['Engorde', 'Levante'] },
+      arete: { l: 'ID de origen (arete)', texto: true },
+      idAnimal: { l: 'ID interno', texto: true }
+    };
+    let invFiltros = [{ campo: 'estadoAnimal', valor: 'Activo' }];
 
-    function toggleFiltrosInv() {
-      const panel = document.getElementById('panelFiltrosInv');
-      panel.style.display = (panel.style.display === 'none' || !panel.style.display) ? 'block' : 'none';
+    function invRenderFiltros() {
+      const usados = invFiltros.map(f => f.campo);
+      let h = invFiltros.map((f, i) => {
+        const c = INV_CAMPOS[f.campo];
+        const campos = '<select onchange="invCambiaCampo(' + i + ',this.value)" style="margin:0;">' + Object.keys(INV_CAMPOS).map(k => '<option value="' + k + '"' + (k === f.campo ? ' selected' : '') + (usados.includes(k) && k !== f.campo ? ' disabled' : '') + '>' + INV_CAMPOS[k].l + '</option>').join('') + '</select>';
+        const valor = c.texto
+          ? '<input type="text" value="' + (f.valor || '').replace(/"/g, '&quot;') + '" placeholder="Contiene…" oninput="invFiltros[' + i + '].valor=this.value;invAplicar()" style="margin:0;">'
+          : '<select onchange="invFiltros[' + i + '].valor=this.value;invAplicar()" style="margin:0;"><option value="">Todos</option>' + c.vals().map(v => '<option' + (v === f.valor ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>';
+        return '<div style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;margin-bottom:8px;align-items:center;">' + campos + valor + '<button type="button" class="btn-cancelar" onclick="invQuitar(' + i + ')" style="padding:8px 12px;">✕</button></div>';
+      }).join('');
+      h += '<div style="display:flex;gap:8px;flex-wrap:wrap;">' + (invFiltros.length < 3 ? '<button type="button" class="btn-cancelar" onclick="invAgregar()" style="padding:7px 14px;font-size:13px;">+ Agregar filtro</button>' : '') + '<button type="button" class="btn-cancelar" onclick="invLimpiar()" style="padding:7px 14px;font-size:13px;">Limpiar todo</button></div>';
+      document.getElementById('invFiltros').innerHTML = h;
+    }
+    function invCambiaCampo(i, campo) { invFiltros[i] = { campo: campo, valor: '' }; invRenderFiltros(); invAplicar(); }
+    function invQuitar(i) { invFiltros.splice(i, 1); invRenderFiltros(); invAplicar(); }
+    function invAgregar() {
+      const libre = Object.keys(INV_CAMPOS).find(k => !invFiltros.some(f => f.campo === k));
+      if (libre && invFiltros.length < 3) { invFiltros.push({ campo: libre, valor: '' }); invRenderFiltros(); }
+    }
+    function invLimpiar() {
+      invFiltros = [];
+      ['invBusquedaLibre', 'invPesoMin', 'invPesoMax', 'invPrecioMin', 'invPrecioMax', 'invDiasMin', 'invDiasMax', 'invFechaCompraDesde', 'invFechaCompraHasta', 'invFechaVentaDesde', 'invFechaVentaHasta'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+      invRenderFiltros(); invAplicar();
+    }
+    function invCoincide(a, f) {
+      const v = (f.valor || '').toString().trim(); if (!v) return true;
+      if (f.campo === 'ubicacionActual') { const u = (a.ubicacionActual || '').toString(); return v === 'Paso Caballos' ? (u === 'Paso Caballos' || /^Corral \d$/.test(u)) : u === v; }
+      const x = (a[f.campo] || '').toString();
+      return INV_CAMPOS[f.campo].texto ? x.toLowerCase().includes(v.toLowerCase()) : x === v;
+    }
+    function invAplicar() {
+      obtenerInventarioCompleto(datos => {
+        const q = (document.getElementById('invBusquedaLibre').value || '').trim().toLowerCase();
+        const n = id => parseFloat(document.getElementById(id).value), t = id => _isoATiempo(document.getElementById(id).value);
+        const pMin = n('invPesoMin'), pMax = n('invPesoMax'), prMin = n('invPrecioMin'), prMax = n('invPrecioMax'), dMin = n('invDiasMin'), dMax = n('invDiasMax');
+        const fcD = t('invFechaCompraDesde'), fcH = t('invFechaCompraHasta'), fvD = t('invFechaVentaDesde'), fvH = t('invFechaVentaHasta');
+        inventarioFiltrado = datos.filter(a => {
+          if (!invFiltros.every(f => invCoincide(a, f))) return false;
+          if (q && ![a.arete, a.idAnimal, a.loteId, a.ubicacionActual, a.caracteristicas, a.estadoAnimal, a.etapaActual, a.sexo, a.observaciones].join(' ').toLowerCase().includes(q)) return false;
+          const peso = parseFloat(a.pesoCompra) || 0, precio = parseFloat(a.precioCompra) || 0, dias = parseFloat(a.diasTranscurridos) || 0;
+          if (!isNaN(pMin) && peso < pMin) return false; if (!isNaN(pMax) && peso > pMax) return false;
+          if (!isNaN(prMin) && precio < prMin) return false; if (!isNaN(prMax) && precio > prMax) return false;
+          if (!isNaN(dMin) && dias < dMin) return false; if (!isNaN(dMax) && dias > dMax) return false;
+          const tc = _dmaATiempo(a.fechaCompra), tv = _dmaATiempo(a.fechaVenta);
+          if (fcD && (tc === null || tc < fcD)) return false; if (fcH && (tc === null || tc > fcH)) return false;
+          if (fvD && (tv === null || tv < fvD)) return false; if (fvH && (tv === null || tv > fvH)) return false;
+          return true;
+        });
+        renderizarInventario();
+      });
+    }
+    function obtenerInventarioCompleto(callback) {
+      if (inventarioCompletoCache) { callback(inventarioCompletoCache); return; }
+      fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'LISTAR_INVENTARIO_COMPLETO' }) })
+        .then(res => res.json())
+        .then(res => { inventarioCompletoCache = res.animales || []; invRenderFiltros(); callback(inventarioCompletoCache); })
+        .catch(() => { inventarioCompletoCache = null; const c = document.getElementById('cuerpoInventario'); if (c) c.innerHTML = '<tr><td style="padding:15px;color:#F28B82;">No se pudo cargar el inventario. Recarga la página.</td></tr>'; });
     }
 
-    function construirChips(contenedorId, campo, valores) {
-      document.getElementById(contenedorId).innerHTML = valores.map(v =>
-        `<button type="button" class="chip-filtro" data-campo="${campo}" data-valor="${v}" onclick="toggleChip(this)">${v}</button>`
-      ).join('');
-    }
 
-    function toggleChip(btn) {
-      const campo = btn.dataset.campo, valor = btn.dataset.valor;
-      const arr = filtrosCategoricos[campo];
-      const idx = arr.indexOf(valor);
-      if (idx === -1) { arr.push(valor); btn.classList.add('chip-activo'); }
-      else { arr.splice(idx, 1); btn.classList.remove('chip-activo'); }
-      actualizarBotonFiltros();
-    }
 
-    function actualizarBotonFiltros() {
-      const totalChips = Object.values(filtrosCategoricos).reduce((s, arr) => s + arr.length, 0);
-      const totalOtros = ['invIdOrigen', 'invIdInterno', 'invPesoMin', 'invPesoMax', 'invPrecioMin', 'invPrecioMax',
-        'invDiasMin', 'invDiasMax', 'invFechaCompraDesde', 'invFechaCompraHasta', 'invFechaEngordaDesde',
-        'invFechaEngordaHasta', 'invFechaVentaDesde', 'invFechaVentaHasta']
-        .filter(id => document.getElementById(id) && document.getElementById(id).value !== '').length;
-      const total = totalChips + totalOtros;
-      document.getElementById('btnToggleFiltros').innerText = total > 0 ? `🔍 Filtros (${total})` : '🔍 Filtros';
-    }
+
 
     function inicializarColumnasInv() {
       COLUMNAS_INV.forEach(c => columnasVisiblesInv[c.id] = c.default);
@@ -1338,28 +1304,7 @@
       panel.style.display = (panel.style.display === 'none' || !panel.style.display) ? 'block' : 'none';
     }
 
-    function obtenerInventarioCompleto(callback) {
-      if (inventarioCompletoCache) { callback(inventarioCompletoCache); return; }
-      fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'LISTAR_INVENTARIO_COMPLETO' }) })
-        .then(res => res.json())
-        .then(res => {
-          inventarioCompletoCache = res.animales || [];
-          poblarFiltrosCategoricosInv();
-          callback(inventarioCompletoCache);
-        })
-        .catch(() => { inventarioCompletoCache = []; });
-    }
 
-    function poblarFiltrosCategoricosInv() {
-      [{ id: 'chipsLote', campo: 'loteId' }, { id: 'chipsUbicacion', campo: 'ubicacionActual' },
-       { id: 'chipsEstado', campo: 'estadoAnimal' }, { id: 'chipsEtapa', campo: 'etapaActual' }].forEach(({ id, campo }) => {
-        const valores = [...new Set(inventarioCompletoCache.map(a => (a[campo] || '').toString().trim()).filter(v => v))].sort();
-        construirChips(id, campo, valores);
-      });
-      construirChips('chipsSexo', 'sexo', ['Macho', 'Hembra']);
-      construirChips('chipsModalidad', 'modalidadCompra', ['Pesado', 'Precio Fijo']);
-      construirChips('chipsDestino', 'destinoInicial', ['Engorde', 'Levante']);
-    }
 
     function _isoATiempo(iso) {
       if (!iso) return null;
@@ -1373,103 +1318,8 @@
       return new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0])).getTime();
     }
 
-    function mostrarTodoInventario() {
-      obtenerInventarioCompleto(datos => {
-        inventarioFiltrado = datos.slice();
-        renderizarInventario();
-      });
-    }
 
-    function limpiarFiltrosInventario() {
-      Object.keys(filtrosCategoricos).forEach(k => filtrosCategoricos[k] = []);
-      document.querySelectorAll('.chip-filtro.chip-activo').forEach(chip => chip.classList.remove('chip-activo'));
-      ['invIdOrigen', 'invIdInterno', 'invPesoMin', 'invPesoMax', 'invPrecioMin', 'invPrecioMax',
-       'invFechaCompraDesde', 'invFechaCompraHasta', 'invFechaEngordaDesde', 'invFechaEngordaHasta',
-       'invFechaVentaDesde', 'invFechaVentaHasta', 'invDiasMin', 'invDiasMax', 'invBusquedaLibre'].forEach(id => {
-        document.getElementById(id).value = '';
-      });
-      actualizarBotonFiltros();
-      inventarioFiltrado = [];
-      renderizarInventario();
-    }
 
-    function filtrarInventario() {
-      obtenerInventarioCompleto(datos => {
-        const loteSel = filtrosCategoricos.loteId;
-        const ubicSel = filtrosCategoricos.ubicacionActual;
-        const sexoSel = filtrosCategoricos.sexo;
-        const estadoSel = filtrosCategoricos.estadoAnimal;
-        const etapaSel = filtrosCategoricos.etapaActual;
-        const modalidadSel = filtrosCategoricos.modalidadCompra;
-        const destinoSel = filtrosCategoricos.destinoInicial;
-
-        actualizarBotonFiltros();
-
-        const idOrigen = document.getElementById('invIdOrigen').value.trim().toLowerCase();
-        const idInterno = document.getElementById('invIdInterno').value.trim().toLowerCase();
-        const busqueda = document.getElementById('invBusquedaLibre').value.trim().toLowerCase();
-
-        const pesoMin = parseFloat(document.getElementById('invPesoMin').value);
-        const pesoMax = parseFloat(document.getElementById('invPesoMax').value);
-        const precioMin = parseFloat(document.getElementById('invPrecioMin').value);
-        const precioMax = parseFloat(document.getElementById('invPrecioMax').value);
-        const diasMin = parseFloat(document.getElementById('invDiasMin').value);
-        const diasMax = parseFloat(document.getElementById('invDiasMax').value);
-
-        const fcDesde = _isoATiempo(document.getElementById('invFechaCompraDesde').value);
-        const fcHasta = _isoATiempo(document.getElementById('invFechaCompraHasta').value);
-        const feDesde = _isoATiempo(document.getElementById('invFechaEngordaDesde').value);
-        const feHasta = _isoATiempo(document.getElementById('invFechaEngordaHasta').value);
-        const fvDesde = _isoATiempo(document.getElementById('invFechaVentaDesde').value);
-        const fvHasta = _isoATiempo(document.getElementById('invFechaVentaHasta').value);
-
-        inventarioFiltrado = datos.filter(a => {
-          if (loteSel.length && !loteSel.includes((a.loteId || '').toString())) return false;
-          if (ubicSel.length && !ubicSel.includes((a.ubicacionActual || '').toString())) return false;
-          if (sexoSel.length && !sexoSel.includes((a.sexo || '').toString())) return false;
-          if (estadoSel.length && !estadoSel.includes((a.estadoAnimal || '').toString())) return false;
-          if (etapaSel.length && !etapaSel.includes((a.etapaActual || '').toString())) return false;
-          if (modalidadSel.length && !modalidadSel.includes((a.modalidadCompra || '').toString())) return false;
-          if (destinoSel.length && !destinoSel.includes((a.destinoInicial || '').toString())) return false;
-
-          if (idOrigen && !(a.arete || '').toString().toLowerCase().includes(idOrigen)) return false;
-          if (idInterno && !(a.idAnimal || '').toString().toLowerCase().includes(idInterno)) return false;
-
-          const peso = parseFloat(a.pesoCompra) || 0;
-          if (!isNaN(pesoMin) && peso < pesoMin) return false;
-          if (!isNaN(pesoMax) && peso > pesoMax) return false;
-
-          const precio = parseFloat(a.precioCompra) || 0;
-          if (!isNaN(precioMin) && precio < precioMin) return false;
-          if (!isNaN(precioMax) && precio > precioMax) return false;
-
-          const dias = parseFloat(a.diasTranscurridos) || 0;
-          if (!isNaN(diasMin) && dias < diasMin) return false;
-          if (!isNaN(diasMax) && dias > diasMax) return false;
-
-          const tFC = _dmaATiempo(a.fechaCompra);
-          if (fcDesde && (tFC === null || tFC < fcDesde)) return false;
-          if (fcHasta && (tFC === null || tFC > fcHasta)) return false;
-
-          const tFE = _dmaATiempo(a.fechaIngresoEngorda);
-          if (feDesde && (tFE === null || tFE < feDesde)) return false;
-          if (feHasta && (tFE === null || tFE > feHasta)) return false;
-
-          const tFV = _dmaATiempo(a.fechaVenta);
-          if (fvDesde && (tFV === null || tFV < fvDesde)) return false;
-          if (fvHasta && (tFV === null || tFV > fvHasta)) return false;
-
-          if (busqueda) {
-            const campoTexto = [a.arete, a.idAnimal, a.loteId, a.ubicacionActual].join(' ').toLowerCase();
-            if (!campoTexto.includes(busqueda)) return false;
-          }
-
-          return true;
-        });
-
-        renderizarInventario();
-      });
-    }
 
     function ordenarInventarioPor(campo) {
       if (ordenInv.campo === campo) { ordenInv.asc = !ordenInv.asc; }
@@ -1503,7 +1353,7 @@
 
       const cuerpo = document.getElementById('cuerpoInventario');
       if (datos.length === 0) {
-        cuerpo.innerHTML = `<tr><td colspan="${colsVisibles.length || 1}" style="text-align:center;color:#A0AEC0;padding:15px;">Sin resultados. Usa los filtros o "Mostrar Todos".</td></tr>`;
+        cuerpo.innerHTML = `<tr><td colspan="${colsVisibles.length || 1}" style="text-align:center;color:#A0AEC0;padding:15px;">Sin resultados con estos filtros.</td></tr>`;
       } else {
         cuerpo.innerHTML = datos.map(a =>
           '<tr>' + colsVisibles.map(c => `<td>${a[c.id] !== undefined && a[c.id] !== null ? a[c.id] : ''}</td>`).join('') + '</tr>'
@@ -2001,7 +1851,7 @@
     // Barra de abajo = grupo (Animales / Alimentación; Administrativo se agregará con Gastos).
     // Franja de arriba = pestañas del grupo. Las pantallas (vista-...) no cambian por dentro.
     const GRUPOS = {
-      animales:     { tabs: [['vista-lotes', 'Lotes'], ['vista-compras', 'Compras'], ['vista-ubicaciones', 'Ubicación'], ['vista-repesa-levante', 'Repesa levante'], ['vista-engorde', 'Engorde'], ['vista-ventas', 'Ventas']] },
+      animales:     { tabs: [['vista-lotes', 'Lotes'], ['vista-compras', 'Inventario'], ['vista-ubicaciones', 'Ubicación'], ['vista-repesa-levante', 'Repesa levante'], ['vista-engorde', 'Engorde'], ['vista-ventas', 'Ventas']] },
       alimentacion: { tabs: [['vista-concentrado', 'Concentrado'], ['vista-alimentacion', 'Alimentación']] },
       administrativo: { tabs: [['vista-gastos', 'Gastos']] }
     };
@@ -3203,7 +3053,7 @@
       fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'LISTAR_LOTES' }) }).then(res => res.json()).then(datos => {
           if (!Array.isArray(datos)) { return; }
           datosGlobalesLotes = datos; // Guardamos todos los datos extraídos
-          const select = document.getElementById('compraLote');
+          const select = document.getElementById('compraLote') || document.createElement('select');
           const contenedorLotes = document.getElementById('contenedorLotes');
           select.innerHTML = '<option value="">-- Selecciona un Lote --</option>';
           contenedorLotes.innerHTML = '';
@@ -4218,7 +4068,7 @@ function cxListo(r) {
   if (CX.imgs.length && (CX.tipo === 'repesa' || CX.tipo === 'engorde')) cxPost(CX_LEER, { accion: 'VINCULAR', idCaptura: CX.idCap, referencia: (CX.tipo === 'repesa' ? 'REP-' : 'ENG-') + CX.idCap }).catch(() => { });
   const ev = CX.imgs.length ? '\nImágenes guardadas para auditoría: ' + CX.imgs.length + '.' : '';
   cxCuerpo('<div style="font-size:18px;font-weight:600;margin-bottom:8px;">Listo</div><div style="white-space:pre-line;margin-bottom:14px;">' + cxE(m + ev) + '</div><button type="button" onclick="cxNueva()" style="' + CX_BTN + 'width:100%;">Capturar otra cosa</button>');
-  RP.datos = null; CX.cat = null; cxPost(CX_API, { accion: 'CATALOGOS' }).then(c => { if (c && c.ok) CX.cat = c; }).catch(() => { }); cxCargarAnimales();
+  RP.datos = null; inventarioCompletoCache = null; invAplicar(); CX.cat = null; cxPost(CX_API, { accion: 'CATALOGOS' }).then(c => { if (c && c.ok) CX.cat = c; }).catch(() => { }); cxCargarAnimales();
 }
 function cxNueva() { CX.res = null; CX.tipo = ''; CX.fotos = []; CX.imgs = []; CX.idCap = ''; CX.texto = ''; CX.d = null; CX.aclar = ''; CX.imgsGuardadas = false; CX._conf = false; cxEntrada(); }
 </script>
