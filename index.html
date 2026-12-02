@@ -61,13 +61,12 @@
     h1 { color:var(--texto); font-size:28px; font-weight:700; line-height:1.05; }
     .header button { white-space:nowrap; flex-shrink:0; }
     .header h1::before { content:"HACIENDA PASO CABALLOS"; display:block; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; letter-spacing:.14em; color:#EDEDED; margin-bottom:6px; }
-    #vista-ventas .header h1::before { color:var(--ambar); }
 
     /* Botones */
     button { background-color:#EDEDED; color:#0A0A0A; border-radius:8px; font-family:inherit; font-weight:700; }
     button:hover { background-color:#FFFFFF; }
     button[style*="background-color"] { color:#FFFFFF; }
-    button[style*="#2E2E2F"] { background-color:#F5B544 !important; color:#2A1A00 !important; }
+    button[style*="#2E2E2F"] { background-color:#EDEDED !important; color:#0A0A0A !important; }
     button[style*="#B7791F"] { background-color:transparent !important; border:1px solid #F5B544 !important; color:#F5B544 !important; }
     button[style*="#d69e2e"] { background-color:#F5B544 !important; color:#2A1A00 !important; }
     button[style*="#2E2E30"] { background-color:#2E2E30 !important; color:#FFFFFF !important; }
@@ -106,7 +105,6 @@
     .bottom-nav { background:#080808; border-top:1px solid var(--borde); box-shadow:none; padding:0; }
     .nav-item { color:var(--apagado); font-size:12px; letter-spacing:.08em; text-transform:uppercase; border-top:3px solid transparent; padding:12px 0 14px; gap:5px; }
     .nav-item.active { color:#EDEDED; border-top-color:#EDEDED; }
-    body:has(#vista-ventas.active) .nav-item.active { color:var(--ambar); border-top-color:var(--ambar); }
     .nav-icon { display:flex; margin-bottom:0; }
     .nav-icon svg { width:22px; height:22px; }
 
@@ -120,7 +118,8 @@
     tr[style*="#f7f7f7"] { background-color:var(--superficie-2) !important; }
     [style*="solid #eee"], [style*="#B2F5EA"], [style*="#E2E8F0"] { border-color:var(--borde) !important; }
     [style*="color:#9A9A9B"], [style*="color: #9A9A9B"], [style*="color:#6E6E6E"], [style*="color: #6E6E6E"], [style*="color:#A0AEC0"], [style*="color: #A0AEC0"] { color:var(--apagado) !important; }
-    [style*="color:#2E2E2F"], [style*="color: #2E2E2F"], [style*="color:#B7791F"] { color:var(--ambar) !important; }
+    [style*="color:#2E2E2F"], [style*="color: #2E2E2F"] { color:#EDEDED !important; }
+    [style*="color:#B7791F"] { color:var(--ambar) !important; }
     [style*="color:#2E2E31"], [style*="color: #2E2E31"], [style*="color:#276749"], [style*="color:#EDEDEE"], [style*="color: #EDEDEE"], [style*="color: #3A3A3B"], [style*="color: #22543D"], [style*="rgb(39, 103, 73)"] { color:#EDEDED !important; }
     [style*="color:#C53030"], [style*="color: #C53030"], [style*="color: #E53E3E"], [style*="rgb(197, 48, 48)"] { color:#FCA5A5 !important; }
     [style*="color: #2E2E30"] { color:#EDEDED !important; }
@@ -230,7 +229,6 @@
     .subnav-tab { flex:0 0 auto; background:transparent !important; color:#9A9A9A !important; border:none; border-bottom:2px solid transparent; border-radius:0; padding:15px 14px 13px; font-size:15px; font-weight:600; letter-spacing:.01em; cursor:pointer; white-space:nowrap; }
     .subnav-tab:hover { color:#EDEDED !important; }
     .subnav-tab.active { color:#EDEDED !important; border-bottom-color:#EDEDED; }
-    body:has(#vista-ventas.active) .subnav-tab.active { color:#F5B544 !important; border-bottom-color:#F5B544; }
     .usr-menu { position:relative; flex:0 0 auto; }
     #usrBtn { width:34px; height:34px; padding:0; border-radius:50%; background:#1E1E1E !important; color:#EDEDED !important; border:1px solid #3A3A3C; font-size:14px; font-weight:700; }
     #usrBtn:hover { border-color:#EDEDED; }
@@ -246,7 +244,6 @@
   </style>
   <style id="estilo-gastos">
     /* ===== Módulo Administrativo > Gastos ===== */
-    #vista-gastos .header h1::before { color:var(--ambar); }
     .gx-resumen { display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:8px; background:var(--superficie); border:1px solid var(--borde); border-radius:12px; padding:14px; margin-bottom:14px; }
     .gx-num { font-family:'JetBrains Mono',monospace; font-size:18px; font-weight:700; line-height:1.1; color:var(--ambar); white-space:nowrap; }
     .gx-num.v { color:#EDEDED; } .gx-num.n { color:var(--texto); }
@@ -515,7 +512,7 @@
 
     <!-- Venta en armado: solo aparece cuando llega desde Capturar. Pasa a Capturar en la siguiente parte. -->
     <div id="ventaArmado" style="display:none;margin-bottom:20px;">
-      <div style="background:var(--superficie);padding:15px;border-radius:12px;border:1px solid var(--ambar);margin-bottom:14px;">
+      <div style="background:var(--superficie);padding:15px;border-radius:12px;border:1px solid #EDEDED;margin-bottom:14px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
           <h3 style="margin:0;">Venta en armado</h3>
           <button type="button" class="btn-cancelar" style="padding:6px 12px;font-size:13px;" onclick="vtCancelarArmado()">Cancelar venta</button>
@@ -792,7 +789,7 @@
   <div class="u-barra" id="ubicBarra">
     <span class="n" id="ubicBarraN">0</span>
     <button onclick="abrirModalMover()">Mover</button>
-    <button onclick="abrirModalEngorde()" style="background-color:#F5B544;color:#2A1A00;">Pasar a Engorde</button>
+    <button onclick="abrirModalEngorde()" style="background-color:#EDEDED;color:#0A0A0A;">Pasar a Engorde</button>
     <button onclick="ubicLimpiarSel()" style="flex:0 0 auto;background-color:#1E1E1F;color:#EDEDED;">✕</button>
   </div>
 
@@ -1847,10 +1844,10 @@
         document.getElementById('vtContador').textContent = ids.length + ' orden(es) · ' + ls.length + ' animal(es)' + (ls.length < totalAn ? ' de ' + totalAn + ' vendidos' : '');
         if (!ids.length) { c.innerHTML = '<p style="color:var(--apagado);">Sin resultados con estos filtros.</p>'; return; }
         c.innerHTML = '<div class="grid-lotes">' + ids.map(id => {
-          const o = VT.ordenes.find(x => x.id === id), g = por[id], ut = vtSuma(g, 'utilidad');
+          const o = VT.ordenes.find(x => x.id === id), g = por[id];
           return '<div class="tarjeta" onclick="vtAbrir(\'' + id + '\')"><h3>' + cxE(id) + '</h3><p><strong>Cliente:</strong> ' + cxE(o.cliente) + '</p><p><strong>Fecha:</strong> ' + cxFmt(o.fecha) + '</p>' +
             '<p>' + g.length + ' animal(es) · ' + cxL(vtSuma(g, 'pesoVenta')) + ' lb</p><p><strong>Venta:</strong> ' + vtQf(vtSuma(g, 'ingreso')) + '</p>' +
-            '<p style="' + vtColorU(ut) + '"><strong>Utilidad:</strong> ' + vtQf(ut) + '</p></div>';
+            '</div>';
         }).join('') + '</div>';
       } else {
         document.getElementById('vtContador').textContent = ls.length + ' animal(es) vendido(s) de ' + VT.lineas.length;
@@ -1879,7 +1876,7 @@
       document.getElementById('vtDetalle').innerHTML =
         '<button type="button" class="btn-cancelar" style="padding:7px 14px;font-size:14px;margin-bottom:12px;" onclick="vtCerrar()">← Volver a las órdenes</button>' +
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;"><div><h2 style="margin:0;">' + cxE(o.id) + '</h2><div style="color:var(--apagado);font-size:14px;margin-top:4px;">' + cxE(o.cliente) + ' · ' + cxFmt(o.fecha) + '</div></div>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' + (o.linkPdf ? '<a href="' + cxE(o.linkPdf) + '" target="_blank" rel="noopener" style="color:var(--ambar);font-weight:600;margin-right:6px;">PDF para el cliente ↗</a>' : '<span style="color:var(--apagado);font-size:13px;margin-right:6px;">Sin PDF</span>') +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' + (o.linkPdf ? '<a href="' + cxE(o.linkPdf) + '" target="_blank" rel="noopener" style="color:#EDEDED;font-weight:600;text-decoration:underline;margin-right:6px;">PDF para el cliente ↗</a>' : '<span style="color:var(--apagado);font-size:13px;margin-right:6px;">Sin PDF</span>') +
         '<select id="vtFormato2" style="margin:0;width:auto;"><option value="xlsx">Excel (.xlsx)</option><option value="csv">Google Sheets (.csv)</option></select><button type="button" class="btn-cancelar" style="padding:8px 14px;font-size:14px;" onclick="vtExportar(\'' + id + '\')">Descargar esta orden</button></div></div>' +
         '<div class="panel-resumen">' + kpi('Animales', g.length + (m || hm ? ' (' + m + ' M · ' + hm + ' H)' : '')) + kpi('Total libras', vtSuma(g, 'pesoVenta') > 0 ? cxL(vtSuma(g, 'pesoVenta')) : '—') + kpi('Libras ganadas', conPeso.length ? cxL(lbG) : '—') + kpi('Ganancia diaria prom.', gdp === null ? '—' : cxL2(gdp) + ' lb') + '</div>' +
         '<div class="panel-resumen">' + kpi('Venta total', vtQf(vtSuma(g, 'ingreso'))) + kpi('Costo de compra', vtQf(vtSuma(g, 'costoCompra'))) + kpi('Gastos asignados', vtQf(vtSuma(g, 'gastos'))) + kpi('Costo total', vtQf(vtSuma(g, 'costoReal'))) + kpi('Utilidad', vtQf(ut), vtColorU(ut)) + '</div>' +
