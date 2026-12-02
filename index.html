@@ -2999,7 +2999,9 @@ function cxEntrada(pregunta) {
     h += '<div style="border:1px solid #2B2B2B;border-radius:10px;padding:12px;margin-bottom:12px;"><div style="font-size:15px;margin-bottom:8px;">' + cxE(pregunta.pregunta) + '</div><div style="display:flex;gap:8px;flex-wrap:wrap;">' +
       (pregunta.opciones || []).map((o, i) => '<button type="button" style="' + CX_BTN2 + '" onclick="cxResponder(' + i + ')">' + cxE(o) + '</button>').join('') + '</div></div>';
   }
-  h += '<label style="' + CX_LBL + '">Instrucción (escribe, o usa el micrófono de tu teclado)</label>' +
+  const _SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  h += '<div style="display:flex;justify-content:space-between;align-items:end;gap:8px;"><label style="' + CX_LBL + '">Instrucción (escribe o dicta)</label>' +
+    (_SR ? '<button type="button" id="cxMic" onclick="cxDictar()" style="' + CX_BTN2 + 'padding:6px 12px;margin-bottom:4px;">🎤 Dictar</button>' : '') + '</div>' +
     '<textarea id="cxTexto" rows="5" placeholder="Ej. Compra a Don Pedro, pesado, Q 12 la libra. Las fotos traen los aretes y pesos. Para corregir algo ya guardado escribe: rectificar una venta." style="' + CX_IN + 'width:100%;margin-bottom:10px;">' + cxE(CX.texto) + '</textarea>' +
     '<label style="' + CX_LBL + '">Fotos o capturas (hasta 6)</label>' +
     '<input type="file" id="cxFotos" accept="image/*" multiple style="width:100%;color:#EDEDED;margin-bottom:4px;" onchange="cxFotosCambio(this)">' +
@@ -3010,7 +3012,24 @@ function cxEntrada(pregunta) {
 }
 function cxFotosCambio(inp) { CX.fotos = Array.from(inp.files).slice(0, 6); document.getElementById('cxVista').textContent = CX.fotos.length ? CX.fotos.length + ' foto(s) lista(s)' : ''; }
 function cxResponder(i) { const p = CX._pregunta; if (!p) return; CX.aclar = p.pregunta + ' → ' + p.opciones[i]; cxLeer(); }
+let CX_REC = null;
+function cxDictar() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = document.getElementById('cxMic'), t = document.getElementById('cxTexto');
+  if (!SR || !t) return;
+  if (CX_REC) { try { CX_REC.stop(); } catch (e) { } return; }
+  const base = t.value.trim(); let fijo = '';
+  const r = new SR(); CX_REC = r; r.lang = 'es-GT'; r.continuous = true; r.interimResults = true;
+  r.onresult = ev => {
+    let prov = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) { const x = ev.results[i][0].transcript; if (ev.results[i].isFinal) fijo += (fijo ? ' ' : '') + x.trim(); else prov = x; }
+    t.value = (base ? base + ' ' : '') + fijo + (prov ? ' ' + prov : ''); CX.texto = t.value.trim();
+  };
+  r.onerror = ev => { const m = document.getElementById('cxMsg'); if (m && ev.error !== 'no-speech' && ev.error !== 'aborted') m.textContent = ev.error === 'not-allowed' ? 'Permite el micrófono en el navegador para dictar.' : 'No se pudo dictar (' + ev.error + '). Puedes escribir o usar el micrófono del teclado.'; };
+  r.onend = () => { CX_REC = null; const b = document.getElementById('cxMic'); if (b) b.textContent = '🎤 Dictar'; };
+  try { r.start(); btn.textContent = '⏹ Detener'; } catch (e) { CX_REC = null; }
+}
 async function cxLeer() {
+  if (CX_REC) { try { CX_REC.stop(); } catch (e) { } }
   const t = document.getElementById('cxTexto'); if (t) CX.texto = t.value.trim();
   if (!CX.fotos.length && !CX.texto) { cxMsg('Escribe la instrucción o sube una foto.'); return; }
   if (!CX.fotos.length && /^\s*(rectific|corregir|modificar|cambiar)/i.test(CX.texto) && /rectific|corregi|modific|cambiar/i.test(CX.texto) && !/\d{3,}/.test(CX.texto)) {
