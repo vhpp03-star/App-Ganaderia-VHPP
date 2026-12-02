@@ -381,7 +381,11 @@
     <div style="background:var(--superficie);padding:15px;border-radius:12px;border:1px solid var(--borde);">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <p id="contadorInventario" style="font-size:14px;color:var(--apagado);margin:0;"></p>
-        <button onclick="toggleColumnasInv()" class="btn-cancelar" style="padding:6px 12px;font-size:13px;">Columnas</button>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <button onclick="toggleColumnasInv()" class="btn-cancelar" style="padding:6px 12px;font-size:13px;">Columnas</button>
+          <select id="invFormato" style="margin:0;width:auto;"><option value="xlsx">Excel (.xlsx)</option><option value="csv">Google Sheets (.csv)</option></select>
+          <button type="button" onclick="invExportar()" class="btn-cancelar" style="padding:6px 12px;font-size:13px;">Descargar reporte</button>
+        </div>
       </div>
       <div id="panelColumnasInv" style="display:none;padding:10px;background:var(--superficie-2);border:1px solid var(--borde);border-radius:8px;margin-bottom:12px;max-height:300px;overflow-y:auto;"></div>
       <div style="overflow-x:auto;">
@@ -502,57 +506,83 @@
     <div style="height:90px"></div>
   </div>
 
-  <!-- NUEVO: VISTA DE VENTAS -->
+  <!-- VISTA DE VENTAS: órdenes de venta (chips), filtros sobre lo vendido y detalle interno -->
   <div id="vista-ventas" class="view-section">
-    <div class="header"><h1>Gestión de Ventas</h1></div>
-
-    <div style="background: white; padding: 15px; border-radius: 8px; border: 1px solid var(--borde); margin-bottom: 20px;">
-      <h3 style="margin-top: 0; color: #2E2E2F; border-bottom: 1px solid var(--borde); padding-bottom: 10px;">1. Datos Generales</h3>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px;">
-        <div><label>Cliente *</label><input type="text" id="ventaCliente" placeholder="Nombre del cliente"></div>
-        <div><label>Fecha *</label><input type="date" id="ventaFecha"></div>
-        <div><label>Modalidad *</label><select id="ventaModalidad" onchange="recalcularResumenVenta()"><option value="Pesado">Pesado (por lb)</option><option value="Precio Fijo">Precio Fijo</option></select></div>
-        <div><label>Precio Ref. (Q) *</label><input type="number" id="ventaPrecioRef" placeholder="Ej. 13.00" oninput="recalcularResumenVenta()"></div>
-      </div>
+    <div class="header" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <h1>Ventas</h1>
+      <button type="button" onclick="vtCargar(true)" class="btn-cancelar" style="padding:9px 16px;">Actualizar</button>
     </div>
 
-    <div style="background: white; padding: 15px; border-radius: 8px; border: 1px solid var(--borde); margin-bottom: 20px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px;">
-        <h3 style="margin: 0; color: #2E2E2F;">2. Lista de Animales</h3>
-        <div>
-          <button onclick="abrirModalPegadoVenta()" style="background-color:#2E2E2F; margin-right:5px;">📋 Ingresar Venta</button>
-          <button onclick="abrirModalElegirOrdenRectificar()" style="background-color:#B7791F;">✏️ Rectificar Venta</button>
+    <!-- Venta en armado: solo aparece cuando llega desde Capturar. Pasa a Capturar en la siguiente parte. -->
+    <div id="ventaArmado" style="display:none;margin-bottom:20px;">
+      <div style="background:var(--superficie);padding:15px;border-radius:12px;border:1px solid var(--ambar);margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <h3 style="margin:0;">Venta en armado</h3>
+          <button type="button" class="btn-cancelar" style="padding:6px 12px;font-size:13px;" onclick="vtCancelarArmado()">Cancelar venta</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:15px;">
+          <div><label>Cliente *</label><input type="text" id="ventaCliente" placeholder="Nombre del cliente"></div>
+          <div><label>Fecha *</label><input type="date" id="ventaFecha"></div>
+          <div><label>Modalidad *</label><select id="ventaModalidad" onchange="recalcularResumenVenta()"><option value="Pesado">Pesado (por lb)</option><option value="Precio Fijo">Precio Fijo</option></select></div>
+          <div><label>Precio Ref. (Q) *</label><input type="number" id="ventaPrecioRef" placeholder="Ej. 13.00" oninput="recalcularResumenVenta()"></div>
         </div>
       </div>
-      <div style="overflow-x:auto;">
-        <table class="tabla-compras">
-          <thead>
-            <tr>
-              <th>Arete/Origen</th><th>ID Animal</th><th>Sexo</th><th>Lote</th>
-              <th>Peso Compra</th><th>Peso Venta</th><th>Precio Venta</th><th>Estado</th><th>Acción</th>
-            </tr>
-          </thead>
-          <tbody id="tablaVentaBody"><tr><td colspan="9" style="text-align:center;color:#A0AEC0;padding:15px;">Usa "Ingresar Venta" o "Rectificar Venta" para comenzar.</td></tr></tbody>
-        </table>
+      <div style="background:var(--superficie);padding:15px;border-radius:12px;border:1px solid var(--borde);margin-bottom:14px;">
+        <div style="overflow-x:auto;">
+          <table class="tabla-compras">
+            <thead>
+              <tr>
+                <th>Arete/Origen</th><th>ID Animal</th><th>Sexo</th><th>Lote</th>
+                <th>Peso Compra</th><th>Peso Venta</th><th>Precio Venta</th><th>Estado</th><th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tablaVentaBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel-resumen">
+        <div class="resumen-item">Animales<span class="resumen-valor" id="resCantVenta">0</span></div>
+        <div class="resumen-item">Total Libras<span class="resumen-valor" id="resLbsVenta">0.00</span></div>
+        <div class="resumen-item">Peso Promedio<span class="resumen-valor" id="resPesoPromVenta">0.00 lbs</span></div>
+        <div class="resumen-item">Precio Promedio<span class="resumen-valor" id="resPromVenta">Q 0.00</span></div>
+        <div class="resumen-item">Total Venta<span class="resumen-valor" id="resPagarVenta">Q 0.00</span></div>
+      </div>
+      <div style="text-align:right;">
+        <button id="btnConfirmarVenta" onclick="onClickBotonPrincipalVenta()" style="padding:12px 25px;font-size:16px;width:100%;max-width:300px;" disabled>Completa la lista primero</button>
       </div>
     </div>
 
-    <div class="panel-resumen">
-      <div class="resumen-item">Animales<span class="resumen-valor" id="resCantVenta">0</span></div>
-      <div class="resumen-item">Total Libras<span class="resumen-valor" id="resLbsVenta">0.00</span></div>
-      <div class="resumen-item">Peso Promedio<span class="resumen-valor" id="resPesoPromVenta">0.00 lbs</span></div>
-      <div class="resumen-item">Precio Promedio<span class="resumen-valor" id="resPromVenta">Q 0.00</span></div>
-      <div class="resumen-item">Total Venta<span class="resumen-valor" id="resPagarVenta" style="color:#2E2E2F;">Q 0.00</span></div>
+    <!-- Lista: búsqueda + filtros + chips / tabla de animales vendidos -->
+    <div id="vtLista">
+      <div style="background:var(--superficie);padding:15px;border-radius:12px;border:1px solid var(--borde);margin-bottom:14px;">
+        <input type="text" id="vtBusca" placeholder="Buscar en lo vendido: orden, cliente, ID interno, arete, lote…" style="width:100%;box-sizing:border-box;margin:0 0 12px;font-size:16px;padding:12px;" oninput="vtQ=this.value;vtRender()">
+        <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--apagado);margin-bottom:6px;">Filtros (hasta 3)</div>
+        <div id="vtFiltros"></div>
+        <details style="margin-top:10px;">
+          <summary style="cursor:pointer;color:var(--apagado);font-size:13px;">Más filtros: fechas de venta</summary>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px;">
+            <div><label style="font-size:12px;color:var(--apagado);">Venta desde</label><input type="date" id="vtDesde" onchange="vtRender()"></div>
+            <div><label style="font-size:12px;color:var(--apagado);">hasta</label><input type="date" id="vtHasta" onchange="vtRender()"></div>
+          </div>
+        </details>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="vtVerOrdenes" onclick="vtCambiaVista('ordenes')" style="padding:8px 14px;font-size:14px;">Órdenes</button>
+          <button type="button" id="vtVerAnimales" onclick="vtCambiaVista('animales')" class="btn-cancelar" style="padding:8px 14px;font-size:14px;">Animales vendidos</button>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <select id="vtFormato" style="margin:0;width:auto;"><option value="xlsx">Excel (.xlsx)</option><option value="csv">Google Sheets (.csv)</option></select>
+          <button type="button" class="btn-cancelar" style="padding:8px 14px;font-size:14px;" onclick="vtExportar()">Descargar reporte</button>
+        </div>
+      </div>
+      <p id="vtContador" style="font-size:14px;color:var(--apagado);margin:0 0 10px;"></p>
+      <div id="vtContenido"></div>
     </div>
 
-    <div style="text-align:right; margin-bottom:20px;">
-      <button id="btnConfirmarVenta" onclick="onClickBotonPrincipalVenta()" style="padding:12px 25px; font-size:16px; width:100%; max-width:300px; background-color:#2E2E2F;" disabled>Completa la lista primero</button>
-    </div>
-
-    <div style="background: white; padding: 15px; border-radius: 8px; border: 1px solid var(--borde);">
-      <h3 style="margin-top:0; color:#2E2E2F; border-bottom:1px solid var(--borde); padding-bottom:10px;">3. Órdenes de Venta</h3>
-      <div class="grid-lotes" id="contenedorVentas"><p style="text-align:center;width:100%;color:#A0AEC0;">Cargando...</p></div>
-    </div>
+    <!-- Detalle interno de una orden -->
+    <div id="vtDetalle" style="display:none;"></div>
+    <div style="height:90px"></div>
   </div>
 
   <!-- MODALES DE COMPRAS/LOGÍSTICA INTACTOS -->
@@ -655,70 +685,6 @@
       <div class="modal-botones">
         <button class="btn-cancelar" onclick="cerrarModalLogisticaVenta()">Cancelar</button>
         <button onclick="confirmarVentaFinal()" id="btnEnviarVenta" style="background-color:#2E2E2F;">Enviar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- NUEVO: MODAL VER ORDEN DE VENTA -->
-  <div class="modal-overlay" id="modalVerVenta">
-    <div class="modal" style="max-width:650px;">
-      <h2 style="margin-top:0; margin-bottom:2px; color:#2E2E2F;" id="vvIdTitulo">Venta</h2>
-      <p style="margin:0 0 15px 0; color:#6E6E6E; font-size:13px;">
-        <span id="vvCliente"></span> &middot; <span id="vvFecha"></span>
-      </p>
-
-      <p style="margin:0 0 6px 0; font-size:11px; font-weight:bold; color:#9A9A9B; text-transform:uppercase; letter-spacing:0.03em;">Composición del Lote</p>
-      <div class="panel-resumen" style="margin-bottom:15px;">
-        <div class="resumen-item">Animales<span class="resumen-valor" id="vvCantidad">0</span></div>
-        <div class="resumen-item" id="vvMachosWrap">Machos<span class="resumen-valor" id="vvMachos">0</span></div>
-        <div class="resumen-item" id="vvHembrasWrap">Hembras<span class="resumen-valor" id="vvHembras">0</span></div>
-      </div>
-
-      <p style="margin:0 0 6px 0; font-size:11px; font-weight:bold; color:#9A9A9B; text-transform:uppercase; letter-spacing:0.03em;">Promedios</p>
-      <div class="panel-resumen" style="margin-bottom:15px;">
-        <div class="resumen-item">Peso Promedio<span class="resumen-valor" id="vvPesoProm">0.00 lbs</span></div>
-        <div class="resumen-item">Costo Prom./Animal<span class="resumen-valor" id="vvCostoProm">Q 0.00</span></div>
-      </div>
-
-      <p style="margin:0 0 6px 0; font-size:11px; font-weight:bold; color:#9A9A9B; text-transform:uppercase; letter-spacing:0.03em;">Totales</p>
-      <div class="panel-resumen" style="margin-bottom:15px;">
-        <div class="resumen-item">Total Libras<span class="resumen-valor" id="vvTotalPeso">0.00</span></div>
-        <div class="resumen-item">Total Venta<span class="resumen-valor" id="vvTotalCosto" style="color:#2E2E2F;">Q 0.00</span></div>
-      </div>
-
-      <p style="margin:0 0 6px 0; font-size:11px; font-weight:bold; color:#9A9A9B; text-transform:uppercase; letter-spacing:0.03em;">Ganancia de esta Orden</p>
-      <div class="panel-resumen" style="margin-bottom:15px; background:#FFFBEB; border-color:#F6E05E;">
-        <div class="resumen-item">Libras Ganadas<span class="resumen-valor" id="vvGananciaLibras">0.00</span></div>
-        <div class="resumen-item">Ganancia (Q)<span class="resumen-valor" id="vvGananciaCosto">Q 0.00</span></div>
-      </div>
-
-      <p style="margin:0 0 8px 0; font-size:11px; font-weight:bold; color:#9A9A9B; text-transform:uppercase; letter-spacing:0.03em;">Detalle de Animales</p>
-      <div style="max-height:220px; overflow-y:auto; overflow-x:auto; border:1px solid var(--borde); border-radius:6px; margin-bottom:15px;">
-        <table style="width:100%; min-width:560px; border-collapse:collapse; font-size:12px;">
-          <thead>
-            <tr style="background:#F7FAFC;">
-              <th style="padding:6px; text-align:left; border-bottom:1px solid var(--borde); position:sticky; top:0; background:#F7FAFC;">Arete</th>
-              <th style="padding:6px; text-align:left; border-bottom:1px solid var(--borde); position:sticky; top:0; background:#F7FAFC;">ID</th>
-              <th style="padding:6px; text-align:center; border-bottom:1px solid var(--borde); position:sticky; top:0; background:#F7FAFC;">Sexo</th>
-              <th style="padding:6px; text-align:right; border-bottom:1px solid var(--borde); position:sticky; top:0; background:#F7FAFC;">Peso</th>
-              <th style="padding:6px; text-align:right; border-bottom:1px solid var(--borde); position:sticky; top:0; background:#F7FAFC;">Precio</th>
-              <th style="padding:6px; text-align:right; border-bottom:1px solid var(--borde); position:sticky; top:0; background:#F7FAFC;">Costo Total</th>
-              <th style="padding:6px; text-align:right; border-bottom:1px solid var(--borde); position:sticky; top:0; background:#F7FAFC;">Lbs. Ganadas</th>
-              <th style="padding:6px; text-align:right; border-bottom:1px solid var(--borde); position:sticky; top:0; background:#F7FAFC;">Ganancia (Q)</th>
-            </tr>
-          </thead>
-          <tbody id="vvDetalleBody"></tbody>
-        </table>
-      </div>
-
-      <div style="background:#f8fafc; padding:10px 15px; border:1px solid var(--borde); border-radius:6px; margin-bottom:15px; font-size:13px; display:flex; justify-content:space-between; align-items:center;">
-        <strong>Orden de Venta (PDF)</strong>
-        <a id="vvLinkPdf" href="#" target="_blank" style="color:#2E2E2F; text-decoration:underline; font-weight:bold; display:none;">Ver PDF ↗</a>
-        <span id="vvNoPdf" style="color:#6E6E6E; font-style:italic;">Sin link asignado</span>
-      </div>
-
-      <div class="modal-botones">
-        <button class="btn-cancelar" onclick="cerrarModalVerVenta()">Cerrar</button>
       </div>
     </div>
   </div>
@@ -1243,6 +1209,20 @@
         renderizarInventario();
       });
     }
+    // Reporte del inventario filtrado: todas las columnas + costo de compra, gastos asignados y costo total.
+    async function invExportar() {
+      if (!inventarioFiltrado.length) { alert('No hay animales en este reporte.'); return; }
+      let costos = {};
+      try { const r = await cxPost(CX_API, { accion: 'COSTOS_ANIMALES' }); if (r.error) { alert(r.error); return; } costos = r.costos || {}; }
+      catch (e) { alert('No se pudieron leer los costos. Revisa tu conexión.'); return; }
+      const cab = COLUMNAS_INV.map(c => c.label).concat(['Costo de compra (Q)', 'Gastos asignados (Q)', 'Costo total real (Q)']);
+      const filas = [cab].concat(inventarioFiltrado.map(a => {
+        const c = costos[a.llave] || ['', '', ''];
+        return COLUMNAS_INV.map(k => (a[k.id] === undefined || a[k.id] === null ? '' : a[k.id])).concat(c);
+      }));
+      repDescargar('Inventario', document.getElementById('invFormato').value, [{ nombre: 'Inventario', filas: filas }]);
+    }
+
     function obtenerInventarioCompleto(callback) {
       if (inventarioCompletoCache) { callback(inventarioCompletoCache); return; }
       fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'LISTAR_INVENTARIO_COMPLETO' }) })
@@ -1393,7 +1373,7 @@
     function renderizarTablaVenta() {
       const tbody = document.getElementById('tablaVentaBody');
       if (resultadosVentaGlobal.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#A0AEC0;padding:15px;">Usa "Ingresar Venta" o "Rectificar Venta" para comenzar.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#A0AEC0;padding:15px;">Sin animales en la venta.</td></tr>';
         actualizarBotonPrincipalVenta();
         recalcularResumenVenta();
         return;
@@ -1641,6 +1621,7 @@
         document.getElementById('ventaCliente').value = '';
         document.getElementById('ventaPrecioRef').value = '';
         renderizarTablaVenta();
+        document.getElementById('ventaArmado').style.display = 'none';
         ventasCache = null;
         cargarOrdenesVenta();
       }).catch(() => { boton.innerText = 'Enviar'; boton.disabled = false; alert('Error de red.'); });
@@ -1744,76 +1725,223 @@
         .then(res => { ventasCache = res.ordenes || []; callback(ventasCache); });
     }
 
-    function cargarOrdenesVenta() {
-      obtenerOrdenesVenta(ordenes => {
-        const cont = document.getElementById('contenedorVentas');
-        if (ordenes.length === 0) { cont.innerHTML = '<p style="text-align:center;width:100%;color:#A0AEC0;">Aún no hay ventas registradas.</p>'; return; }
-        cont.innerHTML = ordenes.map(o => `
-          <div class="tarjeta" onclick="abrirModalVerVenta('${o.idVenta}')">
-            <h3>${o.idVenta}</h3>
-            <p><strong>Cliente:</strong> ${o.cliente}</p>
-            <p><strong>Fecha:</strong> ${o.fecha}</p>
-          </div>`).join('');
+    function cargarOrdenesVenta() { vtCargar(true); }
+
+    // ============================================================
+    // VENTAS: órdenes (chips), animales vendidos, filtros y detalle interno
+    // ============================================================
+    let VT = { ordenes: [], lineas: [], cargado: false };
+    let vtVista = 'ordenes', vtQ = '', vtAbierta = null;
+    let vtFiltros = [];
+    const VT_CAMPOS = {
+      ordenId: { l: 'Orden de venta', vals: () => VT.ordenes.map(o => o.id).sort().reverse() },
+      cliente: { l: 'Cliente', vals: () => [...new Set(VT.ordenes.map(o => o.cliente).filter(Boolean))].sort() },
+      lote: { l: 'Lote', vals: () => [...new Set(VT.lineas.map(l => l.lote).filter(Boolean))].sort() },
+      sexo: { l: 'Sexo', vals: () => ['Macho', 'Hembra'] },
+      modalidadVenta: { l: 'Modalidad de venta', vals: () => ['Pesado', 'Precio Fijo'] },
+      modalidadCompra: { l: 'Modalidad de compra', vals: () => ['Pesado', 'Precio Fijo'] },
+      etapa: { l: 'Etapa', vals: () => ['Levante', 'Engorde'] },
+      arete: { l: 'ID de origen (arete)', texto: true },
+      idInterno: { l: 'ID interno', texto: true }
+    };
+    const vtSexo = s => { const c = String(s || '').charAt(0).toUpperCase(); return c === 'H' ? 'Hembra' : c === 'M' ? 'Macho' : ''; };
+    const vtN = v => (v === null || v === undefined || v === '' ? null : Number(v));
+    const VT_COLS = [
+      { l: 'Orden', k: l => l.ordenId },
+      { l: 'Fecha venta', k: l => cxFmt(l.fechaVenta) },
+      { l: 'Cliente', k: l => l.cliente },
+      { l: 'ID interno', k: l => l.idInterno },
+      { l: 'Arete / origen', k: l => l.arete },
+      { l: 'Lote', k: l => l.lote },
+      { l: 'Sexo', k: l => l.sexo },
+      { l: 'Etapa', k: l => l.etapa },
+      { l: 'Fecha compra', k: l => cxFmt(l.fechaCompra) },
+      { l: 'Modalidad compra', k: l => l.modalidadCompra },
+      { l: 'Peso compra (lb)', k: l => vtN(l.pesoCompra), n: 1 },
+      { l: 'Peso venta (lb)', k: l => (l.pesoVenta > 0 ? vtN(l.pesoVenta) : null), n: 1 },
+      { l: 'Libras ganadas', k: l => vtN(l.difPeso), n: 1 },
+      { l: 'Días en finca', k: l => vtN(l.dias), n: 1 },
+      { l: 'Ganancia diaria (lb/día)', k: l => (l.difPeso !== null && l.dias > 0 ? Math.round(l.difPeso / l.dias * 100) / 100 : null), n: 1 },
+      { l: 'Modalidad venta', k: l => l.modalidadVenta },
+      { l: 'Precio venta', k: l => vtN(l.precioVenta), n: 1 },
+      { l: 'Ingreso por venta (Q)', k: l => vtN(l.ingreso), n: 1 },
+      { l: 'Costo de compra (Q)', k: l => vtN(l.costoCompra), n: 1 },
+      { l: 'Gastos asignados (Q)', k: l => vtN(l.gastos), n: 1 },
+      { l: 'Costo total (Q)', k: l => vtN(l.costoReal), n: 1 },
+      { l: 'Utilidad (Q)', k: l => vtN(l.utilidad), n: 1, util: 1 },
+      { l: 'Características', k: l => l.caracteristicas },
+      { l: 'Observaciones', k: l => l.observaciones }
+    ];
+    const VT_COLS_TABLA = ['Orden', 'Fecha venta', 'Cliente', 'ID interno', 'Arete / origen', 'Lote', 'Sexo', 'Peso compra (lb)', 'Peso venta (lb)', 'Libras ganadas', 'Días en finca', 'Ganancia diaria (lb/día)', 'Ingreso por venta (Q)', 'Costo total (Q)', 'Utilidad (Q)'];
+
+    async function vtCargar(forzar) {
+      if (VT.cargado && !forzar) { vtRender(); return; }
+      const c = document.getElementById('vtContenido'); if (c && !VT.cargado) c.innerHTML = '<p style="color:var(--apagado);">Cargando ventas…</p>';
+      try {
+        const r = await cxPost(CX_API, { accion: 'VENTAS_LISTAR' });
+        if (r.error) { if (c) c.innerHTML = '<p style="color:#F28B82;">' + cxE(r.error) + '</p>'; return; }
+        VT.ordenes = (r.ordenes || []).sort((a, b) => b.id.localeCompare(a.id));
+        // Venta a precio fijo sin pesar: no hay peso de venta, así que no se calculan libras ganadas.
+        VT.lineas = (r.lineas || []).map(l => Object.assign({}, l, { sexo: vtSexo(l.sexo), difPeso: l.pesoVenta > 0 ? l.difPeso : null }));
+        VT.cargado = true;
+        vtRenderFiltros(); vtRender();
+      } catch (e) { if (c) c.innerHTML = '<p style="color:#F28B82;">No se pudieron cargar las ventas. Revisa tu conexión.</p>'; }
+    }
+    function vtRenderFiltros() {
+      const usados = vtFiltros.map(f => f.campo);
+      let h = vtFiltros.map((f, i) => {
+        const c = VT_CAMPOS[f.campo];
+        const campos = '<select onchange="vtFiltros[' + i + ']={campo:this.value,valor:\'\'};vtRenderFiltros();vtRender()" style="margin:0;">' + Object.keys(VT_CAMPOS).map(k => '<option value="' + k + '"' + (k === f.campo ? ' selected' : '') + (usados.includes(k) && k !== f.campo ? ' disabled' : '') + '>' + VT_CAMPOS[k].l + '</option>').join('') + '</select>';
+        const valor = c.texto
+          ? '<input type="text" value="' + cxE(f.valor) + '" placeholder="Contiene…" oninput="vtFiltros[' + i + '].valor=this.value;vtRender()" style="margin:0;">'
+          : '<select onchange="vtFiltros[' + i + '].valor=this.value;vtRender()" style="margin:0;"><option value="">Todos</option>' + c.vals().map(v => '<option' + (v === f.valor ? ' selected' : '') + '>' + cxE(v) + '</option>').join('') + '</select>';
+        return '<div style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;margin-bottom:8px;align-items:center;">' + campos + valor + '<button type="button" class="btn-cancelar" onclick="vtFiltros.splice(' + i + ',1);vtRenderFiltros();vtRender()" style="padding:8px 12px;">✕</button></div>';
+      }).join('');
+      h += '<div style="display:flex;gap:8px;flex-wrap:wrap;">' + (vtFiltros.length < 3 ? '<button type="button" class="btn-cancelar" onclick="vtAgregarFiltro()" style="padding:7px 14px;font-size:13px;">+ Agregar filtro</button>' : '') + '<button type="button" class="btn-cancelar" onclick="vtLimpiar()" style="padding:7px 14px;font-size:13px;">Limpiar todo</button></div>';
+      document.getElementById('vtFiltros').innerHTML = h;
+    }
+    function vtAgregarFiltro() {
+      const libre = Object.keys(VT_CAMPOS).find(k => !vtFiltros.some(f => f.campo === k));
+      if (libre && vtFiltros.length < 3) { vtFiltros.push({ campo: libre, valor: '' }); vtRenderFiltros(); }
+    }
+    function vtLimpiar() {
+      vtFiltros = []; vtQ = '';
+      ['vtBusca', 'vtDesde', 'vtHasta'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+      vtRenderFiltros(); vtRender();
+    }
+    function vtCoincide(l, f) {
+      const v = String(f.valor || '').trim(); if (!v) return true;
+      const x = String(l[f.campo] == null ? '' : l[f.campo]);
+      return VT_CAMPOS[f.campo].texto ? x.toLowerCase().includes(v.toLowerCase()) : x === v;
+    }
+    function vtFiltradas() {
+      const q = (vtQ || '').trim().toLowerCase();
+      const d = document.getElementById('vtDesde'), h = document.getElementById('vtHasta');
+      const desde = d && d.value, hasta = h && h.value;
+      return VT.lineas.filter(l => {
+        if (!vtFiltros.every(f => vtCoincide(l, f))) return false;
+        if (q && ![l.ordenId, l.cliente, l.idInterno, l.arete, l.lote, l.sexo, l.caracteristicas, l.observaciones, l.etapa].join(' ').toLowerCase().includes(q)) return false;
+        const fv = String(l.fechaVenta || '').slice(0, 10);
+        if (desde && (!fv || fv < desde)) return false;
+        if (hasta && (!fv || fv > hasta)) return false;
+        return true;
       });
     }
-
-    function abrirModalVerVenta(idVenta) {
-      const orden = (ventasCache || []).find(o => o.idVenta === idVenta);
-      if (!orden) return;
-      const fmt = (n) => (n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-      document.getElementById('vvIdTitulo').innerText = orden.idVenta;
-      document.getElementById('vvCliente').innerText = orden.cliente;
-      document.getElementById('vvFecha').innerText = orden.fecha;
-      document.getElementById('vvCantidad').innerText = orden.cantidad;
-      document.getElementById('vvTotalPeso').innerText = fmt(orden.totalPeso);
-      document.getElementById('vvTotalCosto').innerText = 'Q ' + fmt(orden.totalCosto);
-      document.getElementById('vvPesoProm').innerText = fmt(orden.pesoProm) + ' lbs';
-      document.getElementById('vvCostoProm').innerText = 'Q ' + fmt(orden.costoProm);
-
-      // Ganancia: verde si es positiva, rojo si la orden salió en pérdida.
-      const gLibras = orden.gananciaLibras || 0, gCosto = orden.gananciaCosto || 0;
-      const elGananciaLibras = document.getElementById('vvGananciaLibras');
-      const elGananciaCosto = document.getElementById('vvGananciaCosto');
-      elGananciaLibras.innerText = (gLibras >= 0 ? '+' : '') + fmt(gLibras);
-      elGananciaCosto.innerText = (gCosto >= 0 ? '+Q ' : '-Q ') + fmt(Math.abs(gCosto));
-      elGananciaLibras.style.color = gLibras >= 0 ? '#276749' : '#C53030';
-      elGananciaCosto.style.color = gCosto >= 0 ? '#276749' : '#C53030';
-
-      // Machos/Hembras: si alguno es 0, se oculta esa tarjeta en vez de mostrar "0".
-      document.getElementById('vvMachos').innerText = orden.machos || 0;
-      document.getElementById('vvHembras').innerText = orden.hembras || 0;
-      document.getElementById('vvMachosWrap').style.display = (orden.machos > 0) ? '' : 'none';
-      document.getElementById('vvHembrasWrap').style.display = (orden.hembras > 0) ? '' : 'none';
-
-      const detalle = orden.detalle || [];
-      document.getElementById('vvDetalleBody').innerHTML = detalle.map((a, i) => {
-        const gL = a.gananciaLibras || 0, gC = a.gananciaCosto || 0;
-        const colorL = gL >= 0 ? '#276749' : '#C53030', colorC = gC >= 0 ? '#276749' : '#C53030';
-        return `
-        <tr style="background-color:${i % 2 === 0 ? '#ffffff' : '#f7f7f7'};">
-          <td style="padding:6px; border-bottom:1px solid #eee;">${a.arete || ''}</td>
-          <td style="padding:6px; border-bottom:1px solid #eee;">${a.idAnimal || ''}</td>
-          <td style="padding:6px; border-bottom:1px solid #eee; text-align:center;">${a.sexo || ''}</td>
-          <td style="padding:6px; border-bottom:1px solid #eee; text-align:right;">${fmt(a.peso)}</td>
-          <td style="padding:6px; border-bottom:1px solid #eee; text-align:right;">Q ${fmt(a.precio)}</td>
-          <td style="padding:6px; border-bottom:1px solid #eee; text-align:right;">Q ${fmt(a.costoTotal)}</td>
-          <td style="padding:6px; border-bottom:1px solid #eee; text-align:right; color:${colorL}; font-weight:bold;">${(gL >= 0 ? '+' : '')}${fmt(gL)}</td>
-          <td style="padding:6px; border-bottom:1px solid #eee; text-align:right; color:${colorC}; font-weight:bold;">${(gC >= 0 ? '+Q ' : '-Q ')}${fmt(Math.abs(gC))}</td>
-        </tr>`;
-      }).join('');
-
-      if (orden.linkPdf) {
-        document.getElementById('vvLinkPdf').href = orden.linkPdf;
-        document.getElementById('vvLinkPdf').style.display = 'inline';
-        document.getElementById('vvNoPdf').style.display = 'none';
-      } else {
-        document.getElementById('vvLinkPdf').style.display = 'none';
-        document.getElementById('vvNoPdf').style.display = 'inline';
-      }
-      document.getElementById('modalVerVenta').style.display = 'flex';
+    function vtCambiaVista(v) {
+      vtVista = v;
+      document.getElementById('vtVerOrdenes').className = v === 'ordenes' ? '' : 'btn-cancelar';
+      document.getElementById('vtVerAnimales').className = v === 'animales' ? '' : 'btn-cancelar';
+      vtRender();
     }
-    function cerrarModalVerVenta() { document.getElementById('modalVerVenta').style.display = 'none'; }
+    const vtQf = n => 'Q ' + Number(n || 0).toLocaleString('es-GT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const vtSuma = (ls, f) => ls.reduce((s, l) => s + (Number(l[f]) || 0), 0);
+    const vtColorU = u => (u < 0 ? 'color:#F28B82;' : '');
+
+    function vtRender() {
+      if (!VT.cargado) return;
+      const ls = vtFiltradas(), c = document.getElementById('vtContenido');
+      if (vtVista === 'ordenes') {
+        const por = {}; ls.forEach(l => { (por[l.ordenId] = por[l.ordenId] || []).push(l); });
+        const ids = VT.ordenes.map(o => o.id).filter(id => por[id]);
+        const totalAn = VT.lineas.length;
+        document.getElementById('vtContador').textContent = ids.length + ' orden(es) · ' + ls.length + ' animal(es)' + (ls.length < totalAn ? ' de ' + totalAn + ' vendidos' : '');
+        if (!ids.length) { c.innerHTML = '<p style="color:var(--apagado);">Sin resultados con estos filtros.</p>'; return; }
+        c.innerHTML = '<div class="grid-lotes">' + ids.map(id => {
+          const o = VT.ordenes.find(x => x.id === id), g = por[id], ut = vtSuma(g, 'utilidad');
+          return '<div class="tarjeta" onclick="vtAbrir(\'' + id + '\')"><h3>' + cxE(id) + '</h3><p><strong>Cliente:</strong> ' + cxE(o.cliente) + '</p><p><strong>Fecha:</strong> ' + cxFmt(o.fecha) + '</p>' +
+            '<p>' + g.length + ' animal(es) · ' + cxL(vtSuma(g, 'pesoVenta')) + ' lb</p><p><strong>Venta:</strong> ' + vtQf(vtSuma(g, 'ingreso')) + '</p>' +
+            '<p style="' + vtColorU(ut) + '"><strong>Utilidad:</strong> ' + vtQf(ut) + '</p></div>';
+        }).join('') + '</div>';
+      } else {
+        document.getElementById('vtContador').textContent = ls.length + ' animal(es) vendido(s) de ' + VT.lineas.length;
+        c.innerHTML = vtTabla(ls.slice().sort((a, b) => String(b.fechaVenta).localeCompare(String(a.fechaVenta)) || String(a.idInterno).localeCompare(String(b.idInterno))), VT_COLS_TABLA);
+      }
+    }
+    function vtTabla(ls, nombres) {
+      if (!ls.length) return '<p style="color:var(--apagado);">Sin resultados.</p>';
+      const cols = VT_COLS.filter(c => nombres.includes(c.l));
+      return '<div style="overflow-x:auto;"><table class="tabla-compras"><thead><tr>' + cols.map(c => '<th style="white-space:nowrap;">' + cxE(c.l) + '</th>').join('') + '</tr></thead><tbody>' +
+        ls.map(l => '<tr>' + cols.map(c => {
+          const v = c.k(l), t = c.n ? (v === null ? '' : (/lb|días|Días/i.test(c.l) ? cxL(v) : cxL2(v))) : cxE(v);
+          return '<td style="white-space:nowrap;' + (c.n ? 'text-align:right;' : '') + (c.util && v < 0 ? 'color:#F28B82;' : '') + '">' + t + '</td>';
+        }).join('') + '</tr>').join('') + '</tbody></table></div>';
+    }
+    const cxL2 = n => Number(n || 0).toLocaleString('es-GT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function vtAbrir(id) {
+      const o = VT.ordenes.find(x => x.id === id); if (!o) return;
+      vtAbierta = id;
+      const g = VT.lineas.filter(l => l.ordenId === id).sort((a, b) => String(a.idInterno).localeCompare(String(b.idInterno), undefined, { numeric: true }));
+      const m = g.filter(l => l.sexo === 'Macho').length, hm = g.filter(l => l.sexo === 'Hembra').length;
+      const ut = vtSuma(g, 'utilidad'), conPeso = g.filter(l => l.difPeso !== null), lbG = vtSuma(conPeso, 'difPeso'), dias = conPeso.filter(l => l.dias > 0);
+      const gdp = dias.length ? dias.reduce((s, l) => s + (l.difPeso || 0) / l.dias, 0) / dias.length : null;
+      const kpi = (t, v, est) => '<div class="resumen-item">' + t + '<span class="resumen-valor" style="' + (est || '') + '">' + v + '</span></div>';
+      document.getElementById('vtDetalle').innerHTML =
+        '<button type="button" class="btn-cancelar" style="padding:7px 14px;font-size:14px;margin-bottom:12px;" onclick="vtCerrar()">← Volver a las órdenes</button>' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;"><div><h2 style="margin:0;">' + cxE(o.id) + '</h2><div style="color:var(--apagado);font-size:14px;margin-top:4px;">' + cxE(o.cliente) + ' · ' + cxFmt(o.fecha) + '</div></div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' + (o.linkPdf ? '<a href="' + cxE(o.linkPdf) + '" target="_blank" rel="noopener" style="color:var(--ambar);font-weight:600;margin-right:6px;">PDF para el cliente ↗</a>' : '<span style="color:var(--apagado);font-size:13px;margin-right:6px;">Sin PDF</span>') +
+        '<select id="vtFormato2" style="margin:0;width:auto;"><option value="xlsx">Excel (.xlsx)</option><option value="csv">Google Sheets (.csv)</option></select><button type="button" class="btn-cancelar" style="padding:8px 14px;font-size:14px;" onclick="vtExportar(\'' + id + '\')">Descargar esta orden</button></div></div>' +
+        '<div class="panel-resumen">' + kpi('Animales', g.length + (m || hm ? ' (' + m + ' M · ' + hm + ' H)' : '')) + kpi('Total libras', vtSuma(g, 'pesoVenta') > 0 ? cxL(vtSuma(g, 'pesoVenta')) : '—') + kpi('Libras ganadas', conPeso.length ? cxL(lbG) : '—') + kpi('Ganancia diaria prom.', gdp === null ? '—' : cxL2(gdp) + ' lb') + '</div>' +
+        '<div class="panel-resumen">' + kpi('Venta total', vtQf(vtSuma(g, 'ingreso'))) + kpi('Costo de compra', vtQf(vtSuma(g, 'costoCompra'))) + kpi('Gastos asignados', vtQf(vtSuma(g, 'gastos'))) + kpi('Costo total', vtQf(vtSuma(g, 'costoReal'))) + kpi('Utilidad', vtQf(ut), vtColorU(ut)) + '</div>' +
+        (vtSuma(g, 'gastos') === 0 ? '<p style="font-size:12px;color:var(--ambar);margin:0 0 10px;">Los gastos (concentrado, flete, veterinario…) todavía no están repartidos a estos animales, así que la utilidad aquí es solo venta menos compra.</p>' : '') +
+        '<div style="background:var(--superficie);padding:15px;border-radius:12px;border:1px solid var(--borde);">' + vtTabla(g, VT_COLS.map(c => c.l).filter(l => !['Orden', 'Cliente'].includes(l))) + '</div>';
+      document.getElementById('vtLista').style.display = 'none';
+      document.getElementById('vtDetalle').style.display = 'block';
+      window.scrollTo(0, 0);
+    }
+    function vtCerrar() { vtAbierta = null; document.getElementById('vtDetalle').style.display = 'none'; document.getElementById('vtLista').style.display = 'block'; }
+    function vtCancelarArmado() {
+      if (resultadosVentaGlobal.length && !confirm('Se descartará la venta que estás armando. ¿Continuar?')) return;
+      resultadosVentaGlobal = []; renderizarTablaVenta(); document.getElementById('ventaArmado').style.display = 'none';
+    }
+
+    // Reporte de lo que está filtrado (o de una sola orden).
+    function vtExportar(idOrden) {
+      if (!VT.cargado) return;
+      const ls = idOrden ? VT.lineas.filter(l => l.ordenId === idOrden) : vtFiltradas();
+      if (!ls.length) { alert('No hay animales en este reporte.'); return; }
+      const f = document.getElementById(idOrden ? 'vtFormato2' : 'vtFormato').value;
+      const porOrden = {}; ls.forEach(l => { (porOrden[l.ordenId] = porOrden[l.ordenId] || []).push(l); });
+      const resumen = [['Orden', 'Fecha', 'Cliente', 'Animales', 'Libras vendidas', 'Venta total (Q)', 'Costo de compra (Q)', 'Gastos asignados (Q)', 'Costo total (Q)', 'Utilidad (Q)']];
+      Object.keys(porOrden).sort().forEach(id => {
+        const o = VT.ordenes.find(x => x.id === id) || {}, g = porOrden[id];
+        resumen.push([id, cxFmt(o.fecha), o.cliente || '', g.length, vtSuma(g, 'pesoVenta'), vtSuma(g, 'ingreso'), vtSuma(g, 'costoCompra'), vtSuma(g, 'gastos'), vtSuma(g, 'costoReal'), vtSuma(g, 'utilidad')]);
+      });
+      const detalle = [VT_COLS.map(c => c.l)].concat(ls.slice().sort((a, b) => a.ordenId.localeCompare(b.ordenId) || String(a.idInterno).localeCompare(String(b.idInterno), undefined, { numeric: true })).map(l => VT_COLS.map(c => { const v = c.k(l); return v === null || v === undefined ? '' : v; })));
+      repDescargar(idOrden ? idOrden : 'Ventas', f, [{ nombre: 'Animales vendidos', filas: detalle }, { nombre: 'Resumen por orden', filas: resumen }]);
+    }
+
+    // ---------- Descarga de reportes (Excel o CSV para Google Sheets), reutilizable en cualquier pantalla ----------
+    function repCargarXlsx() {
+      return new Promise((ok, no) => {
+        if (window.XLSX) return ok();
+        const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+        s.onload = ok; s.onerror = () => no(new Error('xlsx')); document.head.appendChild(s);
+      });
+    }
+    function repBajar(blob, nombre) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre;
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }
+    async function repDescargar(base, formato, hojas) {
+      const hoy = new Date(), p = n => String(n).padStart(2, '0');
+      const nombre = base + '_' + p(hoy.getDate()) + '-' + p(hoy.getMonth() + 1) + '-' + hoy.getFullYear();
+      const csv = () => {
+        const esc = v => { const s = String(v === null || v === undefined ? '' : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+        repBajar(new Blob(['﻿' + hojas[0].filas.map(r => r.map(esc).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }), nombre + '.csv');
+      };
+      if (formato === 'csv') { csv(); return; }
+      try {
+        await repCargarXlsx();
+        const wb = XLSX.utils.book_new();
+        hojas.forEach(h => {
+          const ws = XLSX.utils.aoa_to_sheet(h.filas);
+          ws['!cols'] = h.filas[0].map((_, i) => ({ wch: Math.min(40, Math.max(10, ...h.filas.slice(0, 60).map(r => String(r[i] == null ? '' : r[i]).length)) + 2) }));
+          XLSX.utils.book_append_sheet(wb, ws, h.nombre.slice(0, 31));
+        });
+        XLSX.writeFile(wb, nombre + '.xlsx');
+      } catch (e) { alert('No se pudo preparar el archivo de Excel (revisa tu conexión). Se descarga como CSV, que Excel y Google Sheets también abren.'); csv(); }
+    }
 
     // ===================== NAVEGACIÓN POR GRUPOS =====================
     // Barra de abajo = grupo (Animales / Alimentación; Administrativo se agregará con Gastos).
@@ -1856,6 +1984,7 @@
       window.scrollTo(0, 0);
       if (vistaId === 'vista-ubicaciones') cargarUbicaciones(false);
       if (vistaId === 'vista-repesa-levante' || vistaId === 'vista-engorde') rpAlEntrar();
+      if (vistaId === 'vista-ventas') { vtCerrar(); vtCargar(false); }
       if (vistaId === 'vista-concentrado') ccAlEntrar();
       if (vistaId === 'vista-alimentacion') acAlEntrar();
       if (vistaId === 'vista-gastos') gxAlEntrar();
@@ -3586,7 +3715,7 @@ async function cxLlevarVenta() {
   const d = CX.res.datos;
   const lineas = (d.animales || []).map(a => ({ areteOrigen: a.arete || '', idInterno: a.id_interno || '', sexo: capSexoCorto(a.sexo), peso: a.peso == null ? '' : String(a.peso), precio: a.precio == null ? '' : String(a.precio) }));
   if (!lineas.length) { cxMsg('No se leyó ningún animal.'); return; }
-  capCerrar(); cambiarVista('vista-ventas');
+  capCerrar(); cambiarVista('vista-ventas'); document.getElementById('ventaArmado').style.display = 'block';
   capSet('ventaCliente', d.cliente); capSet('ventaFecha', d.fecha); capSet('ventaModalidad', d.modalidad); capSet('ventaPrecioRef', d.precio_referencia);
   try {
     const res = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'BUSCAR_ANIMALES_VENTA', lineas: lineas }) })).json();
