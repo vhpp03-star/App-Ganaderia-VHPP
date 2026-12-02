@@ -344,14 +344,13 @@
 
 
   <div id="vista-lotes" class="view-section">
-    <div class="header"><h1>Control de Lotes</h1><button onclick="abrirModalNuevoLote()">+ Nuevo Lote</button></div>
+    <div class="header"><h1>Control de Lotes</h1></div>
     <div class="grid-lotes" id="contenedorLotes"><p style="text-align:center; width:100%;">Cargando...</p></div>
   </div>
 
   <div id="vista-compras" class="view-section active">
     <div class="header" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
       <h1>Inventario</h1>
-      <button type="button" onclick="capAbrir()" style="padding:11px 18px;font-size:15px;">+ Nueva compra</button>
     </div>
 
     <div style="background:var(--superficie);padding:15px;border-radius:12px;border:1px solid var(--borde);margin-bottom:14px;">
@@ -398,7 +397,7 @@
   <div id="vista-ubicaciones" class="view-section">
     <div class="header">
       <h1>Ubicaciones</h1>
-      <button id="btnRefrescarUbic" onclick="cargarUbicaciones(true)" style="background-color:#1E1E1F;">Actualizar</button>
+      <button id="btnRefrescarUbic" onclick="cargarUbicaciones(true)" style="background-color:#1E1E1F;">Actualizar pantalla</button>
     </div>
     <div id="ubicAviso"></div>
     <div class="u-resumen" id="ubicResumen"></div>
@@ -412,14 +411,14 @@
 
   <!-- VISTA REPESA DE LEVANTE -->
   <div id="vista-repesa-levante" class="view-section">
-    <div class="header"><h1>Repesa de levante</h1><button type="button" onclick="rpCargar(true)" style="background-color:#1E1E1F;">Actualizar</button></div>
+    <div class="header"><h1>Levante</h1><button type="button" onclick="rpCargar(true)" style="background-color:#1E1E1F;">Actualizar pantalla</button></div>
     <div id="rp-lev"></div>
     <div style="height:90px"></div>
   </div>
 
   <!-- VISTA ENGORDE -->
   <div id="vista-engorde" class="view-section">
-    <div class="header"><h1>Engorde</h1><button type="button" onclick="rpCargar(true)" style="background-color:#1E1E1F;">Actualizar</button></div>
+    <div class="header"><h1>Engorde</h1><button type="button" onclick="rpCargar(true)" style="background-color:#1E1E1F;">Actualizar pantalla</button></div>
     <div id="rp-ini"></div>
     <div id="rp-eng"></div>
     <div style="height:90px"></div>
@@ -507,7 +506,6 @@
   <div id="vista-ventas" class="view-section">
     <div class="header" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
       <h1>Ventas</h1>
-      <button type="button" onclick="vtCargar(true)" class="btn-cancelar" style="padding:9px 16px;">Actualizar</button>
     </div>
 
     <!-- Lista: búsqueda + filtros + chips / tabla de animales vendidos -->
@@ -1461,7 +1459,7 @@
     // Barra de abajo = grupo (Animales / Alimentación; Administrativo se agregará con Gastos).
     // Franja de arriba = pestañas del grupo. Las pantallas (vista-...) no cambian por dentro.
     const GRUPOS = {
-      animales:     { tabs: [['vista-lotes', 'Lotes'], ['vista-compras', 'Inventario'], ['vista-ubicaciones', 'Ubicación'], ['vista-repesa-levante', 'Repesa levante'], ['vista-engorde', 'Engorde'], ['vista-ventas', 'Ventas']] },
+      animales:     { tabs: [['vista-lotes', 'Lotes'], ['vista-compras', 'Inventario'], ['vista-ubicaciones', 'Ubicación'], ['vista-repesa-levante', 'Levante'], ['vista-engorde', 'Engorde'], ['vista-ventas', 'Ventas']] },
       alimentacion: { tabs: [['vista-concentrado', 'Concentrado'], ['vista-alimentacion', 'Alimentación']] },
       administrativo: { tabs: [['vista-gastos', 'Gastos']] }
     };
@@ -2763,7 +2761,7 @@
   const RP_URL = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/pesajes";
   const RP = { datos: null, cargando: false, filas: { lev: [], eng: [], ini: [] }, fecha: { lev: '', eng: '', ini: '' }, corral: 'Corral 1', busca: { lev: '', eng: '' }, lote: { lev: '', eng: '' }, enviando: false, abierto: {}, origen: { lev: 'Manual', eng: 'Manual', ini: 'Manual' } };
   const RP_CFG = {
-    lev: { cont: 'rp-lev', etapa: 'Levante', titulo: 'Repesa de levante', hist: 'Repesas de levante registradas' },
+    lev: { cont: 'rp-lev', etapa: 'Levante', titulo: 'Levante', hist: 'Repesas de levante registradas' },
     eng: { cont: 'rp-eng', etapa: 'Engorde', titulo: 'Repesa de engorde', hist: 'Repesas de engorde registradas' }
   };
   const rpEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -3041,7 +3039,7 @@ function cxAnimales() { return (typeof RP !== 'undefined' && RP.datos && RP.dato
 function cxBajas() { return CX.bajas || []; }
 async function cxCargarBajas() {
   if (CX.bajas) return;
-  try { const r = await cxPost(CX_VERIF, {}); if (r && r.ok) CX.bajas = r.bajas || []; } catch (e) { }
+  try { const r = await cxPost(CX_VERIF, {}); if (r && r.ok) { CX.bajas = r.bajas || []; CX.proximoLote = r.proximoLote || ''; CX.idsUsados = r.idsUsados || []; } } catch (e) { }
 }
 // Parecidos: mismo número con un dígito de diferencia, o uno contenido en el otro (nunca se corrige solo).
 function cxParecidos(x) {
@@ -3195,8 +3193,8 @@ function cxCompraForm() {
     '<div><label style="' + CX_LBL + '">Vendedor</label><input value="' + cxE(c.vendedor) + '" oninput="CX.d.vendedor=this.value" style="' + CX_IN + 'width:100%;"></div>' +
     '<div><label style="' + CX_LBL + '">Modalidad</label>' + cxSel(['Pesado', 'Precio Fijo'], c.modalidad, "CX.d.modalidad=this.value;cxCompraTot()", 'width:100%;') + '</div>' +
     '<div><label style="' + CX_LBL + '">Destino de la compra</label>' + cxSel(CX_DEST, c.destino, "CX.d.destino=this.value", 'width:100%;') + '</div>' +
-    '<div><label style="' + CX_LBL + '">Lote (toda compra va a un lote)</label>' + cxSel([['__nuevo', 'Lote nuevo']].concat(cat.lotes.map(l => [l.lote_id, l.lote_id + ' · ' + (l.nombre || '')])), c.lote, "CX.d.lote=this.value;cxCompraForm()", 'width:100%;') + '</div>' +
-    (c.lote === '__nuevo' ? '<div><label style="' + CX_LBL + '">Nombre del lote nuevo</label><input value="' + cxE(c.loteNombre) + '" oninput="CX.d.loteNombre=this.value" style="' + CX_IN + 'width:100%;"></div>' : '') + '</div>';
+    '<div><label style="' + CX_LBL + '">Nombre del lote (se crea con esta compra)</label>'+'<input value="' + cxE(c.loteNombre) + '" oninput="CX.d.loteNombre=this.value" style="' + CX_IN + 'width:100%;"></div></div>' +
+    '<div style="margin-top:8px;font-size:15px;font-weight:600;">Se creará ' + cxE(CX.proximoLote || 'un lote nuevo') + '</div>';
   h += '<div style="overflow-x:auto;margin-top:12px;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:720px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>#</th><th>Arete origen</th><th>ID interno</th><th>Sexo</th><th>Peso lb</th><th>Precio Q</th><th>Ubicación</th><th>Destino</th><th></th></tr>';
   c.filas.forEach((f, i) => {
     const uopts = [['', '—']].concat(ub.map(u => [u, u])); if (f.ubicacion && !ub.includes(f.ubicacion)) uopts.push([f.ubicacion, '⚠ ' + f.ubicacion + ' (no existe)']);
@@ -3516,7 +3514,9 @@ function cxValidar() {
     if (d.lote === '__nuevo' && !d.loteNombre.trim()) mal.push('Ponle nombre al lote nuevo.');
     if (!d.filas.length) mal.push('No hay animales.');
     d.filas.forEach((f, i) => {
-      if (!(cxNum(f.precio) > 0)) mal.push('Animal ' + (i + 1) + ': falta el precio.');
+      if (!f.arete.trim() && !f.id_interno.trim()) mal.push('Fila ' + (i + 1) + ': el animal necesita arete de origen o, si no tiene, nuestro ID interno.');
+      if (f.id_interno.trim() && ((CX.idsUsados || []).map(cxNz).includes(cxNz(f.id_interno)) || d.filas.some((g, k) => k !== i && g.id_interno.trim() && cxNz(g.id_interno) === cxNz(f.id_interno)))) mal.push('Fila ' + (i + 1) + ': el ID interno ' + f.id_interno.trim() + ' ya existe en otro animal o está repetido en esta compra.');
+      if (!(cxNum(f.precio) > 0)) mal.push('Fila ' + (i + 1) + ': falta el precio.');
       if (d.modalidad === 'Pesado' && !(cxNum(f.peso) > 0)) mal.push('Animal ' + (i + 1) + ': falta el peso (compra pesada).');
       if (f.ubicacion && !(CX.cat && CX.cat.ubicaciones.some(u => u.nombre === f.ubicacion))) mal.push('Animal ' + (i + 1) + ': la ubicación no está en el catálogo.');
     });
@@ -3612,7 +3612,7 @@ function cxListo(r) {
   cxCuerpo('<div style="font-size:18px;font-weight:600;margin-bottom:8px;">Listo</div><div style="white-space:pre-line;margin-bottom:14px;">' + cxE(m + ev) + '</div><button type="button" onclick="cxNueva()" style="' + CX_BTN + 'width:100%;">Capturar otra cosa</button>');
   RP.datos = null; inventarioCompletoCache = null; invAplicar(); CX.cat = null; cxPost(CX_API, { accion: 'CATALOGOS' }).then(c => { if (c && c.ok) CX.cat = c; }).catch(() => { }); cxCargarAnimales();
 }
-function cxNueva() { CX.res = null; CX.tipo = ''; CX.fotos = []; CX.imgs = []; CX.idCap = ''; CX.texto = ''; CX.d = null; CX.aclar = ''; CX.imgsGuardadas = false; CX._conf = false; cxEntrada(); }
+function cxNueva() { CX.bajas = null; CX.res = null; CX.tipo = ''; CX.fotos = []; CX.imgs = []; CX.idCap = ''; CX.texto = ''; CX.d = null; CX.aclar = ''; CX.imgsGuardadas = false; CX._conf = false; cxEntrada(); }
 </script>
 </body>
 </html>
