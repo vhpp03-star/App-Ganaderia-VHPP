@@ -431,6 +431,7 @@
   <div id="vista-concentrado" class="view-section">
     <div class="header"><h1>Transporte</h1></div>
     <div id="trKpi"></div>
+    <div id="trCierres"></div>
 
     <div class="cc-card">
       <h3>Consultar por fechas</h3>
@@ -883,13 +884,13 @@
     // En las versiones de prueba (cualquier enlace que no sea el de la app real) nada se guarda: los guardados se simulan.
     const _fetchReal = window.fetch.bind(window);
     const MODO_PRUEBA = /\.vercel\.app$/.test(location.hostname) && !/^app-ganaderia-vhpp(-vhpp03-3610s-projects|-git-main-vhpp03-3610s-projects)?\.vercel\.app$/.test(location.hostname);
-    const PRUEBA_LECTURA = /^(LISTAR|OBTENER|BUSCAR|TARIFAS_LISTAR|GASTOS_LISTAR|GASTOS_BUSCAR|GASTO_DETALLE|CATALOGOS|VENTAS_LISTAR|COSTOS_ANIMALES|REPARTO_PREVIA|LOGIN|PASSKEY_LOGIN|PASSKEY_LISTAR|VERIFICAR_SESION|CERRAR_SESION|HISTORIAL|CONSULTAR)/;
+    const PRUEBA_LECTURA = /^(LISTAR|OBTENER|BUSCAR|TARIFAS_LISTAR|CUADRE_PREVIA|CUADRE_LISTAR|GASTOS_LISTAR|GASTOS_BUSCAR|GASTO_DETALLE|CATALOGOS|VENTAS_LISTAR|COSTOS_ANIMALES|REPARTO_PREVIA|LOGIN|PASSKEY_LOGIN|PASSKEY_LISTAR|VERIFICAR_SESION|CERRAR_SESION|HISTORIAL|CONSULTAR)/;
     const _fetchOriginal = function (url, o) {
       if (MODO_PRUEBA && o && typeof o.body === 'string') {
         try {
           const c = JSON.parse(o.body), a = c && c.accion;
           if (a && !PRUEBA_LECTURA.test(a)) {
-            if ((a === 'RECTIFICAR_VENTA' && String(url).indexOf('/rectificar') > 0) || ((a === 'RECTIFICAR_VIAJE' || a === 'QUITAR_VIAJE') && String(url).indexOf('/transporte') > 0)) { c.prueba = true; o = Object.assign({}, o, { body: JSON.stringify(c) }); }
+            if ((a === 'RECTIFICAR_VENTA' && String(url).indexOf('/rectificar') > 0) || ((a === 'RECTIFICAR_VIAJE' || a === 'QUITAR_VIAJE' || a === 'CUADRE_CONFIRMAR' || a === 'CUADRE_ANULAR') && String(url).indexOf('/transporte') > 0)) { c.prueba = true; o = Object.assign({}, o, { body: JSON.stringify(c) }); }
             else return Promise.resolve(new Response(JSON.stringify({ ok: true, prueba: true, mensaje: 'MODO PRUEBA: no se guardó nada.', idVenta: 'Venta-PRUEBA' }), { headers: { 'Content-Type': 'application/json' } }));
           }
         } catch (e) { }
@@ -1626,6 +1627,7 @@
       else if (g.nivel) h += '<dt>Reparto</dt><dd>' + gxEsc(g.nivel) + (g.destino ? ' · ' + gxEsc(g.destino) : '') + ' <a href="#" onclick="gxVerAnimales(\'' + g.id + '\'); return false;">ver animales</a><div id="gxAn-' + g.id + '"></div></dd>';
       else h += '<dt>Reparto</dt><dd style="color:var(--apagado)">No se reparte entre animales</dd>';
       if (g.notas) h += '<dt>Notas</dt><dd>' + gxEsc(g.notas) + '</dd>';
+      if (g.origen === 'Transporte') h += '<dt>Cierre</dt><dd><a href="#" onclick="trVerCierreGasto(\'' + g.id + '\'); return false;">ver detalle del cierre (viajes)</a></dd>';
       if (g.anulado) h += '<dt>Anulado</dt><dd>' + gxEsc(g.motivo) + '</dd>';
       h += '<dt>Pagado</dt><dd>' + gxQ(g.pagado) + ' de ' + gxQ(g.monto) + '</dd></dl>';
       if (g.pagos.length) {
@@ -1640,7 +1642,7 @@
         if (g.origen === 'Compra') h += '<button type="button" class="gx-btn-sec" onclick="gxEditarProveedor(\'' + g.id + '\')">Editar proveedor</button>';
         if (g.saldo > 0) h += '<button type="button" onclick="gxAbrirPago(\'' + g.id + '\')">Registrar pago</button>';
         if (!g.facturaUrl) h += '<button type="button" class="gx-btn-sec" onclick="gxAdjuntar(\'gasto\',\'' + g.id + '\')">Adjuntar foto de factura</button>';
-        h += '<button type="button" class="gx-peligro" onclick="gxAnular(\'gasto\',\'' + g.id + '\')">Anular gasto</button></div>';
+        if (g.origen === 'Transporte') h += '<div class="gx-sub" style="width:100%">Para anular este gasto, anula su cierre en Alimentación › Transporte.</div></div>'; else h += '<button type="button" class="gx-peligro" onclick="gxAnular(\'gasto\',\'' + g.id + '\')">Anular gasto</button></div>';
       }
       return h + '</div>';
     }
@@ -1993,7 +1995,7 @@
         trPintarDestinos();
         ccAtajo('mes', true);
       }
-      ccConsultar(); trTarifas();
+      ccConsultar(); trTarifas(); trCierresCargar();
     }
     function trPintarDestinos() {
       document.getElementById('ccDestinos').innerHTML = trDestinos.map(d => '<button type="button" class="' + (trDestino === d ? 'on' : '') + '" aria-pressed="' + (trDestino === d) + '" onclick="trDestino=\'' + d + '\';trPintarDestinos()" style="flex:1;padding:12px;">' + (trDestino === d ? '✓ ' : '') + ccEsc(d) + '</button>').join('');
@@ -2035,11 +2037,10 @@
       if (!ccViajes.length) { document.getElementById('trKpi').innerHTML = ''; cont.innerHTML = '<div class="cc-card"><div class="cc-vacio">No hay viajes de concentrado en estas fechas.</div></div>'; return; }
       const c = ccCalcular(), kp = (t, v) => '<div style="background:var(--superficie2,#111);border:1px solid var(--borde,#2B2B2B);border-radius:10px;padding:10px 12px;"><div style="font-size:11px;color:#9A9A9A;">' + t + '</div><div style="font-size:18px;font-weight:600;">' + v + '</div></div>';
       document.getElementById('trKpi').innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px;">' + kp('Viajes', ccViajes.length) + kp('Quintales', c.total + ' qq') + kp('Concentrado', trQ(c.conc)) + kp('Fletes', trQ(c.flete)) + '</div>';
-      let h = '<div class="cc-card"><h3>Viajes · ' + ccEsc(ccRangoTexto()) + '</h3><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:640px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>Viaje</th><th>Fecha</th><th>Destino</th><th>Quintales</th><th style="text-align:right;">Concentrado</th><th style="text-align:right;">Flete</th><th>Gastos</th><th></th></tr>';
+      let h = '<div class="cc-card"><h3>Viajes · ' + ccEsc(ccRangoTexto()) + '</h3><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:640px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>Viaje</th><th>Fecha</th><th>Destino</th><th>Quintales</th><th style="text-align:right;">Concentrado</th><th style="text-align:right;">Flete</th><th>Cierres</th><th></th></tr>';
       ccViajes.forEach(v => {
-        const col = v.estadoPago === 'Pagado' ? '#6EE7B7' : v.estadoPago === 'Parcial' ? '#E3B341' : '#F5B544';
         h += '<tr style="border-top:1px solid #2B2B2B;vertical-align:top;"><td style="padding:7px 4px 7px 0;">' + ccEsc(v.id) + '<div style="font-size:11px;color:#9A9A9A;">' + ccEsc(v.usuario) + (v.nota ? ' · ' + ccEsc(v.nota) : '') + '</div></td><td>' + trF(v.fecha) + '</td><td>' + ccEsc(v.destino) + '</td><td>' + v.lineas.map(l => l.qq + ' ' + ccEsc(l.tipo)).join('<br>') + '</td>' +
-          '<td style="text-align:right;">' + trQ(v.concentrado) + (v.sinPrecio && v.sinPrecio.length ? '<div style="font-size:11px;color:#E3B341;">falta precio: ' + ccEsc(v.sinPrecio.join(', ')) + '</div>' : '') + '</td><td style="text-align:right;">' + trQ(v.flete) + '</td><td style="color:' + col + ';font-size:12px;">' + ccEsc(v.estadoPago || '—') + '</td>' +
+          '<td style="text-align:right;">' + trQ(v.concentrado) + (v.sinPrecio && v.sinPrecio.length ? '<div style="font-size:11px;color:#E3B341;">falta precio: ' + ccEsc(v.sinPrecio.join(', ')) + '</div>' : '') + '</td><td style="text-align:right;">' + trQ(v.flete) + '</td><td style="font-size:12px;">' + trChips(v) + '</td>' +
           '<td><button type="button" onclick="trRectForm(\'' + v.id + '\')" style="padding:5px 9px;font-size:12px;">Rectificar</button></td></tr>';
       });
       h += '</table></div></div><div class="cc-card"><h3>Resumen por tipo</h3>';
@@ -2102,13 +2103,219 @@
           if (r.prueba) { msg.className = 'cc-msg ok'; msg.textContent = 'Prueba terminada: no se guardó nada.'; return; }
           const x = r.resultados && r.resultados[0];
           if (r.error || !x || x.estado === 'rechazado') { msg.className = 'cc-msg err'; msg.textContent = (r.error || (x && x.error) || 'No se pudo guardar.'); return; }
-          msg.className = 'cc-msg ok'; msg.textContent = 'Guardado como ' + x.idIngreso + '. Se crearon sus gastos de concentrado y flete.' + (x.sinPrecio && x.sinPrecio.length ? ' Ojo: falta precio de ' + x.sinPrecio.join(', ') + ' en el tarifario.' : '');
+          msg.className = 'cc-msg ok'; msg.textContent = 'Guardado como ' + x.idIngreso + '. Queda por cerrar en los cierres de concentrado y de fletes.' + (x.sinPrecio && x.sinPrecio.length ? ' Falta precio de ' + x.sinPrecio.join(', ') + ' en el tarifario (se puede cargar después, pero hace falta para cerrar el concentrado).' : '') + (x.atrasado ? ' ⚠ Esa fecha cae en un periodo ya cerrado: el viaje queda como atrasado.' : '');
           for (let i = 0; i < CC_TIPOS.length; i++) document.getElementById('ccQq' + i).value = '';
           document.getElementById('ccNota').value = ''; trDestino = null; trPintarDestinos();
           if (ccRango && fecha >= ccRango.desde && fecha <= ccRango.hasta) ccConsultar();
+          trCierresCargar();
         })
         .catch(() => { msg.className = 'cc-msg err'; msg.textContent = 'No se pudo guardar. Revisa tu internet y la lista antes de reintentar.'; })
         .finally(() => { ccGuardando = false; btn.disabled = false; btn.textContent = 'Guardar viaje'; });
+    }
+
+    // ---------- Cierres: concentrado con el proveedor y fletes con el fletero ----------
+    let trPrev = { Concentrado: null, Flete: null }, trCierres_ = [], trCz = null, trExtra = [];
+    function ccRefrescar() { ccConsultar(); trCierresCargar(); }
+    function trChips(v) {
+      const c = v.cuadres || {}, st = 'display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;margin:1px 3px 1px 0;border:1px solid ';
+      const chip = (t, id) => '<span style="' + st + (id ? '#2F5D46;color:#6EE7B7' : '#5A4A1E;color:#E3B341') + ';">' + t + (id ? ' ✓' : ' pendiente') + '</span>';
+      return chip('Concentrado', c.concentrado) + '<br>' + chip('Flete', c.flete) + (v.atrasado ? '<br><span style="' + st + '#7A3A1E;color:#FCA5A5;">⚠ atrasado</span>' : '');
+    }
+    function trCierresCargar() {
+      const el = document.getElementById('trCierres'); if (!el) return;
+      Promise.all([cxPost(TR_URL, { accion: 'CUADRE_PREVIA', tipo: 'Concentrado' }), cxPost(TR_URL, { accion: 'CUADRE_PREVIA', tipo: 'Flete' }), cxPost(TR_URL, { accion: 'CUADRE_LISTAR' })])
+        .then(([a, b, l]) => {
+          const err = a.error || b.error || l.error;
+          if (err) { el.innerHTML = '<div class="cc-card"><div class="cc-vacio">' + ccEsc(err) + '</div></div>'; return; }
+          trPrev.Concentrado = a; trPrev.Flete = b; trCierres_ = l.cierres || []; trCierresPintar();
+        })
+        .catch(() => { el.innerHTML = '<div class="cc-card"><div class="cc-vacio">No se pudieron cargar los cierres. Revisa tu internet.</div></div>'; });
+    }
+    function trBloqueCierre(t) {
+      const p = trPrev[t], tit = t === 'Concentrado' ? 'Cierre de concentrado' : 'Cierre de fletes', quien = t === 'Concentrado' ? 'Se cuadra con el proveedor del alimento' : 'Se cuadra con el fletero';
+      let b = '<div class="cc-card" style="margin:0;"><h3 style="margin-top:0;">' + tit + '</h3><div style="font-size:12px;color:#9A9A9A;margin:-6px 0 8px;">' + quien + '</div>';
+      if (!p.desde) b += '<div class="cc-vacio">Todavía no hay viajes registrados.</div>';
+      else {
+        b += '<div style="font-size:13px;color:#9A9A9A;">Por cerrar desde ' + trF(p.desde) + (p.ultimoCierre ? ' · último cierre hasta ' + trF(p.ultimoCierre) : ' · primer cierre') + '</div>';
+        if (p.nViajes) {
+          b += '<div style="font-size:20px;font-weight:600;margin:6px 0;">' + trQ(p.total) + '</div><div style="font-size:13px;">' + p.nViajes + (p.nViajes === 1 ? ' viaje' : ' viajes') + ' · ' + p.qq + ' qq hasta hoy</div>';
+          if (t === 'Concentrado' && p.sinPrecio.length) b += '<div style="font-size:12px;color:#E3B341;margin-top:4px;">Falta precio de: ' + ccEsc([...new Set(p.sinPrecio.map(x => x.tipo))].join(', ')) + '</div>';
+        } else b += '<div class="cc-vacio" style="padding:8px 0;">No hay viajes por cerrar.</div>';
+      }
+      return b + '<button type="button" onclick="trCierre(\'' + t + '\')" ' + (p.nViajes ? '' : 'disabled ') + 'style="width:100%;padding:11px;margin-top:10px;">Revisar y cerrar</button></div>';
+    }
+    function trCierresPintar() {
+      const el = document.getElementById('trCierres'); if (!el) return;
+      const atr = {};
+      ['Concentrado', 'Flete'].forEach(t => ((trPrev[t] && trPrev[t].atrasados) || []).forEach(x => { (atr[x.id] = atr[x.id] || Object.assign({ en: [] }, x)).en.push(t); }));
+      const ids = Object.keys(atr).sort();
+      let h = '';
+      if (ids.length) {
+        h += '<div class="cc-card" style="border-color:#7A5A1E;"><h3 style="color:#E3B341;margin-top:0;">⚠ Viajes atrasados</h3><div style="font-size:13px;color:#C9C9C9;margin-bottom:8px;">Entraron con fecha de un periodo que ya cerraste y no se meten solos en ningún cierre. Consúltalo con el fletero: rectifica la fecha para que caiga en un periodo abierto, o quítalo si ya estaba incluido.</div>' +
+          ids.map(id => { const x = atr[id]; return '<div style="border:1px solid #2B2B2B;border-radius:10px;padding:9px 11px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><div><b>' + ccEsc(id) + '</b> · ' + trF(x.fecha) + ' · ' + ccEsc(x.destino) + ' · ' + x.qq + ' qq<div style="font-size:12px;color:#9A9A9A;">Fuera del cierre de: ' + x.en.map(t => t === 'Flete' ? 'fletes' : 'concentrado').join(' y ') + (x.usuario ? ' · lo registró ' + ccEsc(x.usuario) : '') + '</div></div><button type="button" onclick="trRectAtrasado(\'' + id + '\',\'' + x.fecha + '\')" style="padding:6px 12px;font-size:13px;">Rectificar o quitar</button></div>'; }).join('') + '</div>';
+      }
+      h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px;">' + ['Concentrado', 'Flete'].map(trBloqueCierre).join('') + '</div>';
+      const ult = {}; trCierres_.forEach(c => { if (!c.anulado && !ult[c.tipo]) ult[c.tipo] = c.id; });
+      h += '<div class="cc-card"><h3 style="margin-top:0;">Cierres hechos</h3>' + (trCierres_.length ? trCierres_.slice(0, 20).map(c => {
+        const col = c.estado === 'Pagado' ? '#6EE7B7' : c.estado === 'Parcial' ? '#E3B341' : c.estado === 'Anulado' ? '#9A9A9A' : '#F5B544';
+        return '<div style="border:1px solid #2B2B2B;border-radius:10px;padding:9px 11px;margin-bottom:6px;' + (c.anulado ? 'opacity:.55;' : '') + '"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><b>' + ccEsc(c.id) + '</b> · ' + (c.tipo === 'Flete' ? 'Fletes' : 'Concentrado') + '<div style="font-size:13px;color:#9A9A9A;">' + trF(c.desde) + ' al ' + trF(c.hasta) + ' · ' + c.viajes + (c.viajes === 1 ? ' viaje' : ' viajes') + '</div></div><div style="text-align:right;"><b>' + trQ(c.total) + '</b><div style="font-size:12px;color:' + col + ';">' + ccEsc(c.estado) + ' · ' + ccEsc(c.gastoId || '') + '</div></div></div>' +
+          '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;"><button type="button" onclick="trCierreDetalle(\'' + c.id + '\')" style="padding:5px 11px;font-size:12px;">Ver detalle</button>' + (ult[c.tipo] === c.id ? '<button type="button" class="sec" onclick="trCierreAnularForm(\'' + c.id + '\')" style="padding:5px 11px;font-size:12px;color:#FCA5A5;">Anular cierre</button>' : '') + '</div></div>';
+      }).join('') : '<div class="cc-vacio">Todavía no has cerrado ningún periodo.</div>') + '</div>';
+      el.innerHTML = h;
+    }
+    function trRectAtrasado(id, fecha) {
+      cxPost(TR_URL, { accion: 'LISTAR_CONCENTRADO', desde: fecha, hasta: fecha }).then(r => {
+        if (r.error) { alert(r.error); return; }
+        trExtra = r.viajes || []; trRectForm(id);
+      }).catch(() => alert('No se pudo cargar el viaje. Revisa tu internet.'));
+    }
+
+    // Detalle de un cierre (también se abre desde Gastos)
+    function trCierreHtml(c) {
+      const d = c.detalle || {}, esF = c.tipo === 'Flete';
+      let h = '<h3 style="margin:0 0 4px;">' + (esF ? 'Fletes' : 'Concentrado') + ' del ' + trF(c.desde) + ' al ' + trF(c.hasta) + '</h3><div style="font-size:13px;color:#9A9A9A;margin-bottom:10px;">' + ccEsc(c.id) + ' · gasto ' + ccEsc(c.gastoId || '') + ' · cerrado por ' + ccEsc(c.usuario || '') + (c.anulado ? ' · ANULADO: ' + ccEsc(c.motivo) : '') + '</div>';
+      h += '<div style="font-size:22px;font-weight:600;">' + trQ(c.total) + '</div><div style="font-size:13px;color:#9A9A9A;margin-bottom:8px;">' + c.viajes + (c.viajes === 1 ? ' viaje' : ' viajes') + ' · ' + (d.qq || 0) + ' qq · ' + ccEsc(c.estado) + (c.pagado ? ' · pagado ' + trQ(c.pagado) : '') + '</div>';
+      if (c.totalProveedor !== null && c.totalProveedor !== undefined) {
+        const dif = Math.round((c.totalProveedor - c.total) * 100) / 100;
+        h += '<div style="font-size:13px;margin-bottom:8px;color:' + (dif ? '#E3B341' : '#6EE7B7') + ';">' + (esF ? 'Total según el fletero' : 'Total según el proveedor') + ': ' + trQ(c.totalProveedor) + (dif ? ' · diferencia ' + trQ(dif) : ' · coincide') + '</div>';
+      }
+      h += esF
+        ? (d.porDestino || []).map(x => '<div class="cc-res-fila"><span>' + ccEsc(x.destino) + '</span><b>' + x.viajes + (x.viajes === 1 ? ' viaje' : ' viajes') + ' · ' + trQ(x.monto) + '</b></div>').join('')
+        : (d.porTipo || []).map(x => '<div class="cc-res-fila"><span>' + ccEsc(x.tipo) + '</span><b>' + x.qq + ' qq · ' + trQ(x.monto) + '</b></div>').join('');
+      h += '<div class="cc-lbl" style="margin-top:12px;">Detalle de viajes</div><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:420px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>Viaje</th><th>Fecha</th><th>Destino</th><th>' + (esF ? 'Quintales' : 'Concentrado') + '</th><th style="text-align:right;">Monto</th></tr>';
+      (d.viajes || []).forEach(v => {
+        h += '<tr style="border-top:1px solid #2B2B2B;vertical-align:top;"><td style="padding:5px 4px 5px 0;">' + ccEsc(v.id) + '</td><td>' + trF(v.fecha) + '</td><td>' + ccEsc(v.destino) + '</td><td>' +
+          (esF ? v.qq + ' qq' : (v.lineas || []).map(l => l.qq + ' ' + ccEsc(l.tipo) + ' × ' + trQ(l.precio)).join('<br>')) + '</td><td style="text-align:right;">' + trQ(v.monto) + '</td></tr>';
+      });
+      return h + '</table></div>';
+    }
+    function trCierreDetalle(id) {
+      const c = trCierres_.find(x => x.id === id); if (!c) return;
+      trModal(trCierreHtml(c) + '<button type="button" class="sec" onclick="trCerrar()" style="width:100%;padding:12px;margin-top:12px;">Cerrar</button>');
+    }
+    function trVerCierreGasto(gastoId) {
+      cxPost(TR_URL, { accion: 'CUADRE_LISTAR', gastoId: gastoId }).then(r => {
+        const c = r && r.cierres && r.cierres[0];
+        if (!c) { alert((r && r.error) || 'No se encontró el cierre de este gasto.'); return; }
+        trModal(trCierreHtml(c) + '<button type="button" class="sec" onclick="trCerrar()" style="width:100%;padding:12px;margin-top:12px;">Cerrar</button>');
+      }).catch(() => alert('No se pudo cargar el detalle. Revisa tu internet.'));
+    }
+    function trCierreAnularForm(id) {
+      trModal('<h3 style="margin:0 0 6px;">Anular cierre ' + ccEsc(id) + '</h3><div style="font-size:13px;color:#C9C9C9;margin-bottom:10px;">El gasto del cierre queda anulado y sus viajes vuelven a quedar por cerrar. No se puede si el gasto ya tiene pagos: anula primero esos pagos.</div>' +
+        '<label class="cc-lbl">Motivo</label><input type="text" id="trAnM" maxlength="200" style="' + TR_IN + '">' +
+        '<label class="cc-lbl" style="margin-top:10px;display:block;">Tu PIN de 6 números</label><input type="password" id="trPin" inputmode="numeric" maxlength="6" style="' + TR_IN + '"><div class="cc-msg" id="trMsg"></div>' +
+        '<div style="display:flex;gap:10px;margin-top:12px;"><button type="button" class="sec" onclick="trCerrar()" style="flex:1;padding:12px;">Cancelar</button><button type="button" id="trOk" onclick="trCierreAnular(\'' + id + '\')" style="flex:1;padding:12px;">Anular cierre</button></div>');
+    }
+    function trCierreAnular(id) {
+      const msg = document.getElementById('trMsg'), pin = document.getElementById('trPin').value.trim(), mot = document.getElementById('trAnM').value.trim(); msg.className = 'cc-msg err';
+      if (mot.length < 3) { msg.textContent = 'Escribe el motivo.'; return; } if (!/^\d{6}$/.test(pin)) { msg.textContent = 'Escribe tu PIN de 6 números.'; return; }
+      const b = document.getElementById('trOk'); b.disabled = true;
+      cxPost(TR_URL, { accion: 'CUADRE_ANULAR', pin: pin, cuadreId: id, motivo: mot })
+        .then(r => { if (r.error) { msg.textContent = r.error; return; } msg.className = 'cc-msg ok'; msg.textContent = r.prueba ? 'Prueba terminada: no se anuló nada.' : r.mensaje; if (!r.prueba) { ccRefrescar(); setTimeout(trCerrar, 1500); } })
+        .catch(() => { msg.textContent = 'No se pudo anular. Revisa tu internet.'; }).finally(() => { b.disabled = false; });
+    }
+
+    // Revisar y confirmar un cierre
+    function trCierre(tipo) {
+      trCz = { tipo: tipo, hasta: ccIso(new Date()), idCap: 'CUA' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), estado: '', pago: { fecha: '', monto: '', forma: '', banco: '', referencia: '', foto: null }, totalProv: '', factura: '', vence: '', prev: null, enviando: false };
+      trModal('<div id="trCzC" class="cc-vacio">Cargando…</div>');
+      trCzCargar();
+    }
+    function trCzCargar() {
+      const z = trCz;
+      cxPost(TR_URL, { accion: 'CUADRE_PREVIA', tipo: z.tipo, hasta: z.hasta }).then(r => {
+        if (trCz !== z) return;
+        if (r.error) { trModal('<div class="cc-msg err" style="display:block;">' + ccEsc(r.error) + '</div><button type="button" class="sec" onclick="trCerrar()" style="width:100%;padding:12px;margin-top:12px;">Cerrar</button>'); return; }
+        z.prev = r; trCzPintar();
+      }).catch(() => { trModal('<div class="cc-msg err" style="display:block;">No se pudo cargar. Revisa tu internet.</div><button type="button" class="sec" onclick="trCerrar()" style="width:100%;padding:12px;margin-top:12px;">Cerrar</button>'); });
+    }
+    function trCzPintar() {
+      const z = trCz, p = z.prev, esF = z.tipo === 'Flete', nom = esF ? 'fletes' : 'concentrado', quien = esF ? 'el fletero' : 'el proveedor';
+      let h = '<h3 style="margin:0 0 8px;">Cierre de ' + nom + '</h3>';
+      if (!p.desde || p.hasta < p.desde) {
+        h += '<div style="font-size:14px;color:#C9C9C9;">No hay periodo por cerrar' + (p.desde ? '. El próximo cierre empieza el ' + trF(p.desde) + ' y todavía no llega esa fecha' : '') + '.</div><button type="button" class="sec" onclick="trCerrar()" style="width:100%;padding:12px;margin-top:12px;">Cerrar</button>';
+        trModal(h); return;
+      }
+      h += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;">Del <b>' + trF(p.desde) + '</b> al <input type="date" id="trCzH" value="' + ccEsc(z.hasta) + '" min="' + ccEsc(p.desde) + '" max="' + ccIso(new Date()) + '" onchange="trCz.hasta=this.value||trCz.hasta;trCzCargar()" style="' + TR_IN + 'width:auto;"></div>' +
+        '<div style="font-size:12px;color:#9A9A9A;margin:4px 0 10px;">El inicio lo pone la app: es el día siguiente al último cierre. Solo eliges hasta dónde cierras.</div>';
+      if (!p.nViajes) {
+        h += '<div class="cc-vacio">No hay viajes entre esas fechas.</div><button type="button" class="sec" onclick="trCerrar()" style="width:100%;padding:12px;margin-top:12px;">Cerrar</button>';
+        trModal(h); return;
+      }
+      const falta = !esF && p.sinPrecio && p.sinPrecio.length ? [...new Set(p.sinPrecio.map(x => x.tipo))] : [];
+      h += (esF ? (p.porDestino || []).map(x => '<div class="cc-res-fila"><span>' + ccEsc(x.destino) + '</span><b>' + x.viajes + (x.viajes === 1 ? ' viaje' : ' viajes') + ' · ' + trQ(x.monto) + '</b></div>').join('')
+              : (p.porTipo || []).map(x => '<div class="cc-res-fila"><span>' + ccEsc(x.tipo) + '</span><b>' + x.qq + ' qq · ' + (x.sinPrecio ? '<span style="color:#E3B341;">sin precio</span>' : trQ(x.monto)) + '</b></div>').join('')) +
+        '<div class="cc-res-total"><span>TOTAL · ' + p.nViajes + (p.nViajes === 1 ? ' viaje' : ' viajes') + ' · ' + p.qq + ' qq</span><b>' + trQ(p.total) + '</b></div>';
+      if (falta.length) h += '<div class="cc-msg err" style="display:block;margin-top:8px;">Falta el precio de ' + ccEsc(falta.join(', ')) + '. Cárgalo en el tarifario ("Cambiar precio", con fecha de inicio igual o anterior al viaje) y vuelve a abrir el cierre. Los viajes se quedan guardados.</div>';
+      h += '<details style="margin-top:10px;"><summary style="cursor:pointer;font-size:13px;color:#9A9A9A;">Ver los ' + p.nViajes + ' viajes del periodo</summary><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:380px;margin-top:6px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>Viaje</th><th>Fecha</th><th>Destino</th><th style="text-align:right;">qq</th><th style="text-align:right;">Monto</th></tr>' +
+        p.viajes.map(v => '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:4px 4px 4px 0;">' + ccEsc(v.id) + '</td><td>' + trF(v.fecha) + '</td><td>' + ccEsc(v.destino) + '</td><td style="text-align:right;">' + v.qq + '</td><td style="text-align:right;">' + (v.monto == null ? '—' : trQ(v.monto)) + '</td></tr>').join('') + '</table></div>' +
+        '<div style="font-size:12px;color:#9A9A9A;margin-top:4px;">Si algo no cuadra, cierra esta ventana y rectifica el viaje antes de cerrar.</div></details>';
+      h += '<div style="margin-top:12px;border-top:1px solid #2B2B2B;padding-top:10px;"><label class="cc-lbl">Total según ' + quien + ' (Q), para comparar</label><input type="number" step="0.01" id="trCzTP" value="' + ccEsc(z.totalProv) + '" oninput="trCz.totalProv=this.value;trCzDif()" style="' + TR_IN + '"><div id="trCzDif" style="font-size:13px;margin-top:4px;"></div>' +
+        '<label class="cc-lbl" style="margin-top:8px;display:block;">' + (esF ? 'Número de recibo (opcional)' : 'Número de factura (opcional)') + '</label><input type="text" maxlength="60" value="' + ccEsc(z.factura) + '" oninput="trCz.factura=this.value" style="' + TR_IN + '"></div>' +
+        '<div style="margin-top:12px;border-top:1px solid #2B2B2B;padding-top:10px;"><div style="font-size:15px;font-weight:600;margin-bottom:6px;">Cuenta del gasto · ' + trQ(p.total) + '</div><div id="trCzCuenta"></div></div>' +
+        '<div class="cc-msg" id="trMsg"></div>' +
+        '<div style="display:flex;gap:10px;margin-top:12px;"><button type="button" class="sec" onclick="trCerrar()" style="flex:1;padding:12px;">Cancelar</button><button type="button" id="trOk" onclick="trCzConfirmar()" ' + (falta.length ? 'disabled ' : '') + 'style="flex:1;padding:12px;">Confirmar y enviar a Gastos</button></div>';
+      trModal(h); trCzCuenta(); trCzDif();
+    }
+    function trCzDif() {
+      const z = trCz, e = document.getElementById('trCzDif'); if (!e || !z.prev) return;
+      if (z.totalProv === '' || isNaN(parseFloat(z.totalProv))) { e.textContent = ''; return; }
+      const dif = Math.round((parseFloat(z.totalProv) - z.prev.total) * 100) / 100;
+      e.style.color = dif ? '#E3B341' : '#6EE7B7';
+      e.textContent = dif ? 'Diferencia de ' + trQ(dif) + ': ' + (z.tipo === 'Flete' ? 'el fletero' : 'el proveedor') + ' dice ' + trQ(z.totalProv) + ' y la app suma ' + trQ(z.prev.total) + '. Revisa antes de cerrar.' : 'Coincide con lo que suma la app.';
+    }
+    function trCzCuenta() {
+      const z = trCz, e = document.getElementById('trCzCuenta'); if (!e) return;
+      const o = z.pago, f = o.forma, total = z.prev.total, L = 'font-size:12px;color:#9A9A9A;display:block;margin-bottom:3px;', hoy = ccIso(new Date());
+      let h = '<label class="cc-lbl">¿Cómo está esta cuenta?</label><select style="' + TR_IN + '" onchange="trCz.estado=this.value;trCzCuenta()">' + [['', 'Elegir…'], ['pendiente', 'Pendiente de pago'], ['completa', 'Pagada completa'], ['parcial', 'Pago parcial']].map(x => '<option value="' + x[0] + '"' + (z.estado === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>';
+      if (z.estado === 'completa' || z.estado === 'parcial') {
+        h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px;">' +
+          '<div><label style="' + L + '">Fecha del pago</label><input type="date" value="' + (o.fecha || hoy) + '" max="' + hoy + '" oninput="trCz.pago.fecha=this.value" style="' + TR_IN + '"></div>' +
+          '<div><label style="' + L + '">Monto pagado (Q)</label>' + (z.estado === 'parcial' ? '<input type="number" step="0.01" value="' + ccEsc(o.monto) + '" oninput="trCz.pago.monto=this.value" style="' + TR_IN + '">' : '<div style="padding:10px 0;font-weight:600;">' + trQ(total) + '</div>') + '</div>' +
+          '<div><label style="' + L + '">Forma de pago</label><select style="' + TR_IN + '" onchange="trCz.pago.forma=this.value;trCzCuenta()">' + ['', 'Transferencia', 'Tarjeta', 'Cheque', 'Efectivo'].map(x => '<option value="' + x + '"' + (f === x ? ' selected' : '') + '>' + (x || 'Elegir…') + '</option>').join('') + '</select></div>' +
+          (f === 'Transferencia' || f === 'Cheque' ? '<div><label style="' + L + '">Banco</label><input value="' + ccEsc(o.banco) + '" oninput="trCz.pago.banco=this.value" style="' + TR_IN + '"></div>' : '') +
+          (f === 'Cheque' ? '<div><label style="' + L + '">Número de cheque</label><input value="' + ccEsc(o.referencia) + '" oninput="trCz.pago.referencia=this.value" style="' + TR_IN + '"></div>' : f === 'Transferencia' ? '<div><label style="' + L + '">Referencia (opcional)</label><input value="' + ccEsc(o.referencia) + '" oninput="trCz.pago.referencia=this.value" style="' + TR_IN + '"></div>' : '') + '</div>';
+        if (f) h += '<div style="margin-top:8px;"><label style="' + L + '">' + (f === 'Tarjeta' ? 'Foto del voucher' : f === 'Cheque' ? 'Foto del cheque' : f === 'Efectivo' ? 'Foto del recibo' : 'Foto del comprobante') + '</label><input type="file" accept="image/*,application/pdf" onchange="trCzFoto(this)" style="font-size:13px;"><div style="font-size:12px;margin-top:4px;color:' + (o.foto ? '#8FBF8F' : '#D9A441') + ';">' + (o.foto ? '✓ Foto lista: ' + ccEsc(o.foto.nombre) : 'Falta el comprobante. Puedes cerrar ahora y adjuntarlo después, pero queda marcado como "falta comprobante".') + '</div></div>';
+      }
+      if (z.estado === 'pendiente' || z.estado === 'parcial') h += '<div style="margin-top:8px;"><label style="' + L + '">Vence el (opcional)</label><input type="date" value="' + ccEsc(z.vence) + '" oninput="trCz.vence=this.value" style="' + TR_IN + 'width:auto;"></div>';
+      e.innerHTML = h;
+    }
+    async function trCzFoto(inp) {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      try {
+        const r = f.type === 'application/pdf' ? await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok({ tipo: f.type, datos: fr.result }); fr.onerror = no; fr.readAsDataURL(f); }) : await capReducir(f);
+        trCz.pago.foto = { tipo: r.tipo, datos: r.datos, nombre: f.name };
+      } catch (e) { alert('No se pudo leer la foto.'); }
+      trCzCuenta();
+    }
+    function trCzConfirmar() {
+      const z = trCz, p = z.prev, msg = document.getElementById('trMsg'), o = z.pago; msg.className = 'cc-msg err';
+      if (z.enviando) return;
+      if (!z.estado) { msg.textContent = 'Elige cómo está la cuenta: pendiente, pagada completa o pago parcial.'; return; }
+      let pago = null;
+      if (z.estado === 'completa' || z.estado === 'parcial') {
+        const monto = z.estado === 'completa' ? p.total : parseFloat(o.monto);
+        if (!(monto > 0)) { msg.textContent = 'Escribe el monto pagado.'; return; }
+        if (monto > p.total + 0.005) { msg.textContent = 'El pago no puede ser mayor que el total del cierre.'; return; }
+        if (z.estado === 'parcial' && monto >= p.total) { msg.textContent = 'Si pagaste todo, elige "Pagada completa".'; return; }
+        if (!o.forma) { msg.textContent = 'Elige la forma de pago.'; return; }
+        if ((o.forma === 'Transferencia' || o.forma === 'Cheque') && !o.banco.trim()) { msg.textContent = 'Escribe el banco.'; return; }
+        if (o.forma === 'Cheque' && !o.referencia.trim()) { msg.textContent = 'Escribe el número de cheque.'; return; }
+        pago = { fecha: o.fecha || ccIso(new Date()), monto: monto, forma: o.forma, banco: o.banco.trim(), referencia: o.referencia.trim(), foto: o.foto };
+      }
+      const tp = z.totalProv === '' ? null : parseFloat(z.totalProv);
+      if (tp !== null && !isNaN(tp) && Math.abs(tp - p.total) > 0.005 && !confirm('El total que escribiste (' + trQ(tp) + ') no coincide con lo que suma la app (' + trQ(p.total) + ').\n\n¿Cerrar de todos modos con el total de la app?')) return;
+      if (!confirm('¿Confirmar el cierre de ' + (z.tipo === 'Flete' ? 'fletes' : 'concentrado') + ' del ' + trF(p.desde) + ' al ' + trF(z.hasta) + ' por ' + trQ(p.total) + '?\n\nSe generará el gasto y estos viajes ya no volverán a entrar en otro cierre.')) return;
+      z.enviando = true; const b = document.getElementById('trOk'); b.disabled = true; b.textContent = 'Guardando…';
+      cxPost(TR_URL, { accion: 'CUADRE_CONFIRMAR', idCaptura: z.idCap, tipo: z.tipo, hasta: z.hasta, totalProveedor: tp !== null && !isNaN(tp) ? tp : '', pago: pago, vence: z.vence, factura: z.factura.trim() })
+        .then(r => {
+          if (r.error) { msg.textContent = r.error; return; }
+          msg.className = 'cc-msg ok';
+          msg.textContent = r.prueba ? 'Prueba terminada: no se guardó nada.' : r.mensaje + (r.faltaComprobante ? ' Falta adjuntar el comprobante del pago (se puede hacer desde Gastos).' : '') + (r.avisoPago ? ' Ojo: el gasto se guardó, pero el pago no: ' + r.avisoPago : '');
+          if (!r.prueba) { ccRefrescar(); setTimeout(trCerrar, r.faltaComprobante || r.avisoPago ? 3500 : 1800); }
+        })
+        .catch(() => { msg.textContent = 'No se pudo confirmar. Revisa tu internet y la lista de cierres antes de reintentar.'; })
+        .finally(() => { z.enviando = false; b.disabled = false; b.textContent = 'Confirmar y enviar a Gastos'; });
     }
 
     // ---------- Tarifario ----------
@@ -2157,14 +2364,16 @@
         if (r.error) { el.textContent = r.error; return; }
         ccViajes = r.viajes || []; ccRango = { desde: ccIso(d), hasta: ccIso(h) };
         if (!ccViajes.length) { el.textContent = 'No hay viajes en los últimos 90 días.'; return; }
-        el.className = ''; el.innerHTML = ccViajes.map(v => '<div onclick="trRectForm(\'' + v.id + '\')" style="border:1px solid #2B2B2B;border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;"><b>' + ccEsc(v.id) + '</b> · ' + trF(v.fecha) + ' · ' + ccEsc(v.destino) + '<div style="font-size:13px;color:#9A9A9A;">' + v.lineas.map(l => l.qq + ' qq ' + ccEsc(l.tipo)).join(' · ') + ' · ' + trQ(v.concentrado + v.flete) + ' · ' + ccEsc(v.usuario) + ' · ' + ccEsc(v.estadoPago || '—') + '</div></div>').join('');
+        el.className = ''; el.innerHTML = ccViajes.map(v => '<div onclick="trRectForm(\'' + v.id + '\')" style="border:1px solid #2B2B2B;border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;"><b>' + ccEsc(v.id) + '</b> · ' + trF(v.fecha) + ' · ' + ccEsc(v.destino) + '<div style="font-size:13px;color:#9A9A9A;">' + v.lineas.map(l => l.qq + ' qq ' + ccEsc(l.tipo)).join(' · ') + ' · ' + trQ(v.concentrado + v.flete) + ' · ' + ccEsc(v.usuario) + ((v.cuadres && (v.cuadres.concentrado || v.cuadres.flete)) ? ' · en cierre' : '') + (v.atrasado ? ' · ⚠ atrasado' : '') + '</div></div>').join('');
       }).catch(() => { const el = document.getElementById('trRL'); if (el) el.textContent = 'No se pudo cargar.'; });
     }
     let trRect = null;
     function trRectForm(id) {
-      const v = ccViajes.find(x => x.id === id); if (!v) return; trRect = v;
+      const v = ccViajes.find(x => x.id === id) || trExtra.find(x => x.id === id); if (!v) return; trRect = v;
+      const cu = v.cuadres && (v.cuadres.concentrado || v.cuadres.flete);
+      if (cu) { trModal('<h3 style="margin:0 0 8px;">' + ccEsc(v.id) + ' ya está en un cierre</h3><div style="font-size:14px;color:#C9C9C9;">Entra en el cierre ' + ccEsc([v.cuadres.concentrado, v.cuadres.flete].filter(Boolean).join(' y ')) + '. Para cambiarlo o quitarlo hay que anular primero ese cierre (en Cierres hechos, solo el último de cada tipo y sin pagos).</div><button type="button" class="sec" onclick="trCerrar()" style="width:100%;padding:12px;margin-top:12px;">Cerrar</button>'); return; }
       const q = {}; v.lineas.forEach(l => q[l.tipo] = l.qq);
-      trModal('<h3 style="margin:0 0 4px;">Rectificar ' + ccEsc(v.id) + '</h3><div style="font-size:13px;color:#9A9A9A;margin-bottom:10px;">Registrado por ' + ccEsc(v.usuario) + '. Los gastos del viaje se ajustan solos.</div>' +
+      trModal('<h3 style="margin:0 0 4px;">Rectificar ' + ccEsc(v.id) + '</h3><div style="font-size:13px;color:#9A9A9A;margin-bottom:10px;">Registrado por ' + ccEsc(v.usuario) + '. Se puede rectificar mientras no esté en un cierre.</div>' +
         '<label class="cc-lbl">Fecha</label><input type="date" id="trRF" value="' + v.fecha + '" max="' + ccIso(new Date()) + '" style="' + TR_IN + '">' +
         '<label class="cc-lbl" style="margin-top:10px;display:block;">Destino</label><select id="trRD" style="' + TR_IN + '">' + trDestinos.map(d => '<option' + (d === v.destino ? ' selected' : '') + '>' + ccEsc(d) + '</option>').join('') + '</select>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">' + CC_TIPOS.map((t, i) => '<div><label class="cc-lbl">' + t + ' (qq)</label><input type="number" min="0" max="500" id="trRQ' + i + '" value="' + (q[t] || '') + '" style="' + TR_IN + '"></div>').join('') + '</div>' +
@@ -2180,15 +2389,15 @@
       if (!/^\d{6}$/.test(pin)) { msg.textContent = 'Escribe tu PIN de 6 números.'; return; }
       const b = document.getElementById('trOk'); b.disabled = true;
       cxPost(TR_URL, { accion: 'RECTIFICAR_VIAJE', pin: pin, idIngreso: v.id, fecha: document.getElementById('trRF').value, destino: document.getElementById('trRD').value, lineas: lineas, nota: document.getElementById('trRN').value.trim() })
-        .then(r => { if (r.error) { msg.textContent = r.error; return; } msg.className = 'cc-msg ok'; msg.textContent = r.prueba ? 'Prueba terminada: no se guardó nada.' : (r.mensaje + (r.sinPrecio && r.sinPrecio.length ? ' Falta precio de ' + r.sinPrecio.join(', ') + '.' : '')); if (!r.prueba) { ccConsultar(); setTimeout(trCerrar, 1400); } })
+        .then(r => { if (r.error) { msg.textContent = r.error; return; } msg.className = 'cc-msg ok'; msg.textContent = r.prueba ? 'Prueba terminada: no se guardó nada.' : (r.mensaje + (r.sinPrecio && r.sinPrecio.length ? ' Falta precio de ' + r.sinPrecio.join(', ') + '.' : '')); if (!r.prueba) { ccRefrescar(); setTimeout(trCerrar, 1400); } })
         .catch(() => { msg.textContent = 'No se pudo guardar. Revisa tu internet.'; }).finally(() => { b.disabled = false; });
     }
     function trQuitar() {
       const v = trRect, msg = document.getElementById('trMsg'), pin = document.getElementById('trPin').value.trim(); msg.className = 'cc-msg err';
       if (!/^\d{6}$/.test(pin)) { msg.textContent = 'Escribe tu PIN de 6 números para quitar el viaje.'; return; }
-      const motivo = prompt('¿Por qué quitas el viaje ' + v.id + '? (sus gastos quedarán anulados)'); if (!motivo || motivo.trim().length < 3) return;
+      const motivo = prompt('¿Por qué quitas el viaje ' + v.id + '?'); if (!motivo || motivo.trim().length < 3) return;
       cxPost(TR_URL, { accion: 'QUITAR_VIAJE', pin: pin, idIngreso: v.id, motivo: motivo.trim() })
-        .then(r => { if (r.error) { msg.textContent = r.error; return; } msg.className = 'cc-msg ok'; msg.textContent = r.prueba ? 'Prueba terminada: no se quitó nada.' : r.mensaje; if (!r.prueba) { ccConsultar(); setTimeout(trCerrar, 1400); } })
+        .then(r => { if (r.error) { msg.textContent = r.error; return; } msg.className = 'cc-msg ok'; msg.textContent = r.prueba ? 'Prueba terminada: no se quitó nada.' : r.mensaje; if (!r.prueba) { ccRefrescar(); setTimeout(trCerrar, 1400); } })
         .catch(() => { msg.textContent = 'No se pudo quitar. Revisa tu internet.'; });
     }
 
