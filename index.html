@@ -729,6 +729,11 @@
   </div>
 
   <!-- VISTA ADMINISTRATIVO > GASTOS -->
+  <div id="vista-fichas" class="view-section">
+    <div class="header"><h1>Fichas de animales</h1></div>
+    <div id="fhCuerpo"></div>
+  </div>
+
   <div id="vista-gastos" class="view-section">
     <div class="header"><h1>Gastos</h1></div>
 
@@ -886,7 +891,7 @@
     // En las versiones de prueba (cualquier enlace que no sea el de la app real) nada se guarda: los guardados se simulan.
     const _fetchReal = window.fetch.bind(window);
     const MODO_PRUEBA = /\.vercel\.app$/.test(location.hostname) && !/^app-ganaderia-vhpp(-vhpp03-3610s-projects|-git-main-vhpp03-3610s-projects)?\.vercel\.app$/.test(location.hostname);
-    const PRUEBA_LECTURA = /^(LISTAR|OBTENER|BUSCAR|TARIFAS_LISTAR|CUADRE_PREVIA|CUADRE_LISTAR|GASTOS_LISTAR|GASTOS_BUSCAR|GASTO_DETALLE|CATALOGOS|VENTAS_LISTAR|COSTOS_ANIMALES|REPARTO_PREVIA|LOGIN|PASSKEY_LOGIN|PASSKEY_LISTAR|VERIFICAR_SESION|CERRAR_SESION|HISTORIAL|CONSULTAR|UBICACIONES)/;
+    const PRUEBA_LECTURA = /^(LISTAR|OBTENER|BUSCAR|TARIFAS_LISTAR|CUADRE_PREVIA|CUADRE_LISTAR|GASTOS_LISTAR|GASTOS_BUSCAR|GASTO_DETALLE|CATALOGOS|VENTAS_LISTAR|COSTOS_ANIMALES|REPARTO_PREVIA|LOGIN|PASSKEY_LOGIN|PASSKEY_LISTAR|VERIFICAR_SESION|CERRAR_SESION|HISTORIAL|CONSULTAR|UBICACIONES|FICHA_)/;
     const _fetchOriginal = function (url, o) {
       if (MODO_PRUEBA && o && typeof o.body === 'string') {
         try {
@@ -1476,7 +1481,7 @@
     // Barra de abajo = grupo (Animales / Alimentación; Administrativo se agregará con Gastos).
     // Franja de arriba = pestañas del grupo. Las pantallas (vista-...) no cambian por dentro.
     const GRUPOS = {
-      animales:     { tabs: [['vista-lotes', 'Lotes'], ['vista-compras', 'Inventario'], ['vista-ubicaciones', 'Ubicación'], ['vista-repesa-levante', 'Levante'], ['vista-engorde', 'Engorde'], ['vista-ventas', 'Ventas']] },
+      animales:     { tabs: [['vista-lotes', 'Lotes'], ['vista-compras', 'Inventario'], ['vista-ubicaciones', 'Ubicación'], ['vista-repesa-levante', 'Levante'], ['vista-engorde', 'Engorde'], ['vista-ventas', 'Ventas'], ['vista-fichas', 'Fichas']] },
       alimentacion: { tabs: [['vista-concentrado', 'Transporte'], ['vista-alimentacion', 'Alimentación']] },
       administrativo: { tabs: [['vista-gastos', 'Gastos']] }
     };
@@ -1517,6 +1522,7 @@
       if (vistaId === 'vista-concentrado') ccAlEntrar();
       if (vistaId === 'vista-alimentacion') acAlEntrar();
       if (vistaId === 'vista-gastos') gxAlEntrar();
+      if (vistaId === 'vista-fichas') fhAlEntrar();
       if (typeof actualizarBarraUbic === 'function') actualizarBarraUbic();
     }
     function irGrupo(grupo) { cambiarVista(navEstado.ultima[grupo] || GRUPOS[grupo].tabs[0][0]); }
@@ -1534,6 +1540,114 @@
     document.addEventListener('click', ev => { const p = document.getElementById('usrPanel'); if (p && p.classList.contains('ver') && !ev.target.closest('.usr-menu')) p.classList.remove('ver'); });
     pintarPestanas('animales');
 
+
+    // ===================== MÓDULO ANIMALES > FICHAS (ficha de vida de cada animal) =====================
+    const FH_URL = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/ficha";
+    let FH = { lista: [], modo: 'Activo', busca: '', cargado: false, cargando: false, abierta: null, ficha: null };
+    function fhE(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function fhF(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+    function fhQ(n) { return n == null ? '—' : 'Q' + Number(n).toLocaleString('es-GT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function fhLb(n) { return n == null ? '—' : Number(n).toLocaleString('es-GT', { maximumFractionDigits: 1 }) + ' lb'; }
+    function fhEl(id) { return document.getElementById(id); }
+    const FH_C = { b: '#2B2B2B', s: '#121212', t: '#EDEDED', m: '#9A9A9A', n: '#1A1A1A', a: '#F5B544' };
+
+    function fhAlEntrar() { if (FH.abierta) return; if (!FH.cargado) fhCargar(); else fhPintarLista(); }
+    function fhCargar() {
+      if (FH.cargando) return; FH.cargando = true;
+      fhEl('fhCuerpo').innerHTML = '<p style="color:' + FH_C.m + ';text-align:center;padding:24px;">Cargando animales…</p>';
+      cxPost(FH_URL, { accion: 'FICHA_LISTA' }).then(r => {
+        FH.cargando = false;
+        if (r.error) { fhEl('fhCuerpo').innerHTML = '<p style="color:#F28B82;padding:16px;">' + fhE(r.error) + '</p>'; return; }
+        FH.lista = r.animales || []; FH.cargado = true; fhPintarLista();
+      }).catch(() => { FH.cargando = false; fhEl('fhCuerpo').innerHTML = '<p style="color:#F28B82;padding:16px;">Sin conexión. Las fichas necesitan internet. Intenta de nuevo.</p>'; });
+    }
+    function fhModo(m) { FH.modo = m; fhPintarLista(); }
+    function fhBuscar(v) { FH.busca = v; clearTimeout(fhBuscar._t); fhBuscar._t = setTimeout(fhPintarFilas, 150); }
+    function fhFiltrada() {
+      const q = FH.busca.trim().toLowerCase();
+      let l = FH.lista.filter(a => (FH.modo === 'Activo') === (a.estado === 'Activo'));
+      if (q) l = l.filter(a => [a.llave, a.idInterno, a.arete, a.lote, a.vendedor, a.ubicacion, a.etapa].join(' ').toLowerCase().includes(q));
+      l.sort((x, y) => FH.modo === 'Activo' ? (y.fechaCompra || '').localeCompare(x.fechaCompra || '') || y.llave.localeCompare(x.llave) : (y.fechaVenta || '').localeCompare(x.fechaVenta || ''));
+      return l;
+    }
+    function fhPintarLista() {
+      const act = FH.lista.filter(a => a.estado === 'Activo').length, ina = FH.lista.length - act;
+      const btn = (m, t, n) => '<button type="button" onclick="fhModo(\'' + m + '\')" style="flex:1;padding:11px;border-radius:8px;font-size:14px;font-weight:600;border:1px solid ' + FH_C.b + ';' + (FH.modo === m ? 'background:#EDEDED;color:#0A0A0A;' : 'background:' + FH_C.n + ';color:' + FH_C.t + ';') + '">' + t + ' (' + n + ')</button>';
+      fhEl('fhCuerpo').innerHTML = '<div style="display:flex;gap:8px;margin-bottom:10px;">' + btn('Activo', 'Activos', act) + btn('Inactivo', 'Inactivos', ina) + '</div>' +
+        '<input type="search" id="fhBusca" value="' + fhE(FH.busca) + '" placeholder="Buscar por ID, arete, lote o vendedor" oninput="fhBuscar(this.value)" style="width:100%;margin:0 0 10px;">' +
+        '<div id="fhFilas"></div>';
+      fhPintarFilas();
+    }
+    function fhPintarFilas() {
+      const l = fhFiltrada(), max = 200, cont = fhEl('fhFilas'); if (!cont) return;
+      if (!l.length) { cont.innerHTML = '<p style="color:' + FH_C.m + ';text-align:center;padding:24px;">No hay animales con ese filtro.</p>'; return; }
+      cont.innerHTML = l.slice(0, max).map(a => {
+        const id = a.idInterno ? 'ID ' + fhE(a.idInterno) : fhE(a.llave); const ar = a.arete ? ' · arete ' + fhE(a.arete) : '';
+        const sub = [a.lote, a.vendedor, a.etapa, a.ubicacion].filter(Boolean).map(fhE).join(' · ');
+        const der = a.estado === 'Activo' ? a.dias + ' días' : fhE(fhF(a.fechaVenta) || a.estado);
+        return '<div onclick="fhAbrir(\'' + fhE(a.llave) + '\')" style="background:' + FH_C.s + ';border:1px solid ' + FH_C.b + ';border-radius:10px;padding:11px 13px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center;">' +
+          '<div style="min-width:0;"><div style="font-weight:600;">' + id + ar + '</div><div style="font-size:12px;color:' + FH_C.m + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (sub || '—') + '</div></div>' +
+          '<div style="font-size:13px;color:' + FH_C.m + ';white-space:nowrap;">' + der + '</div></div>';
+      }).join('') + (l.length > max ? '<p style="color:' + FH_C.m + ';text-align:center;font-size:13px;">Mostrando ' + max + ' de ' + l.length + '. Usa la búsqueda para encontrar uno.</p>' : '');
+    }
+    function fhVolver() { FH.abierta = null; FH.ficha = null; fhPintarLista(); window.scrollTo(0, 0); }
+    function fhAbrir(llave) {
+      FH.abierta = llave; window.scrollTo(0, 0);
+      fhEl('fhCuerpo').innerHTML = '<button type="button" onclick="fhVolver()" style="' + CX_BTN2 + 'margin-bottom:12px;">← Volver</button><p style="color:' + FH_C.m + ';text-align:center;padding:24px;">Armando la ficha…</p>';
+      cxPost(FH_URL, { accion: 'FICHA_ANIMAL', llave: llave }).then(r => {
+        if (FH.abierta !== llave) return;
+        if (r.error) { fhEl('fhCuerpo').innerHTML = '<button type="button" onclick="fhVolver()" style="' + CX_BTN2 + 'margin-bottom:12px;">← Volver</button><p style="color:#F28B82;">' + fhE(r.error) + '</p>'; return; }
+        FH.ficha = r.ficha; fhPintarFicha();
+      }).catch(() => { if (FH.abierta === llave) fhEl('fhCuerpo').innerHTML = '<button type="button" onclick="fhVolver()" style="' + CX_BTN2 + 'margin-bottom:12px;">← Volver</button><p style="color:#F28B82;">Sin conexión. Intenta de nuevo.</p>'; });
+    }
+    function fhDetalle(i) { const e = fhEl('fhDet' + i), b = fhEl('fhBtn' + i); if (!e) return; const ver = e.style.display === 'none'; e.style.display = ver ? 'block' : 'none'; b.textContent = ver ? 'Ocultar detalle ▴' : 'Ver detalle ▾'; }
+    function fhPintarFicha() {
+      const f = FH.ficha, a = f.animal, r = f.resumen, h = [];
+      const card = (t, v, sub) => '<div style="background:' + FH_C.n + ';border-radius:8px;padding:10px 12px;"><div style="font-size:12px;color:' + FH_C.m + ';">' + t + '</div><div style="font-size:19px;font-weight:600;">' + v + '</div>' + (sub ? '<div style="font-size:11px;color:' + FH_C.m + ';">' + sub + '</div>' : '') + '</div>';
+      const estado = a.estado === 'Activo' ? 'Activo' + (a.etapa ? ' · ' + fhE(a.etapa) : '') : fhE(a.estado);
+      h.push('<button type="button" onclick="fhVolver()" style="' + CX_BTN2 + 'margin-bottom:12px;">← Volver</button>');
+      h.push('<div style="background:' + FH_C.s + ';border:1px solid ' + FH_C.b + ';border-radius:12px;padding:14px 16px;">');
+      h.push('<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><div><div style="font-size:11px;letter-spacing:.1em;color:' + FH_C.m + ';">FICHA DE VIDA</div><div style="font-size:20px;font-weight:600;">' + fhE(a.llave) + (a.id_interno ? ' · ID ' + fhE(a.id_interno) : '') + (a.arete ? ' · arete ' + fhE(a.arete) : '') + '</div><div style="font-size:13px;color:' + FH_C.m + ';">' + [a.sexo, a.raza, a.lote].filter(Boolean).map(fhE).join(' · ') + '</div></div><span style="align-self:flex-start;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid ' + FH_C.b + ';background:' + FH_C.n + ';">' + estado + '</span></div>');
+      if (f.historial_anterior_al_sistema) h.push('<div style="margin-top:10px;font-size:13px;color:' + FH_C.a + ';border:1px solid #7A5A1E;background:rgba(245,181,68,.08);border-radius:8px;padding:8px 10px;">Historial anterior al sistema: solo se muestran los datos que existen.</div>');
+      const dias = [card('Días desde la compra', r.dias_desde_compra)];
+      if (r.dias_levante != null) dias.push(card('Días en levante', r.dias_levante));
+      dias.push(card('Días en engorde', r.dias_engorde != null ? r.dias_engorde : '<span style="color:' + FH_C.m + ';font-size:15px;">sin fecha</span>'));
+      h.push('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:12px 0;">' + card('Costo acumulado', fhQ(r.costo_acumulado), 'Compra ' + fhQ(r.costo_compra) + ' + gastos ' + fhQ((r.gastos || 0) + (r.alimentacion || 0))) + dias.join('') +
+        card('Último peso', fhLb(r.ultimo_peso), r.ultimo_peso != null ? fhF(r.fecha_ultimo_peso) : 'sin peso registrado') +
+        (r.ganancia_total != null ? card('Ganancia de peso', fhLb(r.ganancia_total)) : '') +
+        (r.monto_venta != null ? card('Venta', fhQ(r.monto_venta), 'Margen ' + fhQ(r.margen)) : '') + '</div>');
+      if (r.alimentaciones_sin_precio > 0) h.push('<div style="font-size:13px;color:' + FH_C.a + ';margin-bottom:10px;">Hay ' + r.alimentaciones_sin_precio + ' tirada(s) de concentrado sin precio en el tarifario. No se suman al costo hasta que pongas el precio.</div>');
+      h.push('<div style="font-size:11px;letter-spacing:.1em;color:' + FH_C.m + ';margin:6px 0;">ORIGEN</div><table style="width:100%;font-size:13px;border-collapse:collapse;">' +
+        [['Comprado a', a.comprado_a], ['Fecha de compra', fhF(a.fecha_compra)], ['Modalidad', a.modalidad], ['Destino inicial', a.destino_inicial], ['Ubicación actual', a.ubicacion || 'Sin ubicación registrada'], ['Inicio de engorde', fhF(a.fecha_engorde)], ['Fecha de venta', fhF(a.fecha_venta)]]
+          .filter(x => x[1]).map(x => '<tr><td style="color:' + FH_C.m + ';padding:3px 0;">' + x[0] + '</td><td style="text-align:right;">' + fhE(x[1]) + '</td></tr>').join('') + '</table>');
+      h.push('<div style="font-size:11px;letter-spacing:.1em;color:' + FH_C.m + ';margin:16px 0 8px;">LÍNEA DE TIEMPO</div><div style="border-left:1.5px solid #3A3A3A;margin-left:6px;padding-left:16px;">');
+      (f.linea || []).forEach((it, i) => {
+        const dot = '<span style="position:absolute;left:-22px;top:6px;width:9px;height:9px;border-radius:50%;background:#EDEDED;"></span>';
+        if (it.tipo === 'permanencia') {
+          const rango = fhF(it.desde) + ' → ' + (it.hasta ? fhF(it.hasta) : 'hoy') + ' · ' + it.dias + ' día(s)';
+          const nDet = (it.detalle || []).length;
+          h.push('<div style="position:relative;margin-bottom:14px;background:' + FH_C.n + ';border:1px solid ' + FH_C.b + ';border-radius:10px;padding:10px 12px;">' + dot +
+            '<div style="display:flex;justify-content:space-between;gap:8px;"><b style="font-weight:600;">En ' + fhE(it.ubicacion) + '</b><span style="font-weight:600;">' + fhQ(it.total) + '</span></div>' +
+            '<div style="font-size:12px;color:' + FH_C.m + ';">' + rango + '</div>' +
+            (nDet ? '<div style="font-size:13px;margin-top:6px;">Alimentación ' + fhQ(it.alimentacion) + ' · Otros gastos ' + fhQ(it.otros_gastos) + '</div>' +
+              (it.alimentaciones_sin_precio ? '<div style="font-size:12px;color:' + FH_C.a + ';">' + it.alimentaciones_sin_precio + ' tirada(s) sin precio</div>' : '') +
+              '<button type="button" id="fhBtn' + i + '" onclick="fhDetalle(' + i + ')" style="background:none;border:0;color:' + FH_C.m + ';text-decoration:underline;padding:6px 0 0;font-size:13px;">Ver detalle ▾</button>' +
+              '<div id="fhDet' + i + '" style="display:none;margin-top:6px;border-top:1px solid ' + FH_C.b + ';">' + it.detalle.map(d => '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #1E1E1E;font-size:13px;"><div><div>' + fhE(d.concepto) + '</div><div style="font-size:12px;color:' + FH_C.m + ';">' + fhF(d.fecha) + ' · ' + fhE(d.detalle) + '</div></div><div style="white-space:nowrap;">' + (d.monto == null ? '<span style="color:' + FH_C.a + ';">sin precio</span>' : fhQ(d.monto)) + '</div></div>').join('') + '</div>'
+              : '<div style="font-size:12px;color:' + FH_C.m + ';margin-top:4px;">Sin gastos repartidos todavía.</div>') + '</div>');
+        } else if (it.tipo === 'pesaje') {
+          h.push('<div style="position:relative;margin-bottom:14px;">' + dot + '<div style="display:flex;justify-content:space-between;gap:8px;"><b style="font-weight:600;">' + fhE(it.tipo_pesaje || 'Pesaje') + '</b><span>' + fhLb(it.peso) + '</span></div>' +
+            '<div style="font-size:12px;color:' + FH_C.m + ';">' + fhF(it.fecha) + (it.ganancia != null ? ' · ' + (it.ganancia >= 0 ? '+' : '') + fhLb(it.ganancia) + ' en ' + it.dias + ' día(s)' + (it.lb_dia != null ? ' · ' + it.lb_dia + ' lb/día' : '') : '') + (it.nota ? ' · ' + fhE(it.nota) : '') + '</div></div>');
+        } else {
+          let sub = [fhF(it.fecha)], costo = '';
+          if (it.evento === 'Compra') { sub.push('a ' + (it.comprado_a || 'vendedor no registrado')); if (it.modalidad) sub.push(it.modalidad + (it.peso && it.precio ? ' · ' + fhLb(it.peso) + ' × ' + fhQ(it.precio) : '')); costo = fhQ(it.costo); }
+          else if (it.evento === 'Venta') { sub.push(it.cliente || ''); if (it.peso) sub.push(fhLb(it.peso)); costo = fhQ(it.monto); }
+          else { if (it.de || it.a) sub.push((it.de ? 'de ' + it.de + ' ' : '') + (it.a ? 'a ' + it.a : '')); if (it.etapa_antes !== it.etapa_despues && it.etapa_despues) sub.push((it.etapa_antes || '—') + ' → ' + it.etapa_despues); if (it.peso) sub.push(fhLb(it.peso)); if (it.motivo && it.motivo !== it.evento) sub.push(it.motivo); }
+          h.push('<div style="position:relative;margin-bottom:14px;">' + dot + '<div style="display:flex;justify-content:space-between;gap:8px;"><b style="font-weight:600;">' + fhE(it.evento) + '</b><span>' + costo + '</span></div><div style="font-size:12px;color:' + FH_C.m + ';">' + sub.filter(Boolean).map(fhE).join(' · ') + '</div></div>');
+        }
+      });
+      h.push('</div></div>');
+      fhEl('fhCuerpo').innerHTML = h.join('');
+    }
 
     // ===================== MÓDULO ADMINISTRATIVO > GASTOS =====================
     let GX = { gastos: [], cat: null, estado: 'abiertos', abiertos: {}, cargado: false, cargando: false,
