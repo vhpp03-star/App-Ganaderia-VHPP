@@ -2545,9 +2545,8 @@
     // Ubicaciones donde había animales en la fecha elegida (se guardan para usarlas sin internet)
     function acPintarUbic(nota) {
       const s = document.getElementById('acUbic'), actual = s.value;
-      const FIJAS = ['Corral 1', 'Corral 2', 'Corral 3', 'Corral 4', 'La Unión Solo'];
-      s.innerHTML = FIJAS.map(n => { const u = acUbicOk.find(x => x.nombre === n); return u ? '<option value="' + ccEsc(n) + '">' + ccEsc(n) + ' (' + u.animales + ' animales)</option>' : '<option value="' + ccEsc(n) + '" disabled>' + ccEsc(n) + ' (sin animales)</option>'; }).join('');
-      if (actual && acUbicOk.some(u => u.nombre === actual)) s.value = actual; else { const p = acUbicOk[0]; if (p) s.value = p.nombre; }
+      s.innerHTML = acUbicOk.length ? acUbicOk.map(u => '<option value="' + ccEsc(u.nombre) + '">' + ccEsc(u.nombre) + ' (' + u.animales + ' animales)</option>').join('') : '<option value="">Sin ubicaciones con animales</option>';
+      if (actual && acUbicOk.some(u => u.nombre === actual)) s.value = actual;
       document.getElementById('acAyuda').textContent = nota || (acUbicOk.length ? '' : 'Ninguna ubicación tiene animales en esa fecha. Mueve los animales a su corral antes de registrar.');
     }
     function acCargarUbic() {

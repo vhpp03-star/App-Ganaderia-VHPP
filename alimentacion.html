@@ -3,20 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0E1512">
+<meta name="theme-color" content="#0A0A0A">
 <title>Alimentación</title>
 <link rel="manifest" href="manifest-alimentacion.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --fondo:#0E1512; --texto:#E8F0EB; --borde:#24332C; --menta:#6EE7B7; --superficie:#16211C; --superficie2:#111B16; --apagado:#93A59B; --ambar:#F5B544; --rojo:#FCA5A5; --campo:#2F443A; }
+  :root { --fondo:#0A0A0A; --texto:#EDEDED; --borde:#2B2B2B; --menta:#EDEDED; --superficie:#121212; --superficie2:#0F0F0F; --apagado:#9A9A9A; --ambar:#F5B544; --rojo:#FCA5A5; --campo:#3A3A3A; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; background:var(--fondo); color:var(--texto); }
-  body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:16px; padding:0 16px calc(32px + env(safe-area-inset-bottom)); max-width:520px; margin:0 auto; }
+  body { font-family:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:16px; padding:0 16px calc(32px + env(safe-area-inset-bottom)); max-width:520px; margin:0 auto; }
   .mono { font-family:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; }
-  button { font-family:inherit; font-weight:700; border:0; border-radius:10px; cursor:pointer; background:var(--menta); color:#04261A; font-size:16px; padding:14px 16px; min-height:48px; }
+  button { font-family:inherit; font-weight:700; border:0; border-radius:10px; cursor:pointer; background:var(--menta); color:#0A0A0A; font-size:16px; padding:14px 16px; min-height:48px; }
   button:active { transform:scale(.98); }
-  button:disabled { background:#1B2822; color:var(--apagado); border:1px solid var(--campo); cursor:not-allowed; }
-  button.sec { background:#2A3A32; color:var(--texto); }
+  button:disabled { background:#1A1A1A; color:var(--apagado); border:1px solid var(--campo); cursor:not-allowed; }
+  button.sec { background:#262626; color:var(--texto); }
   input { font-family:inherit; font-size:18px; background:var(--fondo); color:var(--texto); border:1px solid var(--campo); border-radius:10px; padding:12px; width:100%; min-height:48px; color-scheme:dark; }
   input:focus { outline:none; border-color:var(--menta); }
 
@@ -25,7 +26,7 @@
   h1 { margin:6px 0 0; font-size:30px; line-height:1.05; font-weight:700; }
   .pill { display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:6px 10px; border-radius:999px; border:1px solid var(--campo); color:var(--apagado); white-space:nowrap; }
   .pill i { width:8px; height:8px; border-radius:50%; background:var(--apagado); display:inline-block; }
-  .pill.on { color:var(--menta); border-color:#2F7D5B; } .pill.on i { background:var(--menta); }
+  .pill.on { color:var(--menta); border-color:#4A4A4A; } .pill.on i { background:var(--menta); }
   .pill.off { color:var(--ambar); border-color:#7A5A1E; } .pill.off i { background:var(--ambar); }
   .quien { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--apagado); margin-bottom:12px; gap:8px; }
   .link { background:none; color:var(--apagado); text-decoration:underline; padding:6px 0; min-height:0; font-weight:600; font-size:13px; }
@@ -42,7 +43,7 @@
   .tipo:first-of-type { border-top:0; }
   .tipo .n { font-size:18px; font-weight:700; }
   .paso { display:flex; align-items:center; gap:8px; }
-  .paso button { width:52px; padding:0; font-size:26px; line-height:1; background:#2A3A32; color:var(--texto); }
+  .paso button { width:52px; padding:0; font-size:26px; line-height:1; background:#262626; color:var(--texto); }
   .paso input { width:84px; text-align:center; font-size:24px; font-weight:700; padding:8px 4px; }
   .total { display:flex; justify-content:space-between; align-items:baseline; padding:14px 0 6px; border-top:2px solid var(--borde); margin-top:6px; }
   .total .v { font-size:30px; font-weight:700; color:var(--menta); }
@@ -50,8 +51,8 @@
   #btnGuardar { width:100%; font-size:18px; padding:16px; margin-top:8px; }
 
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .op { background:#1B2822; color:var(--texto); border:1px solid var(--campo); font-size:18px; min-height:56px; }
-  .op.sel { background:var(--menta); color:#04261A; border-color:var(--menta); }
+  .op { background:#1A1A1A; color:var(--texto); border:1px solid var(--campo); font-size:18px; min-height:56px; }
+  .op.sel { background:var(--menta); color:#0A0A0A; border-color:var(--menta); }
   .paso.grande { justify-content:center; margin:6px 0 4px; }
   .paso.grande input { width:120px; font-size:32px; }
   .dia { margin-bottom:16px; }
@@ -64,12 +65,12 @@
   .viaje .nota { font-size:13px; color:var(--apagado); margin-top:6px; font-style:italic; }
   .chip { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:3px 8px; border-radius:6px; white-space:nowrap; }
   .chip.pend { background:rgba(245,181,68,.12); color:var(--ambar); border:1px solid #7A5A1E; }
-  .chip.env { background:rgba(110,231,183,.10); color:var(--menta); border:1px solid #2F7D5B; }
+  .chip.env { background:rgba(237,237,237,.08); color:var(--menta); border:1px solid #4A4A4A; }
   .chip.rech { background:rgba(185,28,28,.15); color:var(--rojo); border:1px solid #B91C1C; }
   .motivo { font-size:13px; color:var(--rojo); margin-top:6px; }
   .vacio { text-align:center; color:var(--apagado); padding:24px 10px; font-size:14px; }
 
-  .velo { position:fixed; inset:0; background:rgba(4,10,7,.82); display:none; align-items:center; justify-content:center; padding:16px; z-index:50; }
+  .velo { position:fixed; inset:0; background:rgba(0,0,0,.82); display:none; align-items:center; justify-content:center; padding:16px; z-index:50; }
   .velo.ver { display:flex; }
   .caja { background:var(--superficie); border:1px solid var(--borde); border-radius:16px; padding:20px; width:100%; max-width:420px; max-height:90vh; overflow:auto; }
   .caja h3 { margin:0 0 12px; font-size:20px; }
@@ -77,9 +78,9 @@
   .aviso { background:rgba(245,181,68,.10); border:1px solid #7A5A1E; color:var(--ambar); border-radius:10px; padding:10px 12px; font-size:14px; margin-top:12px; }
   .error { color:var(--rojo); font-size:14px; margin-top:10px; min-height:20px; }
   #pin { text-align:center; font-size:32px; letter-spacing:.5em; padding-left:.5em; }
-  #toast { position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translate(-50%,20px); background:#1B2822; border:1px solid #2F7D5B; color:var(--texto); padding:12px 18px; border-radius:12px; opacity:0; pointer-events:none; transition:.25s; z-index:80; font-weight:600; width:max-content; max-width:90vw; text-align:center; }
+  #toast { position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translate(-50%,20px); background:#1A1A1A; border:1px solid #4A4A4A; color:var(--texto); padding:12px 18px; border-radius:12px; opacity:0; pointer-events:none; transition:.25s; z-index:80; font-weight:600; width:max-content; max-width:90vw; text-align:center; }
   #toast.ver { opacity:1; transform:translate(-50%,0); }
-  footer { text-align:center; color:#5F7468; font-size:12px; padding-top:8px; }
+  footer { text-align:center; color:#6B6B6B; font-size:12px; padding-top:8px; }
 </style>
 </head>
 <body>
@@ -208,10 +209,9 @@
 
   // ---------- formulario ----------
   let corralSel = null, tipoSel = null, ubicCargada = !!(ubicCache && ubicCache.lista);
-  const FIJAS = ["Corral 1", "Corral 2", "Corral 3", "Corral 4", "La Unión Solo"];
   function construirOpciones() {
     if (corralSel && !corrales.includes(corralSel)) corralSel = null;
-    $("corrales").innerHTML = FIJAS.map(c => corrales.includes(c) ? `<button type="button" class="op" data-i="${corrales.indexOf(c)}">${esc(c)}</button>` : `<button type="button" class="op" disabled style="opacity:.4;">${esc(c)}<br><small>${ubicCargada ? "sin animales" : "sin cargar"}</small></button>`).join("") + (corrales.length ? "" : `<div class="vacio" style="grid-column:1/-1;padding:10px;">${ubicCargada ? "Ninguna ubicación tiene animales para esa fecha. Avisa al administrador." : "Falta cargar las ubicaciones. Conéctate a internet un momento."}</div>`);
+    $("corrales").innerHTML = corrales.length ? corrales.map((c, i) => `<button type="button" class="op" data-i="${i}">${esc(c)}</button>`).join("") : `<div class="vacio" style="grid-column:1/-1;padding:10px;">${ubicCargada ? "Ninguna ubicación tiene animales para esa fecha. Avisa al administrador." : "Falta cargar las ubicaciones. Conéctate a internet un momento."}</div>`;
     $("tipos").innerHTML = tipos.map((t, i) => `<button type="button" class="op" data-i="${i}">${esc(t)}</button>`).join("");
     $("corrales").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { corralSel = corrales[Number(b.dataset.i)]; marcar(); }));
     $("tipos").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { tipoSel = tipos[Number(b.dataset.i)]; marcar(); }));
