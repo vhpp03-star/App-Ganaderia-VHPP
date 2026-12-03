@@ -1,10 +1,11 @@
-// Guarda la app en el teléfono para que abra sin internet.
-// La API de Google (otro dominio) nunca pasa por aquí: va directo a la red.
-const CACHE = "vhpp-app-v3";
-const PRECACHE = ["./fletes.html", "./manifest-fletes.webmanifest", "./icon-192.png", "./icon-512.png"];
+// Guarda las apps en el teléfono o computadora para que abran sin internet (administrador y fletero).
+// La API (otro dominio) nunca pasa por aquí: va directo a la red.
+const CACHE = "vhpp-app-v4";
+const PRECACHE = ["./", "./index.html", "./fletes.html", "./manifest-fletes.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  // Cada archivo por separado: si uno falla no se cae la instalación.
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(PRECACHE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -31,7 +32,11 @@ async function redPrimeroConRespaldo(req) {
   } catch (err) {
     const hit = await cache.match(req, { ignoreSearch: true });
     if (hit) return sinRedireccion(hit);
-    if (req.mode === "navigate") { const f = await cache.match("./fletes.html"); if (f) return sinRedireccion(f); }
+    if (req.mode === "navigate") {
+      const p = new URL(req.url).pathname;
+      const f = await cache.match(/fletes/.test(p) ? "./fletes.html" : "./index.html");
+      if (f) return sinRedireccion(f);
+    }
     return Response.error();
   }
 }

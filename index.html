@@ -431,6 +431,7 @@
   <div id="vista-concentrado" class="view-section">
     <div class="header"><h1>Transporte</h1></div>
     <div id="trKpi"></div>
+    <div id="trCola"></div>
     <div id="trCierres"></div>
 
     <div class="cc-card">
@@ -871,7 +872,7 @@
     try { sesionAdmin = JSON.parse(localStorage.getItem(K_SESION_ADMIN) || "null"); } catch (e) { sesionAdmin = null; }
     function guardarSesionAdmin(sesion) {
       sesionAdmin = sesion;
-      try { if (sesion) localStorage.setItem(K_SESION_ADMIN, JSON.stringify(sesion)); else localStorage.removeItem(K_SESION_ADMIN); } catch (e) {}
+      try { if (sesion) localStorage.setItem(K_SESION_ADMIN, JSON.stringify(sesion)); else { localStorage.removeItem(K_SESION_ADMIN); localStorage.removeItem('vhpp_admin_cache_transporte_v1'); } } catch (e) {}
       actualizarPieSesion();
     }
     function actualizarPieSesion() {
@@ -1050,6 +1051,7 @@
 
     // Al abrir: sin sesión guardada -> pantalla de entrada. Con sesión guardada -> se confirma con el servidor
     // (si ya venció, la pantalla de entrada aparece sola) y recién entonces se carga la app.
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
     window.onload = function() {
       if (!sesionAdmin || !sesionAdmin.token) { mostrarAcceso(); return; }
       fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'VERIFICAR_SESION' }) })
@@ -2020,9 +2022,13 @@
       cxPost(TR_URL, { accion: 'LISTAR_CONCENTRADO', desde: desde, hasta: hasta, destino: dest })
         .then(r => {
           if (r.error) { document.getElementById('ccResultado').innerHTML = ''; msg.className = 'cc-msg err'; msg.textContent = r.error; return; }
-          ccViajes = r.viajes || []; ccRango = { desde: desde, hasta: hasta }; ccPintar();
+          ccViajes = r.viajes || []; ccRango = { desde: desde, hasta: hasta }; trCacheGuardar('viajes|' + desde + '|' + hasta + '|' + dest, ccViajes); ccPintar();
         })
-        .catch(() => { document.getElementById('ccResultado').innerHTML = ''; msg.className = 'cc-msg err'; msg.textContent = 'No se pudo consultar. Revisa tu internet.'; })
+        .catch(() => {
+          const k = trCacheLeer('viajes|' + desde + '|' + hasta + '|' + dest);
+          if (k) { ccViajes = k.datos; ccRango = { desde: desde, hasta: hasta }; ccPintar(); msg.className = 'cc-msg err'; msg.textContent = 'Sin internet: se muestran los datos guardados el ' + trHoraTxt(k.t) + '. Los viajes pendientes de enviar están arriba.'; return; }
+          document.getElementById('ccResultado').innerHTML = ''; msg.className = 'cc-msg err'; msg.textContent = 'No se pudo consultar. Sin internet y no hay datos guardados de esas fechas.';
+        })
         .finally(() => { btn.disabled = false; btn.textContent = 'Consultar'; });
     }
     function ccCalcular() {
@@ -2078,6 +2084,57 @@
       };
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(ok).catch(respaldo); else respaldo();
     }
+    // ---------- Sin internet: los viajes se guardan en este aparato y se envían solos ----------
+    const TR_K_COLA = 'vhpp_admin_cola_viajes_v1', TR_K_CACHE = 'vhpp_admin_cache_transporte_v1';
+    let trSincronizando = false;
+    function trColaLeer() { try { return JSON.parse(localStorage.getItem(TR_K_COLA) || '[]') || []; } catch (e) { return []; } }
+    function trColaGuardar(c) { try { localStorage.setItem(TR_K_COLA, JSON.stringify(c)); return true; } catch (e) { return false; } }
+    function trCacheLeer(k) { try { const o = JSON.parse(localStorage.getItem(TR_K_CACHE) || '{}'); return o[k] || null; } catch (e) { return null; } }
+    function trCacheGuardar(k, datos) { try { const o = JSON.parse(localStorage.getItem(TR_K_CACHE) || '{}'); o[k] = { t: new Date().toISOString(), datos: datos }; const ks = Object.keys(o); if (ks.length > 12) delete o[ks[0]]; localStorage.setItem(TR_K_CACHE, JSON.stringify(o)); } catch (e) { } }
+    function trHoraTxt(iso) { const d = new Date(iso); return trF(ccIso(d)) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+    function trColaPintar() {
+      const el = document.getElementById('trCola'); if (!el) return;
+      const c = trColaLeer(), sin = !navigator.onLine;
+      let h = sin ? '<div class="cc-card" style="border-color:#7A5A1E;"><div style="font-size:13px;color:#E3B341;">Sin internet. Lo que registres se guarda en este aparato y se envía solo cuando vuelva la conexión. Los cierres, rectificaciones y cambios de precio necesitan internet.</div></div>' : '';
+      if (c.length) {
+        h += '<div class="cc-card" style="border-color:#7A5A1E;"><h3 style="color:#E3B341;margin-top:0;">Pendientes de enviar (' + c.length + ')</h3>' + c.map((x, i) => {
+          const v = x.viaje, prob = x.estado === 'problema';
+          return '<div style="border:1px solid #2B2B2B;border-radius:10px;padding:9px 11px;margin-bottom:6px;"><div><b>' + trF(v.fecha) + '</b> · ' + ccEsc(v.destino) + ' · ' + v.lineas.map(l => l.qq + ' ' + ccEsc(l.tipo)).join(', ') + '</div><div style="font-size:12px;color:' + (prob ? '#FCA5A5' : '#9A9A9A') + ';">' + (prob ? 'No se pudo guardar: ' + ccEsc(x.error || '') : 'Guardado en este aparato el ' + ccEsc(trHoraTxt(v.capturadoEn)) + ' · esperando internet') + '</div>' +
+            (prob ? '<div style="margin-top:6px;display:flex;gap:8px;"><button type="button" onclick="trColaReintentar(\'' + ccEsc(v.idCaptura) + '\')" style="padding:5px 11px;font-size:12px;">Reintentar</button><button type="button" class="sec" onclick="trColaDescartar(\'' + ccEsc(v.idCaptura) + '\')" style="padding:5px 11px;font-size:12px;color:#FCA5A5;">Descartar</button></div>' : '') + '</div>';
+        }).join('') + (sin ? '' : '<button type="button" onclick="trSincronizar()" style="width:100%;padding:10px;margin-top:4px;">Enviar ahora</button>') + '</div>';
+      }
+      el.innerHTML = h;
+    }
+    function trColaReintentar(id) { const c = trColaLeer(); c.forEach(x => { if (x.viaje.idCaptura === id) { x.estado = 'pendiente'; x.error = ''; } }); trColaGuardar(c); trSincronizar(); }
+    function trColaDescartar(id) {
+      if (!confirm('¿Descartar este viaje? No se enviará y se perderá.')) return;
+      trColaGuardar(trColaLeer().filter(x => x.viaje.idCaptura !== id)); trColaPintar();
+    }
+    // Envía los viajes pendientes uno por uno. Si el servidor ya lo tenía, lo reconoce por su código y no lo duplica.
+    async function trSincronizar() {
+      if (trSincronizando || !navigator.onLine || !(sesionAdmin && sesionAdmin.token)) return { enviados: {}, quedan: trColaLeer().length };
+      trSincronizando = true; const enviados = {}; let hubo = false;
+      try {
+        for (const it of trColaLeer().filter(x => x.estado !== 'problema')) {
+          let r;
+          try { r = await cxPost(TR_URL, { accion: 'REGISTRAR_CONCENTRADO_ADMIN', viajes: [it.viaje] }); } catch (e) { break; }
+          const x = r && r.resultados && r.resultados[0];
+          if (r && r.prueba) { enviados[it.viaje.idCaptura] = { prueba: true }; trColaGuardar(trColaLeer().filter(y => y.viaje.idCaptura !== it.viaje.idCaptura)); continue; }
+          if (x && (x.estado === 'ok' || x.estado === 'duplicado')) { enviados[it.viaje.idCaptura] = x; hubo = true; trColaGuardar(trColaLeer().filter(y => y.viaje.idCaptura !== it.viaje.idCaptura)); continue; }
+          if (x && x.estado === 'rechazado') { trColaGuardar(trColaLeer().map(y => { if (y.viaje.idCaptura === it.viaje.idCaptura) { y.estado = 'problema'; y.error = x.error || 'Rechazado por el servidor.'; } return y; })); continue; }
+          break; // error general del servidor (permiso, caída): se queda pendiente y se reintenta luego
+        }
+      } finally { trSincronizando = false; }
+      trColaPintar();
+      if (hubo) { try { ccConsultar(); trCierresCargar(); } catch (e) { } }
+      return { enviados: enviados, quedan: trColaLeer().length };
+    }
+    window.addEventListener('online', () => { trColaPintar(); trSincronizar(); });
+    window.addEventListener('offline', trColaPintar);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) trSincronizar(); });
+    setInterval(() => { if (trColaLeer().some(x => x.estado !== 'problema')) trSincronizar(); }, 30000);
+    window.addEventListener('load', () => { trColaPintar(); setTimeout(trSincronizar, 2500); });
+
     function ccGuardar() {
       if (ccGuardando) return;
       const msg = document.getElementById('ccMsgGuardar'); msg.className = 'cc-msg'; msg.textContent = '';
@@ -2097,20 +2154,20 @@
       const total = lineas.reduce((a, l) => a + l.qq, 0);
       if (!confirm('¿Guardar este viaje?\n\n' + ccTxtFecha(fecha, true) + ' · ' + trDestino + '\n' + lineas.map(l => l.qq + ' qq ' + l.tipo).join('\n') + '\nTotal: ' + total + ' qq' + (total > 40 ? '\n\nOjo: es más de 40 qq en un viaje.' : ''))) return;
       const idCap = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
-      const btn = document.getElementById('ccBtnGuardar'); ccGuardando = true; btn.disabled = true; btn.textContent = 'Guardando…';
-      cxPost(TR_URL, { accion: 'REGISTRAR_CONCENTRADO_ADMIN', viajes: [{ idCaptura: idCap, fecha: fecha, destino: trDestino, capturadoEn: new Date().toISOString(), lineas: lineas, nota: document.getElementById('ccNota').value.trim() }] })
-        .then(r => {
-          if (r.prueba) { msg.className = 'cc-msg ok'; msg.textContent = 'Prueba terminada: no se guardó nada.'; return; }
-          const x = r.resultados && r.resultados[0];
-          if (r.error || !x || x.estado === 'rechazado') { msg.className = 'cc-msg err'; msg.textContent = (r.error || (x && x.error) || 'No se pudo guardar.'); return; }
-          msg.className = 'cc-msg ok'; msg.textContent = 'Guardado como ' + x.idIngreso + '. Queda por cerrar en los cierres de concentrado y de fletes.' + (x.sinPrecio && x.sinPrecio.length ? ' Falta precio de ' + x.sinPrecio.join(', ') + ' en el tarifario (se puede cargar después, pero hace falta para cerrar el concentrado).' : '') + (x.atrasado ? ' ⚠ Esa fecha cae en un periodo ya cerrado: el viaje queda como atrasado.' : '');
-          for (let i = 0; i < CC_TIPOS.length; i++) document.getElementById('ccQq' + i).value = '';
-          document.getElementById('ccNota').value = ''; trDestino = null; trPintarDestinos();
-          if (ccRango && fecha >= ccRango.desde && fecha <= ccRango.hasta) ccConsultar();
-          trCierresCargar();
-        })
-        .catch(() => { msg.className = 'cc-msg err'; msg.textContent = 'No se pudo guardar. Revisa tu internet y la lista antes de reintentar.'; })
-        .finally(() => { ccGuardando = false; btn.disabled = false; btn.textContent = 'Guardar viaje'; });
+      const viaje = { idCaptura: idCap, fecha: fecha, destino: trDestino, capturadoEn: new Date().toISOString(), lineas: lineas, nota: document.getElementById('ccNota').value.trim() };
+      const cola = trColaLeer(); cola.push({ viaje: viaje, estado: 'pendiente', error: '' });
+      if (!trColaGuardar(cola)) { msg.className = 'cc-msg err'; msg.textContent = 'No se pudo guardar en este aparato (sin espacio). No se registró nada.'; return; }
+      for (let i = 0; i < CC_TIPOS.length; i++) document.getElementById('ccQq' + i).value = '';
+      document.getElementById('ccNota').value = ''; trDestino = null; trPintarDestinos(); trColaPintar();
+      msg.className = 'cc-msg ok'; msg.textContent = navigator.onLine ? 'Guardando…' : 'Sin internet: el viaje quedó guardado en este aparato y se enviará solo cuando haya conexión.';
+      trSincronizar().then(res => {
+        const x = res.enviados[idCap];
+        if (x && x.prueba) { msg.className = 'cc-msg ok'; msg.textContent = 'Prueba terminada: no se guardó nada.'; return; }
+        if (x) { msg.className = 'cc-msg ok'; msg.textContent = 'Guardado como ' + x.idIngreso + '. Queda por cerrar en los cierres de concentrado y de fletes.' + (x.sinPrecio && x.sinPrecio.length ? ' Falta precio de ' + x.sinPrecio.join(', ') + ' en el tarifario (se puede cargar después, pero hace falta para cerrar el concentrado).' : '') + (x.atrasado ? ' ⚠ Esa fecha cae en un periodo ya cerrado: el viaje queda como atrasado.' : ''); return; }
+        const it = trColaLeer().find(y => y.viaje.idCaptura === idCap);
+        if (it && it.estado === 'problema') { msg.className = 'cc-msg err'; msg.textContent = 'No se pudo guardar: ' + it.error + ' Está en "Pendientes de enviar" para que lo corrijas o lo descartes.'; return; }
+        if (it) { msg.className = 'cc-msg ok'; msg.textContent = 'Quedó guardado en este aparato y se enviará solo cuando haya conexión.'; }
+      });
     }
 
     // ---------- Cierres: concentrado con el proveedor y fletes con el fletero ----------
@@ -2129,7 +2186,7 @@
           if (err) { el.innerHTML = '<div class="cc-card"><div class="cc-vacio">' + ccEsc(err) + '</div></div>'; return; }
           trPrev.Concentrado = a; trPrev.Flete = b; trCierres_ = l.cierres || []; trCierresPintar();
         })
-        .catch(() => { el.innerHTML = '<div class="cc-card"><div class="cc-vacio">No se pudieron cargar los cierres. Revisa tu internet.</div></div>'; });
+        .catch(() => { el.innerHTML = '<div class="cc-card"><div class="cc-vacio">Los cierres necesitan internet. Cuando vuelva la conexión se cargan aquí.</div></div>'; });
     }
     function trBloqueCierre(t) {
       const p = trPrev[t], tit = t === 'Concentrado' ? 'Cierre de concentrado' : 'Cierre de fletes', quien = t === 'Concentrado' ? 'Se cuadra con el proveedor del alimento' : 'Se cuadra con el fletero';
@@ -2328,15 +2385,22 @@
       trTarifas_.forEach(t => { if (!l.some(c => c.insumo === t.insumo)) l.push({ categoria: t.categoria, insumo: t.insumo, unidad: t.unidad }); });
       return l;
     }
+    function trTarifasPintar(r, nota) {
+      trTarifas_ = r.tarifas; if (r.destinos && r.destinos.length) { trDestinos = r.destinos; trPintarDestinos(); }
+      let h = (nota ? '<div style="font-size:12px;color:#E3B341;margin-bottom:6px;">' + ccEsc(nota) + '</div>' : '') + '<table style="width:100%;border-collapse:collapse;font-size:13px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>Concepto</th><th>Unidad</th><th style="text-align:right;">Precio</th><th>Desde</th><th>Hasta</th><th>Estado</th></tr>';
+      trConceptos().filter(c => !trTarifas_.some(t => t.insumo === c.insumo)).forEach(c => { h += '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:6px 0;">' + ccEsc(c.insumo) + '</td><td>' + ccEsc(c.unidad) + '</td><td style="text-align:right;color:#E3B341;">sin precio</td><td>—</td><td>—</td><td style="color:#E3B341;">Falta precio</td></tr>'; });
+      r.tarifas.forEach(t => { h += '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:6px 0;">' + ccEsc(t.insumo) + '</td><td>' + ccEsc(t.unidad) + '</td><td style="text-align:right;">' + trQ(t.precio) + '</td><td>' + trF(t.desde) + '</td><td>' + (t.hasta ? trF(t.hasta) : 'abierto') + '</td><td style="color:' + (t.estado === 'Vigente' ? '#6EE7B7' : '#9A9A9A') + ';">' + t.estado + '</td></tr>'; });
+      document.getElementById('trTarifario').innerHTML = h + '</table>';
+    }
     function trTarifas() {
       cxPost(TR_URL, { accion: 'TARIFAS_LISTAR' }).then(r => {
         if (r.error) { document.getElementById('trTarifario').innerHTML = '<div class="cc-vacio">' + ccEsc(r.error) + '</div>'; return; }
-        trTarifas_ = r.tarifas; if (r.destinos && r.destinos.length) { trDestinos = r.destinos; trPintarDestinos(); }
-        let h = '<table style="width:100%;border-collapse:collapse;font-size:13px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>Concepto</th><th>Unidad</th><th style="text-align:right;">Precio</th><th>Desde</th><th>Hasta</th><th>Estado</th></tr>';
-        trConceptos().filter(c => !trTarifas_.some(t => t.insumo === c.insumo)).forEach(c => { h += '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:6px 0;">' + ccEsc(c.insumo) + '</td><td>' + ccEsc(c.unidad) + '</td><td style="text-align:right;color:#E3B341;">sin precio</td><td>—</td><td>—</td><td style="color:#E3B341;">Falta precio</td></tr>'; });
-        r.tarifas.forEach(t => { h += '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:6px 0;">' + ccEsc(t.insumo) + '</td><td>' + ccEsc(t.unidad) + '</td><td style="text-align:right;">' + trQ(t.precio) + '</td><td>' + trF(t.desde) + '</td><td>' + (t.hasta ? trF(t.hasta) : 'abierto') + '</td><td style="color:' + (t.estado === 'Vigente' ? '#6EE7B7' : '#9A9A9A') + ';">' + t.estado + '</td></tr>'; });
-        document.getElementById('trTarifario').innerHTML = h + '</table>';
-      }).catch(() => { document.getElementById('trTarifario').innerHTML = '<div class="cc-vacio">No se pudo cargar el tarifario.</div>'; });
+        trCacheGuardar('tarifas', r); trTarifasPintar(r, '');
+      }).catch(() => {
+        const k = trCacheLeer('tarifas');
+        if (k) trTarifasPintar(k.datos, 'Sin internet: tarifario guardado el ' + trHoraTxt(k.t) + '. Para cambiar precios hace falta conexión.');
+        else document.getElementById('trTarifario').innerHTML = '<div class="cc-vacio">No se pudo cargar el tarifario.</div>';
+      });
     }
     let trTarifas_ = [];
     function trModal(html) {
