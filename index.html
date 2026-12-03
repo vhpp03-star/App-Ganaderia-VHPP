@@ -468,7 +468,7 @@
     </div>
 
     <div class="cc-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;"><h3 style="margin:0;">Tarifario de concentrado y fletes</h3><button type="button" onclick="trTarifaForm()" style="padding:8px 12px;">Cambiar precio</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;"><h3 style="margin:0;">Tarifario de concentrado y fletes</h3><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="sec" onclick="trHistorial()" style="padding:8px 12px;">Historial de precios</button><button type="button" onclick="trTarifaForm()" style="padding:8px 12px;">Cambiar precio</button></div></div>
       <div id="trTarifario" class="cc-vacio">Cargando…</div>
     </div>
     <div style="height:90px"></div>
@@ -2389,8 +2389,9 @@
       trTarifas_ = r.tarifas; if (r.destinos && r.destinos.length) { trDestinos = r.destinos; trPintarDestinos(); }
       let h = (nota ? '<div style="font-size:12px;color:#E3B341;margin-bottom:6px;">' + ccEsc(nota) + '</div>' : '') + '<table style="width:100%;border-collapse:collapse;font-size:13px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>Concepto</th><th>Unidad</th><th style="text-align:right;">Precio</th><th>Desde</th><th>Hasta</th><th>Estado</th></tr>';
       trConceptos().filter(c => !trTarifas_.some(t => t.insumo === c.insumo)).forEach(c => { h += '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:6px 0;">' + ccEsc(c.insumo) + '</td><td>' + ccEsc(c.unidad) + '</td><td style="text-align:right;color:#E3B341;">sin precio</td><td>—</td><td>—</td><td style="color:#E3B341;">Falta precio</td></tr>'; });
-      r.tarifas.forEach(t => { h += '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:6px 0;">' + ccEsc(t.insumo) + '</td><td>' + ccEsc(t.unidad) + '</td><td style="text-align:right;">' + trQ(t.precio) + '</td><td>' + trF(t.desde) + '</td><td>' + (t.hasta ? trF(t.hasta) : 'abierto') + '</td><td style="color:' + (t.estado === 'Vigente' ? '#6EE7B7' : '#9A9A9A') + ';">' + t.estado + '</td></tr>'; });
-      document.getElementById('trTarifario').innerHTML = h + '</table>';
+      const orden = TR_CATALOGO.map(c => c.insumo);
+      r.tarifas.filter(t => t.estado === 'Vigente').sort((x, y) => (orden.indexOf(x.insumo) + 99) % 99 - (orden.indexOf(y.insumo) + 99) % 99).forEach(t => { h += '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:6px 0;">' + ccEsc(t.insumo) + '</td><td>' + ccEsc(t.unidad) + '</td><td style="text-align:right;">' + trQ(t.precio) + '</td><td>' + trF(t.desde) + '</td><td>' + (t.hasta ? trF(t.hasta) : 'abierto') + '</td><td style="color:#6EE7B7;">Vigente</td></tr>'; });
+      document.getElementById('trTarifario').innerHTML = h + '</table>' + (r.tarifas.some(t => t.estado === 'Programado') ? '<div style="font-size:12px;color:#9A9A9A;margin-top:6px;">Hay precios programados a futuro: míralos en el historial.</div>' : '');
     }
     function trTarifas() {
       cxPost(TR_URL, { accion: 'TARIFAS_LISTAR' }).then(r => {
@@ -2410,6 +2411,18 @@
     }
     function trCerrar() { const m = document.getElementById('trModal'); if (m) m.style.display = 'none'; }
     const TR_IN = 'width:100%;padding:10px;background:#0B0B0B;color:#EDEDED;border:1px solid #2B2B2B;border-radius:8px;font-size:15px;';
+    function trHistorial() {
+      const ops = trConceptos();
+      trModal('<h3 style="margin:0 0 10px;">Historial de precios</h3><label class="cc-lbl">Filtrar por</label><select id="trHf" onchange="trHistorialPintar()" style="' + TR_IN + '"><option value="">Todos</option><option value="Concentrado">Solo concentrado</option><option value="Transporte">Solo fletes</option>' + ops.map(c => '<option value="' + ccEsc(c.insumo) + '">' + ccEsc(c.insumo) + '</option>').join('') + '</select><div id="trHl" style="margin-top:10px;"></div><button type="button" class="sec" onclick="trCerrar()" style="width:100%;padding:12px;margin-top:12px;">Cerrar</button>');
+      trHistorialPintar();
+    }
+    function trHistorialPintar() {
+      const f = document.getElementById('trHf').value, el = document.getElementById('trHl'), orden = TR_CATALOGO.map(c => c.insumo);
+      const l = trTarifas_.filter(t => !f || t.categoria === f || t.insumo === f).sort((a, b) => (orden.indexOf(a.insumo) + 99) % 99 - (orden.indexOf(b.insumo) + 99) % 99 || b.desde.localeCompare(a.desde));
+      if (!l.length) { el.innerHTML = '<div class="cc-vacio">No hay precios para este filtro.</div>'; return; }
+      const col = e => e === 'Vigente' ? '#6EE7B7' : e === 'Programado' ? '#E3B341' : '#9A9A9A';
+      el.innerHTML = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:420px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>Concepto</th><th style="text-align:right;">Precio</th><th>Desde</th><th>Hasta</th><th>Estado</th></tr>' + l.map(t => '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:6px 4px 6px 0;">' + ccEsc(t.insumo) + '</td><td style="text-align:right;">' + trQ(t.precio) + '</td><td>' + trF(t.desde) + '</td><td>' + (t.hasta ? trF(t.hasta) : 'abierto') + '</td><td style="color:' + col(t.estado) + ';">' + t.estado + '</td></tr>').join('') + '</table></div>';
+    }
     function trTarifaForm() {
       const conceptos = trConceptos(), sinP = c => !trTarifas_.some(t => t.insumo === c.insumo);
       trModal('<h3 style="margin:0 0 10px;">Cambiar precio</h3><label class="cc-lbl">Concepto</label><select id="trTfC" style="' + TR_IN + '">' + conceptos.map(t => '<option value="' + ccEsc(t.insumo) + '">' + ccEsc(t.insumo) + ' (' + ccEsc(t.unidad) + ')' + (sinP(t) ? ' · sin precio' : '') + '</option>').join('') + '</select>' +
