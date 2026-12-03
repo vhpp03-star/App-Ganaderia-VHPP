@@ -208,9 +208,10 @@
 
   // ---------- formulario ----------
   let corralSel = null, tipoSel = null, ubicCargada = !!(ubicCache && ubicCache.lista);
+  const FIJAS = ["Corral 1", "Corral 2", "Corral 3", "Corral 4", "La Unión Solo"];
   function construirOpciones() {
     if (corralSel && !corrales.includes(corralSel)) corralSel = null;
-    $("corrales").innerHTML = corrales.length ? corrales.map((c, i) => `<button type="button" class="op" data-i="${i}">${esc(c)}</button>`).join("") : `<div class="vacio" style="grid-column:1/-1;padding:10px;">${ubicCargada ? "Ninguna ubicación tiene animales para esa fecha. Avisa al administrador." : "Falta cargar las ubicaciones. Conéctate a internet un momento."}</div>`;
+    $("corrales").innerHTML = FIJAS.map(c => corrales.includes(c) ? `<button type="button" class="op" data-i="${corrales.indexOf(c)}">${esc(c)}</button>` : `<button type="button" class="op" disabled style="opacity:.4;">${esc(c)}<br><small>${ubicCargada ? "sin animales" : "sin cargar"}</small></button>`).join("") + (corrales.length ? "" : `<div class="vacio" style="grid-column:1/-1;padding:10px;">${ubicCargada ? "Ninguna ubicación tiene animales para esa fecha. Avisa al administrador." : "Falta cargar las ubicaciones. Conéctate a internet un momento."}</div>`);
     $("tipos").innerHTML = tipos.map((t, i) => `<button type="button" class="op" data-i="${i}">${esc(t)}</button>`).join("");
     $("corrales").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { corralSel = corrales[Number(b.dataset.i)]; marcar(); }));
     $("tipos").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { tipoSel = tipos[Number(b.dataset.i)]; marcar(); }));
