@@ -477,6 +477,7 @@
   <!-- VISTA ALIMENTACIÓN -->
   <div id="vista-alimentacion" class="view-section">
     <div class="header"><h1>Alimentación</h1></div>
+    <div id="acCola"></div>
 
     <div class="cc-card">
       <h3>Consultar por fechas</h3>
@@ -885,13 +886,13 @@
     // En las versiones de prueba (cualquier enlace que no sea el de la app real) nada se guarda: los guardados se simulan.
     const _fetchReal = window.fetch.bind(window);
     const MODO_PRUEBA = /\.vercel\.app$/.test(location.hostname) && !/^app-ganaderia-vhpp(-vhpp03-3610s-projects|-git-main-vhpp03-3610s-projects)?\.vercel\.app$/.test(location.hostname);
-    const PRUEBA_LECTURA = /^(LISTAR|OBTENER|BUSCAR|TARIFAS_LISTAR|CUADRE_PREVIA|CUADRE_LISTAR|GASTOS_LISTAR|GASTOS_BUSCAR|GASTO_DETALLE|CATALOGOS|VENTAS_LISTAR|COSTOS_ANIMALES|REPARTO_PREVIA|LOGIN|PASSKEY_LOGIN|PASSKEY_LISTAR|VERIFICAR_SESION|CERRAR_SESION|HISTORIAL|CONSULTAR)/;
+    const PRUEBA_LECTURA = /^(LISTAR|OBTENER|BUSCAR|TARIFAS_LISTAR|CUADRE_PREVIA|CUADRE_LISTAR|GASTOS_LISTAR|GASTOS_BUSCAR|GASTO_DETALLE|CATALOGOS|VENTAS_LISTAR|COSTOS_ANIMALES|REPARTO_PREVIA|LOGIN|PASSKEY_LOGIN|PASSKEY_LISTAR|VERIFICAR_SESION|CERRAR_SESION|HISTORIAL|CONSULTAR|UBICACIONES)/;
     const _fetchOriginal = function (url, o) {
       if (MODO_PRUEBA && o && typeof o.body === 'string') {
         try {
           const c = JSON.parse(o.body), a = c && c.accion;
           if (a && !PRUEBA_LECTURA.test(a)) {
-            if ((a === 'RECTIFICAR_VENTA' && String(url).indexOf('/rectificar') > 0) || ((a === 'RECTIFICAR_VIAJE' || a === 'QUITAR_VIAJE' || a === 'CUADRE_CONFIRMAR' || a === 'CUADRE_ANULAR') && String(url).indexOf('/transporte') > 0)) { c.prueba = true; o = Object.assign({}, o, { body: JSON.stringify(c) }); }
+            if ((a === 'RECTIFICAR_VENTA' && String(url).indexOf('/rectificar') > 0) || ((a === 'RECTIFICAR_VIAJE' || a === 'QUITAR_VIAJE' || a === 'CUADRE_CONFIRMAR' || a === 'CUADRE_ANULAR') && String(url).indexOf('/transporte') > 0) || ((a === 'REGISTRAR_ALIMENTACION_ADMIN' || a === 'RECTIFICAR_ALIMENTACION' || a === 'QUITAR_ALIMENTACION') && String(url).indexOf('/alimentacion') > 0)) { c.prueba = true; o = Object.assign({}, o, { body: JSON.stringify(c) }); }
             else return Promise.resolve(new Response(JSON.stringify({ ok: true, prueba: true, mensaje: 'MODO PRUEBA: no se guardó nada.', idVenta: 'Venta-PRUEBA' }), { headers: { 'Content-Type': 'application/json' } }));
           }
         } catch (e) { }
@@ -2495,20 +2496,114 @@
     function acFmt(n) { return String(Math.round(n * 2) / 2); }
     function acHora(iso) { if (!iso) return ''; const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' }); }
 
+    // ---------- Alimentación: servidor nuevo, ubicaciones con animales, cola sin internet, rectificar ----------
+    const AL_URL = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/alimentacion";
+    const AC_K_COLA = 'vhpp_admin_cola_alim_v1';
+    let acUbicOk = [], acSincronizando = false, acRect = null;
+    function acColaLeer() { try { return JSON.parse(localStorage.getItem(AC_K_COLA) || '[]') || []; } catch (e) { return []; } }
+    function acColaGuardar(c) { try { localStorage.setItem(AC_K_COLA, JSON.stringify(c)); return true; } catch (e) { return false; } }
+    function acColaPintar() {
+      const el = document.getElementById('acCola'); if (!el) return;
+      const c = acColaLeer(), sin = !navigator.onLine;
+      let h = sin ? '<div class="cc-card" style="border-color:#7A5A1E;"><div style="font-size:13px;color:#E3B341;">Sin internet. Lo que registres se guarda en este aparato y se envía solo cuando vuelva la conexión. Rectificar y quitar registros necesitan internet.</div></div>' : '';
+      if (c.length) {
+        h += '<div class="cc-card" style="border-color:#7A5A1E;"><h3 style="color:#E3B341;margin-top:0;">Pendientes de enviar (' + c.length + ')</h3>' + c.map(x => {
+          const v = x.reg, prob = x.estado === 'problema';
+          return '<div style="border:1px solid #2B2B2B;border-radius:10px;padding:9px 11px;margin-bottom:6px;"><div><b>' + trF(v.fecha) + '</b> · ' + ccEsc(v.ubicacion) + ' · ' + ccEsc(v.tipo) + ' · ' + acFmt(v.qq) + ' qq</div><div style="font-size:12px;color:' + (prob ? '#FCA5A5' : '#9A9A9A') + ';">' + (prob ? 'No se pudo guardar: ' + ccEsc(x.error || '') : 'Guardado en este aparato · esperando internet') + '</div>' +
+            (prob ? '<div style="margin-top:6px;display:flex;gap:8px;"><button type="button" onclick="acColaReintentar(\'' + ccEsc(v.idCaptura) + '\')" style="padding:5px 11px;font-size:12px;">Reintentar</button><button type="button" class="sec" onclick="acColaDescartar(\'' + ccEsc(v.idCaptura) + '\')" style="padding:5px 11px;font-size:12px;color:#FCA5A5;">Descartar</button></div>' : '') + '</div>';
+        }).join('') + (sin ? '' : '<button type="button" onclick="acSincronizar()" style="width:100%;padding:10px;margin-top:4px;">Enviar ahora</button>') + '</div>';
+      }
+      el.innerHTML = h;
+    }
+    function acColaReintentar(id) { const c = acColaLeer(); c.forEach(x => { if (x.reg.idCaptura === id) { x.estado = 'pendiente'; x.error = ''; } }); acColaGuardar(c); acSincronizar(); }
+    function acColaDescartar(id) { if (!confirm('¿Descartar este registro? No se enviará y se perderá.')) return; acColaGuardar(acColaLeer().filter(x => x.reg.idCaptura !== id)); acColaPintar(); }
+    async function acSincronizar() {
+      if (acSincronizando || !navigator.onLine || !(sesionAdmin && sesionAdmin.token)) return { enviados: {}, quedan: acColaLeer().length };
+      acSincronizando = true; const enviados = {}; let hubo = false;
+      try {
+        for (const it of acColaLeer().filter(x => x.estado !== 'problema')) {
+          let r;
+          try { r = await cxPost(AL_URL, { accion: 'REGISTRAR_ALIMENTACION_ADMIN', registros: [it.reg] }); } catch (e) { break; }
+          const x = r && r.resultados && r.resultados[0], quitar = () => acColaGuardar(acColaLeer().filter(y => y.reg.idCaptura !== it.reg.idCaptura));
+          if (x && x.prueba) { enviados[it.reg.idCaptura] = { prueba: true }; quitar(); continue; }
+          if (r && r.prueba) { enviados[it.reg.idCaptura] = { prueba: true }; quitar(); continue; }
+          if (x && (x.estado === 'ok' || x.estado === 'duplicado')) { enviados[it.reg.idCaptura] = x; hubo = true; quitar(); continue; }
+          if (x && x.estado === 'rechazado') { acColaGuardar(acColaLeer().map(y => { if (y.reg.idCaptura === it.reg.idCaptura) { y.estado = 'problema'; y.error = x.error || 'Rechazado por el servidor.'; } return y; })); continue; }
+          break;
+        }
+      } finally { acSincronizando = false; }
+      acColaPintar();
+      if (hubo) { try { acConsultar(); } catch (e) { } }
+      return { enviados: enviados, quedan: acColaLeer().length };
+    }
+    window.addEventListener('online', () => { acColaPintar(); acSincronizar(); acCargarUbic(); });
+    window.addEventListener('offline', acColaPintar);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { acSincronizar(); } });
+    setInterval(() => { if (acColaLeer().some(x => x.estado !== 'problema')) acSincronizar(); }, 30000);
+    window.addEventListener('load', () => { acColaPintar(); setTimeout(acSincronizar, 3000); });
+
+    // Ubicaciones donde había animales en la fecha elegida (se guardan para usarlas sin internet)
+    function acPintarUbic(nota) {
+      const s = document.getElementById('acUbic'), actual = s.value;
+      s.innerHTML = acUbicOk.length ? acUbicOk.map(u => '<option value="' + ccEsc(u.nombre) + '">' + ccEsc(u.nombre) + ' (' + u.animales + ' animales)</option>').join('') : '<option value="">Sin ubicaciones con animales</option>';
+      if (actual && acUbicOk.some(u => u.nombre === actual)) s.value = actual;
+      document.getElementById('acAyuda').textContent = nota || (acUbicOk.length ? '' : 'Ninguna ubicación tiene animales en esa fecha. Mueve los animales a su corral antes de registrar.');
+    }
+    function acCargarUbic() {
+      if (!acIniciado || !(sesionAdmin && sesionAdmin.token)) return;
+      const fecha = document.getElementById('acFecha').value || ccIso(new Date());
+      cxPost(AL_URL, { accion: 'UBICACIONES', fecha: fecha }).then(r => {
+        if (r.error) { acPintarUbic(r.error); return; }
+        acUbicOk = r.ubicaciones || []; if (fecha === ccIso(new Date())) { try { localStorage.setItem('vhpp_admin_ubic_alim', JSON.stringify({ t: new Date().toISOString(), lista: acUbicOk })); } catch (e) { } }
+        acPintarUbic();
+      }).catch(() => {
+        if (!acUbicOk.length) { try { const k = JSON.parse(localStorage.getItem('vhpp_admin_ubic_alim') || 'null'); if (k) acUbicOk = k.lista || []; } catch (e) { } }
+        acPintarUbic(acUbicOk.length ? 'Sin internet: ubicaciones guardadas la última vez. El servidor revisa que haya animales al enviar.' : 'Sin internet y sin ubicaciones guardadas. Conéctate un momento.');
+      });
+    }
+    function acRectForm(id) {
+      const r = acRegs.find(x => x.id === id); if (!r) return; acRect = r;
+      const ops = AC_UBICS.filter(u => ['Corral 1', 'Corral 2', 'Corral 3', 'Corral 4', 'La Unión Solo'].includes(u));
+      trModal('<h3 style="margin:0 0 4px;">Rectificar ' + ccEsc(r.id) + '</h3><div style="font-size:13px;color:#9A9A9A;margin-bottom:10px;">Registrado por ' + ccEsc(r.usuario) + '.</div>' +
+        '<label class="cc-lbl">Fecha</label><input type="date" id="acRF" value="' + r.fecha + '" max="' + ccIso(new Date()) + '" style="' + TR_IN + '">' +
+        '<label class="cc-lbl" style="margin-top:10px;display:block;">Ubicación</label><select id="acRU" style="' + TR_IN + '">' + ops.map(u => '<option' + (u === r.ubicacion ? ' selected' : '') + '>' + ccEsc(u) + '</option>').join('') + '</select>' +
+        '<label class="cc-lbl" style="margin-top:10px;display:block;">Tipo</label><select id="acRT" style="' + TR_IN + '">' + CC_TIPOS.map(t => '<option' + (t === r.tipo ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
+        '<label class="cc-lbl" style="margin-top:10px;display:block;">Cantidad (qq, de medio en medio)</label><input type="text" inputmode="decimal" id="acRQ" value="' + acFmt(r.qq) + '" style="' + TR_IN + '">' +
+        '<label class="cc-lbl" style="margin-top:10px;display:block;">Nota</label><input type="text" id="acRN" maxlength="200" value="' + ccEsc(r.nota) + '" style="' + TR_IN + '">' +
+        '<label class="cc-lbl" style="margin-top:10px;display:block;">Tu PIN de 6 números</label><input type="password" id="trPin" inputmode="numeric" maxlength="6" style="' + TR_IN + '"><div class="cc-msg" id="trMsg"></div>' +
+        '<div style="display:flex;gap:10px;margin-top:12px;"><button type="button" class="sec" onclick="trCerrar()" style="flex:1;padding:12px;">Cancelar</button><button type="button" id="trOk" onclick="acRectGuardar()" style="flex:1;padding:12px;">Guardar cambios</button></div>' +
+        '<button type="button" class="sec" onclick="acQuitar()" style="width:100%;padding:10px;margin-top:10px;color:#FCA5A5;">Quitar este registro</button>');
+    }
+    function acRectGuardar() {
+      const r = acRect, msg = document.getElementById('trMsg'), pin = document.getElementById('trPin').value.trim(); msg.className = 'cc-msg err';
+      const qq = parseFloat(document.getElementById('acRQ').value.replace(',', '.'));
+      if (!(qq >= 0.5) || qq > 500 || Math.round(qq * 2) !== qq * 2) { msg.textContent = 'Cantidad no válida: de 0.5 a 500, de medio en medio.'; return; }
+      if (!/^\d{6}$/.test(pin)) { msg.textContent = 'Escribe tu PIN de 6 números.'; return; }
+      const b = document.getElementById('trOk'); b.disabled = true;
+      cxPost(AL_URL, { accion: 'RECTIFICAR_ALIMENTACION', pin: pin, id: r.id, fecha: document.getElementById('acRF').value, ubicacion: document.getElementById('acRU').value, tipo: document.getElementById('acRT').value, qq: qq, nota: document.getElementById('acRN').value.trim() })
+        .then(x => { if (x.error) { msg.textContent = x.error; return; } msg.className = 'cc-msg ok'; msg.textContent = x.prueba ? 'Prueba terminada: no se cambió nada.' : x.mensaje; if (!x.prueba) { acConsultar(); setTimeout(trCerrar, 1200); } })
+        .catch(() => { msg.textContent = 'No se pudo guardar. Revisa tu internet.'; }).finally(() => { b.disabled = false; });
+    }
+    function acQuitar() {
+      const r = acRect, msg = document.getElementById('trMsg'), pin = document.getElementById('trPin').value.trim(); msg.className = 'cc-msg err';
+      if (!/^\d{6}$/.test(pin)) { msg.textContent = 'Escribe tu PIN de 6 números para quitar el registro.'; return; }
+      const motivo = prompt('¿Por qué quitas el registro ' + r.id + '?'); if (!motivo || motivo.trim().length < 3) return;
+      cxPost(AL_URL, { accion: 'QUITAR_ALIMENTACION', pin: pin, id: r.id, motivo: motivo.trim() })
+        .then(x => { if (x.error) { msg.textContent = x.error; return; } msg.className = 'cc-msg ok'; msg.textContent = x.prueba ? 'Prueba terminada: no se quitó nada.' : x.mensaje; if (!x.prueba) { acConsultar(); setTimeout(trCerrar, 1200); } })
+        .catch(() => { msg.textContent = 'No se pudo quitar. Revisa tu internet.'; });
+    }
+
     function acAlEntrar() {
       if (!acIniciado) {
         acIniciado = true;
-        const opts = AC_UBICS.map(u => '<option value="' + u + '">' + u + '</option>').join('');
-        document.getElementById('acUbic').innerHTML = opts;
-        document.getElementById('acFiltroUbic').innerHTML = '<option value="">Todas</option>' + opts;
+        document.getElementById('acFiltroUbic').innerHTML = '<option value="">Todas</option>' + ['Corral 1', 'Corral 2', 'Corral 3', 'Corral 4', 'La Unión Solo'].map(u => '<option value="' + u + '">' + u + '</option>').join('');
         document.getElementById('acTipo').innerHTML = CC_TIPOS.map(t => '<option value="' + t + '">' + t + '</option>').join('');
         document.getElementById('acFecha').value = ccIso(new Date());
         document.getElementById('acFecha').max = ccIso(new Date());
-        document.getElementById('acUbic').addEventListener('change', acActualizarAyuda);
-        acActualizarAyuda();
+        document.getElementById('acFecha').addEventListener('change', acCargarUbic);
         acAtajo('mes', true);
       }
-      acConsultar();
+      acConsultar(); acCargarUbic(); acColaPintar();
     }
     function acActualizarAyuda() {
       const u = document.getElementById('acUbic').value;
@@ -2533,13 +2628,16 @@
       if (desde > hasta) { msg.className = 'cc-msg err'; msg.textContent = "La fecha 'Desde' no puede ser mayor que 'Hasta'."; return; }
       const btn = document.getElementById('acBtnConsultar'); btn.disabled = true; btn.textContent = 'Consultando…';
       document.getElementById('acResultado').innerHTML = '<div class="cc-vacio">Cargando…</div>';
-      fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'LISTAR_ALIMENTACION', desde: desde, hasta: hasta, ubicacion: ubic }) })
-        .then(r => r.json())
+      cxPost(AL_URL, { accion: 'LISTAR_ALIMENTACION', desde: desde, hasta: hasta, ubicacion: ubic })
         .then(r => {
           if (r.error) { document.getElementById('acResultado').innerHTML = ''; msg.className = 'cc-msg err'; msg.textContent = r.error; return; }
-          acRegs = r.registros || []; acRango = { desde: desde, hasta: hasta, ubic: ubic }; acPintar();
+          acRegs = r.registros || []; acRango = { desde: desde, hasta: hasta, ubic: ubic }; trCacheGuardar('alim|' + desde + '|' + hasta + '|' + ubic, acRegs); acPintar();
         })
-        .catch(() => { document.getElementById('acResultado').innerHTML = ''; msg.className = 'cc-msg err'; msg.textContent = 'No se pudo consultar. Revisa tu internet.'; })
+        .catch(() => {
+          const k = trCacheLeer('alim|' + desde + '|' + hasta + '|' + ubic);
+          if (k) { acRegs = k.datos; acRango = { desde: desde, hasta: hasta, ubic: ubic }; acPintar(); msg.className = 'cc-msg err'; msg.textContent = 'Sin internet: se muestran los datos guardados el ' + trHoraTxt(k.t) + '. Lo pendiente de enviar está arriba.'; return; }
+          document.getElementById('acResultado').innerHTML = ''; msg.className = 'cc-msg err'; msg.textContent = 'No se pudo consultar. Sin internet y no hay datos guardados de esas fechas.';
+        })
         .finally(() => { btn.disabled = false; btn.textContent = 'Consultar'; });
     }
 
@@ -2572,7 +2670,7 @@
         const d = ccDe(f), lista = c.dias[f], totDia = lista.reduce((a, r) => a + r.qq, 0);
         h += '<div class="cc-dia"><div class="cc-dia-t">' + CC_DIAS[d.getDay()].charAt(0).toUpperCase() + CC_DIAS[d.getDay()].slice(1) + ' ' + ccTxtFecha(f) + '<span>' + acFmt(totDia) + ' qq</span></div>';
         lista.slice().sort((a, b) => AC_UBICS.indexOf(a.ubicacion) - AC_UBICS.indexOf(b.ubicacion) || (a.capturadoEn || '').localeCompare(b.capturadoEn || '')).forEach(r => {
-          h += '<div class="cc-viaje"><div>' + ccEsc(r.ubicacion) + ' · ' + ccEsc(r.tipo) + '<small>' + ccEsc(r.id) + ' · ' + ccEsc(r.usuario || '') + (acHora(r.capturadoEn) ? ' · ' + acHora(r.capturadoEn) : '') + (r.nota ? ' · ' + ccEsc(r.nota) : '') + '</small></div><div class="qq">' + acFmt(r.qq) + ' qq</div></div>';
+          h += '<div class="cc-viaje"><div>' + ccEsc(r.ubicacion) + ' · ' + ccEsc(r.tipo) + '<small>' + ccEsc(r.id) + ' · ' + ccEsc(r.usuario || '') + (acHora(r.capturadoEn) ? ' · ' + acHora(r.capturadoEn) : '') + (r.nota ? ' · ' + ccEsc(r.nota) : '') + '</small></div><div class="qq">' + acFmt(r.qq) + ' qq</div><button type="button" onclick="acRectForm(\'' + ccEsc(r.id) + '\')" style="padding:4px 9px;font-size:12px;margin-left:8px;">Rectificar</button></div>';
         });
         h += '</div>';
       });
@@ -2630,18 +2728,19 @@
       if (!(qq >= 0.5) || qq > 500 || Math.round(qq * 2) !== qq * 2) { msg.className = 'cc-msg err'; msg.textContent = 'Cantidad no válida: de 0.5 a 500, de medio en medio.'; return; }
       if (!confirm('¿Guardar?\n\n' + ccTxtFecha(fecha, true) + '\n' + ubic + ' · ' + tipo + '\n' + acFmt(qq) + ' qq' + (qq > 40 && /^Corral/.test(ubic) ? '\n\nOjo: es más de 40 qq en un corral.' : ''))) return;
       const idCap = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
-      const btn = document.getElementById('acBtnGuardar'); acGuardando = true; btn.disabled = true; btn.textContent = 'Guardando…';
-      fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion: 'REGISTRAR_ALIMENTACION_ADMIN', registros: [{ idCaptura: idCap, fecha: fecha, capturadoEn: new Date().toISOString(), ubicacion: ubic, tipo: tipo, qq: qq, nota: document.getElementById('acNota').value.trim() }] }) })
-        .then(r => r.json())
-        .then(r => {
-          const x = r.resultados && r.resultados[0];
-          if (r.error || !x || x.estado === 'rechazado') { msg.className = 'cc-msg err'; msg.textContent = (r.error || (x && x.error) || 'No se pudo guardar.'); return; }
-          msg.className = 'cc-msg ok'; msg.textContent = 'Guardado como ' + x.idAlimentacion + '.';
-          document.getElementById('acQq').value = ''; document.getElementById('acNota').value = '';
-          if (acRango && fecha >= acRango.desde && fecha <= acRango.hasta && (!acRango.ubic || acRango.ubic === ubic)) acConsultar();
-        })
-        .catch(() => { msg.className = 'cc-msg err'; msg.textContent = 'No se pudo guardar. Revisa tu internet y revisa la lista antes de reintentar.'; })
-        .finally(() => { acGuardando = false; btn.disabled = false; btn.textContent = 'Guardar'; });
+      const reg = { idCaptura: idCap, fecha: fecha, capturadoEn: new Date().toISOString(), ubicacion: ubic, tipo: tipo, qq: qq, nota: document.getElementById('acNota').value.trim() };
+      const cola = acColaLeer(); cola.push({ reg: reg, estado: 'pendiente', error: '' });
+      if (!acColaGuardar(cola)) { msg.className = 'cc-msg err'; msg.textContent = 'No se pudo guardar en este aparato (sin espacio). No se registró nada.'; return; }
+      document.getElementById('acQq').value = ''; document.getElementById('acNota').value = ''; acColaPintar();
+      msg.className = 'cc-msg ok'; msg.textContent = navigator.onLine ? 'Guardando…' : 'Sin internet: el registro quedó guardado en este aparato y se enviará solo cuando haya conexión.';
+      acSincronizar().then(res => {
+        const x = res.enviados[idCap];
+        if (x && x.prueba) { msg.className = 'cc-msg ok'; msg.textContent = 'Prueba terminada: no se guardó nada.'; return; }
+        if (x) { msg.className = 'cc-msg ok'; msg.textContent = 'Guardado como ' + x.idAlimentacion + '.'; if (acRango && fecha >= acRango.desde && fecha <= acRango.hasta && (!acRango.ubic || acRango.ubic === ubic)) acConsultar(); return; }
+        const it = acColaLeer().find(y => y.reg.idCaptura === idCap);
+        if (it && it.estado === 'problema') { msg.className = 'cc-msg err'; msg.textContent = 'No se pudo guardar: ' + it.error + ' Está en "Pendientes de enviar" para que lo corrijas o lo descartes.'; return; }
+        if (it) { msg.className = 'cc-msg ok'; msg.textContent = 'Quedó guardado en este aparato y se enviará solo cuando haya conexión.'; }
+      });
     }
 
     // ===================== MÓDULO UBICACIONES =====================

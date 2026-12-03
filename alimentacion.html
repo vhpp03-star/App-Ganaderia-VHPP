@@ -134,7 +134,7 @@
 
 <h2 style="margin-top:6px;">Registros</h2>
 <div id="lista"></div>
-<footer>v1 · los registros se guardan en este teléfono hasta enviarse</footer>
+<footer>v2 · los registros se guardan en este teléfono hasta enviarse</footer>
 
 <!-- Confirmar -->
 <div class="velo" id="velConfirmar"><div class="caja">
@@ -150,6 +150,12 @@
   <p style="margin:0 0 14px;color:var(--apagado);font-size:14px;" id="loginMsg">Toca tu nombre y escribe tu PIN de 4 números. La primera vez se necesita internet.</p>
   <div id="listaUsuarios" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
   <input type="password" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••">
+  <div id="crearPin" style="display:none;">
+    <p style="margin:0 0 10px;color:var(--apagado);font-size:14px;">Primera vez: escribe el código de activación que te dio el administrador y crea tu PIN de 4 números. Acuérdate de él.</p>
+    <input type="password" id="codAct" autocomplete="off" placeholder="Código de activación" style="margin-bottom:10px;">
+    <input type="password" id="pin1" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="Tu PIN nuevo (4 números)" style="margin-bottom:10px;">
+    <input type="password" id="pin2" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="Repite tu PIN">
+  </div>
   <div class="error" id="loginErr"></div>
   <div class="botones"><button id="btnEntrar">Entrar</button></div>
 </div></div>
@@ -157,12 +163,13 @@
 <div id="toast"></div>
 
 <script>
-  const API_URL = "https://script.google.com/macros/s/AKfycbz_-dBAyfQKRIMTcR-GAjqMWqG33LnhTuL_pKdaaE9PuPHWZaHJSHw6H_jGbhGzIGJFBw/exec";
+  const API_URL = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/api";
+  const TR_URL = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/transporte";
+  const AL_URL = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/alimentacion";
   const APP = "alimentacion";
   const TIPOS_DEF = ["Desarrollo", "Etapa 1", "Etapa 2", "Etapa 3"];
-  const CORRALES_DEF = ["Corral 1", "Corral 2", "Corral 3", "Corral 4"];
   const AVISO_QQ = 20;           // desde aquí la app pide confirmar doble
-  const K_SESION = "vhpp.alimentacion.sesion", K_COLA = "vhpp.alimentacion.cola";
+  const K_SESION = "vhpp.alimentacion.sesion", K_COLA = "vhpp.alimentacion.cola", K_UBIC = "vhpp.alimentacion.ubic";
   const DIAS_VISIBLES = 14, DIAS_GUARDAR_ENVIADOS = 45;
 
   // ---------- almacenamiento local ----------
@@ -172,7 +179,8 @@
   let sesion = lsGet(K_SESION, null);
   let cola = lsGet(K_COLA, []);
   let tipos = (sesion && sesion.tipos && sesion.tipos.length) ? sesion.tipos : TIPOS_DEF;
-  let corrales = (sesion && sesion.corrales && sesion.corrales.length) ? sesion.corrales : CORRALES_DEF;
+  const ubicCache = lsGet(K_UBIC, null);
+  let corrales = (ubicCache && ubicCache.lista) ? ubicCache.lista : [];   // solo las ubicaciones con animales
   let sincronizando = false;
 
   function guardarCola() { return lsSet(K_COLA, cola); }
@@ -199,9 +207,10 @@
   function fmtQQ(n) { return String(Math.round(n * 2) / 2); }
 
   // ---------- formulario ----------
-  let corralSel = null, tipoSel = null;
+  let corralSel = null, tipoSel = null, ubicCargada = !!(ubicCache && ubicCache.lista);
   function construirOpciones() {
-    $("corrales").innerHTML = corrales.map((c, i) => `<button type="button" class="op" data-i="${i}">${esc(c)}</button>`).join("");
+    if (corralSel && !corrales.includes(corralSel)) corralSel = null;
+    $("corrales").innerHTML = corrales.length ? corrales.map((c, i) => `<button type="button" class="op" data-i="${i}">${esc(c)}</button>`).join("") : `<div class="vacio" style="grid-column:1/-1;padding:10px;">${ubicCargada ? "Ninguna ubicación tiene animales para esa fecha. Avisa al administrador." : "Falta cargar las ubicaciones. Conéctate a internet un momento."}</div>`;
     $("tipos").innerHTML = tipos.map((t, i) => `<button type="button" class="op" data-i="${i}">${esc(t)}</button>`).join("");
     $("corrales").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { corralSel = corrales[Number(b.dataset.i)]; marcar(); }));
     $("tipos").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { tipoSel = tipos[Number(b.dataset.i)]; marcar(); }));
@@ -225,7 +234,7 @@
   $("menos").addEventListener("click", () => { const n = Math.max(0, qqActual() - 0.5); $("qq").value = n ? fmtQQ(n) : ""; actualizar(); });
   $("mas").addEventListener("click", () => { const n = Math.min(500, qqActual() + 0.5); $("qq").value = fmtQQ(n); actualizar(); });
   $("qq").addEventListener("input", () => { $("qq").value = $("qq").value.replace(/[^0-9.,]/g, ""); actualizar(); });
-  $("fecha").addEventListener("input", actualizar);
+  $("fecha").addEventListener("input", () => { actualizar(); cargarUbicaciones(); });
 
   $("btnGuardar").addEventListener("click", () => {
     const fecha = $("fecha").value, n = qqActual();
@@ -277,7 +286,7 @@
       const porCorral = {};
       validos.forEach(v => porCorral[v.ubicacion] = (porCorral[v.ubicacion] || 0) + v.qq);
       const tot = validos.reduce((a, v) => a + v.qq, 0);
-      const sub = corrales.filter(c => porCorral[c]).map(c => esc(c) + " " + fmtQQ(porCorral[c])).join(" · ");
+      const sub = Object.keys(porCorral).sort().map(c => esc(c) + " " + fmtQQ(porCorral[c])).join(" · ");
       return `<div class="dia"><div class="dia-cab"><b>${esc(fechaLarga(f))}</b><span class="t mono">${fmtQQ(tot)} qq</span></div>` +
         (sub ? `<div class="dia-sub">${sub}</div>` : "") +
         vs.map(v => {
@@ -286,9 +295,26 @@
           return `<div class="viaje"><div class="l1"><b>${esc(v.ubicacion)}</b>${chip}</div>` +
             `<div class="lin"><span>${esc(v.tipo)}</span><span class="mono">${fmtQQ(v.qq)} qq</span></div>` +
             (v.nota ? `<div class="nota">${esc(v.nota)}</div>` : "") +
-            (v.estado === "rechazado" ? `<div class="motivo">${esc(v.error || "El servidor no lo aceptó.")} Avisa al administrador.</div>` : "") + `</div>`;
+            (v.estado === "rechazado" ? `<div class="motivo">${esc(v.error || "El servidor no lo aceptó.")} Avisa al administrador.</div><button class="sec" data-desc="${esc(v.id)}" style="margin-top:8px;min-height:40px;padding:8px 12px;font-size:14px;">Quitar de mi lista</button>` : "") + `</div>`;
         }).join("") + `</div>`;
     }).join("");
+    $("lista").querySelectorAll("button[data-desc]").forEach(b => b.addEventListener("click", () => {
+      if (!confirm("¿Quitar este registro de tu lista? No se enviará.")) return;
+      cola = cola.filter(c => c.id !== b.dataset.desc); guardarCola(); render();
+    }));
+  }
+
+  // ---------- ubicaciones con animales (se guardan para usarlas sin internet) ----------
+  async function cargarUbicaciones() {
+    if (!sesion || !navigator.onLine) return;
+    try {
+      const r = await (await fetch(AL_URL, { method: "POST", body: JSON.stringify({ accion: "UBICACIONES", token: sesion.token, fecha: $("fecha").value || hoyISO() }) })).json();
+      if (r.sesionInvalida) { sesion = null; lsSet(K_SESION, null); mostrarLogin(r.error || "Tu sesión terminó. Entra de nuevo."); return; }
+      if (r.error || !r.ubicaciones) return;
+      corrales = r.ubicaciones.map(x => x.nombre); ubicCargada = true;
+      if (!$("fecha").value || $("fecha").value === hoyISO()) lsSet(K_UBIC, { fecha: hoyISO(), lista: corrales });
+      construirOpciones();
+    } catch (e) { /* sin internet: se queda con las últimas guardadas */ }
   }
 
   // ---------- envío ----------
@@ -304,7 +330,7 @@
         const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 30000);
         let r;
         try {
-          const resp = await fetch(API_URL, { method: "POST", signal: ctrl.signal, body: JSON.stringify({
+          const resp = await fetch(AL_URL, { method: "POST", signal: ctrl.signal, body: JSON.stringify({
             accion: "REGISTRAR_ALIMENTACION", token: sesion.token,
             registros: lote.map(v => ({ idCaptura: v.id, fecha: v.fecha, capturadoEn: v.capturadoEn, ubicacion: v.ubicacion, tipo: v.tipo, qq: v.qq, nota: v.nota })) }) });
           r = await resp.json();
@@ -322,9 +348,9 @@
     sincronizando = false; render();
   }
   $("btnEnviar").addEventListener("click", sincronizar);
-  window.addEventListener("online", () => { render(); sincronizar(); });
+  window.addEventListener("online", () => { render(); sincronizar(); cargarUbicaciones(); });
   window.addEventListener("offline", render);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { render(); sincronizar(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { render(); sincronizar(); cargarUbicaciones(); } });
   setInterval(() => { if (cola.some(v => v.estado === "pendiente")) sincronizar(); }, 30000);
 
   // ---------- entrar ----------
@@ -334,14 +360,14 @@
     usuariosApp.forEach(u => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = u.nombre; b.className = (usuarioElegido === u.id) ? "" : "sec";
-      b.addEventListener("click", () => { usuarioElegido = u.id; $("loginErr").textContent = ""; $("pin").value = ""; pintarUsuarios(); $("pin").focus(); });
+      b.addEventListener("click", () => { usuarioElegido = u.id; $("loginErr").textContent = ""; $("pin").value = ""; const nuevo = !!u.sinPin; $("crearPin").style.display = nuevo ? "" : "none"; $("pin").style.display = nuevo ? "none" : ""; $("btnEntrar").textContent = nuevo ? "Crear PIN y entrar" : "Entrar"; pintarUsuarios(); (nuevo ? $("codAct") : $("pin")).focus(); });
       c.appendChild(b);
     });
   }
   async function cargarUsuarios() {
     $("loginErr").textContent = "";
     try {
-      const resp = await fetch(API_URL, { method: "POST", body: JSON.stringify({ accion: "LISTAR_USUARIOS_APP", app: APP }) });
+      const resp = await fetch(TR_URL, { method: "POST", body: JSON.stringify({ accion: "USUARIOS_APP", app: APP }) });
       const r = await resp.json();
       if (r.error) { $("loginErr").textContent = r.error; return; }
       usuariosApp = r.usuarios || [];
@@ -360,21 +386,25 @@
   async function entrar() {
     if ($("btnEntrar").disabled) return;
     if (!usuarioElegido) { $("loginErr").textContent = "Primero toca tu nombre."; $("pin").value = ""; return; }
-    const pin = $("pin").value;
+    const nuevo = !!(usuariosApp.find(u => u.id === usuarioElegido) || {}).sinPin;
+    const pin = nuevo ? $("pin1").value : $("pin").value;
     if (pin.length !== 4) { $("loginErr").textContent = "El PIN tiene 4 números."; return; }
+    if (nuevo && pin !== $("pin2").value) { $("loginErr").textContent = "Los dos PIN no son iguales."; return; }
+    if (nuevo && !$("codAct").value.trim()) { $("loginErr").textContent = "Escribe el código de activación."; return; }
     $("btnEntrar").disabled = true; $("btnEntrar").textContent = "Verificando…"; $("loginErr").textContent = "";
     try {
-      const resp = await fetch(API_URL, { method: "POST", body: JSON.stringify({ accion: "LOGIN", app: APP, usuarioId: usuarioElegido, pin: pin }) });
+      const resp = nuevo ? await fetch(TR_URL, { method: "POST", body: JSON.stringify({ accion: "ACTIVAR_TRABAJADOR", app: APP, usuarioId: usuarioElegido, codigo: $("codAct").value.trim(), pin: pin }) })
+        : await fetch(API_URL, { method: "POST", body: JSON.stringify({ accion: "LOGIN", app: APP, usuarioId: usuarioElegido, pin: pin }) });
       const r = await resp.json();
       if (!r.ok) { $("loginErr").textContent = r.error || "No se pudo entrar."; $("pin").value = ""; }
       else {
-        sesion = { token: r.token, nombre: r.nombre, usuarioId: r.usuarioId, tipos: r.tipos, corrales: r.corrales };
+        sesion = { token: r.token, nombre: r.nombre, usuarioId: r.usuarioId, tipos: r.tipos };
         lsSet(K_SESION, sesion);
-        if (JSON.stringify(r.tipos) !== JSON.stringify(tipos) || JSON.stringify(r.corrales) !== JSON.stringify(corrales)) { tipos = r.tipos || tipos; corrales = r.corrales || corrales; construirOpciones(); }
-        $("velLogin").classList.remove("ver"); render(); sincronizar();
+        if (r.tipos && JSON.stringify(r.tipos) !== JSON.stringify(tipos)) { tipos = r.tipos; construirOpciones(); }
+        $("velLogin").classList.remove("ver"); render(); cargarUbicaciones(); sincronizar();
       }
     } catch (e) { $("loginErr").textContent = "Sin conexión. Para entrar se necesita internet."; }
-    $("btnEntrar").disabled = false; $("btnEntrar").textContent = "Entrar";
+    $("btnEntrar").disabled = false; $("btnEntrar").textContent = (usuariosApp.find(u => u.id === usuarioElegido) || {}).sinPin ? "Crear PIN y entrar" : "Entrar";
   }
   $("btnSalir").addEventListener("click", () => {
     const pend = cola.filter(v => v.estado === "pendiente").length;
@@ -391,7 +421,7 @@
   // ---------- inicio ----------
   $("fecha").value = hoyISO(); $("fecha").max = hoyISO();
   construirOpciones(); render();
-  if (!sesion) mostrarLogin(); else sincronizar();
+  if (!sesion) mostrarLogin(); else { sincronizar(); cargarUbicaciones(); }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 </script>

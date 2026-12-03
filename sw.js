@@ -1,7 +1,7 @@
 // Guarda las apps en el teléfono o computadora para que abran sin internet (administrador y fletero).
 // La API (otro dominio) nunca pasa por aquí: va directo a la red.
-const CACHE = "vhpp-app-v4";
-const PRECACHE = ["./", "./index.html", "./fletes.html", "./manifest-fletes.webmanifest", "./icon-192.png", "./icon-512.png"];
+const CACHE = "vhpp-app-v5";
+const PRECACHE = ["./", "./index.html", "./fletes.html", "./alimentacion.html", "./manifest-fletes.webmanifest", "./manifest-alimentacion.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
   // Cada archivo por separado: si uno falla no se cae la instalación.
@@ -34,7 +34,7 @@ async function redPrimeroConRespaldo(req) {
     if (hit) return sinRedireccion(hit);
     if (req.mode === "navigate") {
       const p = new URL(req.url).pathname;
-      const f = await cache.match(/fletes/.test(p) ? "./fletes.html" : "./index.html");
+      const f = await cache.match(/fletes/.test(p) ? "./fletes.html" : /alimentacion/.test(p) ? "./alimentacion.html" : "./index.html");
       if (f) return sinRedireccion(f);
     }
     return Response.error();
