@@ -2319,11 +2319,21 @@
     }
 
     // ---------- Tarifario ----------
+    const TR_CATALOGO = [
+      { categoria: 'Concentrado', insumo: 'Desarrollo', unidad: 'quintal' }, { categoria: 'Concentrado', insumo: 'Etapa 1', unidad: 'quintal' },
+      { categoria: 'Concentrado', insumo: 'Etapa 2', unidad: 'quintal' }, { categoria: 'Concentrado', insumo: 'Etapa 3', unidad: 'quintal' },
+      { categoria: 'Transporte', insumo: 'Flete a La Palma', unidad: 'viaje' }, { categoria: 'Transporte', insumo: 'Flete a Paso Caballos', unidad: 'viaje' }];
+    function trConceptos() {
+      const l = TR_CATALOGO.map(c => Object.assign({}, c));
+      trTarifas_.forEach(t => { if (!l.some(c => c.insumo === t.insumo)) l.push({ categoria: t.categoria, insumo: t.insumo, unidad: t.unidad }); });
+      return l;
+    }
     function trTarifas() {
       cxPost(TR_URL, { accion: 'TARIFAS_LISTAR' }).then(r => {
         if (r.error) { document.getElementById('trTarifario').innerHTML = '<div class="cc-vacio">' + ccEsc(r.error) + '</div>'; return; }
         trTarifas_ = r.tarifas; if (r.destinos && r.destinos.length) { trDestinos = r.destinos; trPintarDestinos(); }
         let h = '<table style="width:100%;border-collapse:collapse;font-size:13px;"><tr style="color:#9A9A9A;font-size:11px;text-align:left;"><th>Concepto</th><th>Unidad</th><th style="text-align:right;">Precio</th><th>Desde</th><th>Hasta</th><th>Estado</th></tr>';
+        trConceptos().filter(c => !trTarifas_.some(t => t.insumo === c.insumo)).forEach(c => { h += '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:6px 0;">' + ccEsc(c.insumo) + '</td><td>' + ccEsc(c.unidad) + '</td><td style="text-align:right;color:#E3B341;">sin precio</td><td>—</td><td>—</td><td style="color:#E3B341;">Falta precio</td></tr>'; });
         r.tarifas.forEach(t => { h += '<tr style="border-top:1px solid #2B2B2B;"><td style="padding:6px 0;">' + ccEsc(t.insumo) + '</td><td>' + ccEsc(t.unidad) + '</td><td style="text-align:right;">' + trQ(t.precio) + '</td><td>' + trF(t.desde) + '</td><td>' + (t.hasta ? trF(t.hasta) : 'abierto') + '</td><td style="color:' + (t.estado === 'Vigente' ? '#6EE7B7' : '#9A9A9A') + ';">' + t.estado + '</td></tr>'; });
         document.getElementById('trTarifario').innerHTML = h + '</table>';
       }).catch(() => { document.getElementById('trTarifario').innerHTML = '<div class="cc-vacio">No se pudo cargar el tarifario.</div>'; });
@@ -2337,15 +2347,15 @@
     function trCerrar() { const m = document.getElementById('trModal'); if (m) m.style.display = 'none'; }
     const TR_IN = 'width:100%;padding:10px;background:#0B0B0B;color:#EDEDED;border:1px solid #2B2B2B;border-radius:8px;font-size:15px;';
     function trTarifaForm() {
-      const conceptos = [], vistos = {}; trTarifas_.forEach(t => { if (!vistos[t.insumo]) { vistos[t.insumo] = 1; conceptos.push(t); } });
-      trModal('<h3 style="margin:0 0 10px;">Cambiar precio</h3><label class="cc-lbl">Concepto</label><select id="trTfC" style="' + TR_IN + '">' + conceptos.map(t => '<option value="' + ccEsc(t.insumo) + '">' + ccEsc(t.insumo) + ' (' + ccEsc(t.unidad) + ')</option>').join('') + '</select>' +
+      const conceptos = trConceptos(), sinP = c => !trTarifas_.some(t => t.insumo === c.insumo);
+      trModal('<h3 style="margin:0 0 10px;">Cambiar precio</h3><label class="cc-lbl">Concepto</label><select id="trTfC" style="' + TR_IN + '">' + conceptos.map(t => '<option value="' + ccEsc(t.insumo) + '">' + ccEsc(t.insumo) + ' (' + ccEsc(t.unidad) + ')' + (sinP(t) ? ' · sin precio' : '') + '</option>').join('') + '</select>' +
         '<label class="cc-lbl" style="margin-top:10px;display:block;">Precio nuevo (Q)</label><input type="number" step="0.01" id="trTfP" style="' + TR_IN + '"><label class="cc-lbl" style="margin-top:10px;display:block;">Rige desde</label><input type="date" id="trTfF" value="' + ccIso(new Date()) + '" style="' + TR_IN + '">' +
-        '<div style="font-size:12px;color:#9A9A9A;margin-top:8px;">El precio vigente se cierra el día anterior y queda en el historial.</div>' +
+        '<div style="font-size:12px;color:#9A9A9A;margin-top:8px;">El precio vigente se cierra el día anterior y queda en el historial. Si es el primer precio de un concepto, pon la fecha del primer viaje para que se aplique también a los viajes ya registrados.</div>' +
         '<label class="cc-lbl" style="margin-top:10px;display:block;">Tu PIN de 6 números</label><input type="password" id="trPin" inputmode="numeric" maxlength="6" style="' + TR_IN + '"><div class="cc-msg" id="trMsg"></div>' +
         '<div style="display:flex;gap:10px;margin-top:12px;"><button type="button" class="sec" onclick="trCerrar()" style="flex:1;padding:12px;">Cancelar</button><button type="button" id="trOk" onclick="trTarifaGuardar()" style="flex:1;padding:12px;">Guardar precio</button></div>');
     }
     function trTarifaGuardar() {
-      const t = trTarifas_.find(x => x.insumo === document.getElementById('trTfC').value), msg = document.getElementById('trMsg'), pin = document.getElementById('trPin').value.trim();
+      const t = trConceptos().find(x => x.insumo === document.getElementById('trTfC').value), msg = document.getElementById('trMsg'), pin = document.getElementById('trPin').value.trim();
       const precio = parseFloat(document.getElementById('trTfP').value), fecha = document.getElementById('trTfF').value;
       msg.className = 'cc-msg err';
       if (!(precio > 0)) { msg.textContent = 'Escribe el precio.'; return; } if (!fecha) { msg.textContent = 'Elige la fecha.'; return; } if (!/^\d{6}$/.test(pin)) { msg.textContent = 'Escribe tu PIN de 6 números.'; return; }
