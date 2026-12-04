@@ -1,6 +1,6 @@
 // Guarda las apps en el teléfono o computadora para que abran sin internet (administrador y fletero).
 // La API (otro dominio) nunca pasa por aquí: va directo a la red.
-const CACHE = "vhpp-app-v5";
+const CACHE = "vhpp-app-v6";
 const PRECACHE = ["./", "./index.html", "./fletes.html", "./alimentacion.html", "./manifest-fletes.webmanifest", "./manifest-alimentacion.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {

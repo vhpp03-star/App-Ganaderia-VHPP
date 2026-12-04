@@ -3537,6 +3537,7 @@
 const CX_LEER = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/leer-foto";
 const CX_API = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/captura";
 const CX_VERIF = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/verificar";
+const CX_CONSULTA = "https://vhcxpxhjahdgtfcqrruw.supabase.co/functions/v1/consulta";
 const CX = { cat: null, res: null, tipo: '', fotos: [], imgs: [], idCap: '', texto: '', enviando: false, d: null, aclar: '' };
 const CX_CATEGORIAS = ["Compra de animales", "Concentrado", "Flete de concentrado", "Flete de animales", "Veterinario y medicinas", "Mano de Obra", "Combustible", "Mantenimiento", "Servicios", "Impuestos", "Otros"];
 const CX_SIN_REPARTO = ["Compra de animales", "Concentrado", "Flete de concentrado"];
@@ -3557,7 +3558,7 @@ const CX_LBL = 'font-size:12px;color:#9A9A9A;display:block;margin-bottom:3px;';
 
 function capAbrir() {
   document.getElementById('capModal').style.display = 'flex';
-  if (!CX.res) cxEntrada();
+  if (CQ.activo) cqRender(); else if (!CX.res) cxEntrada();
   if (!CX.cat) cxPost(CX_API, { accion: 'CATALOGOS' }).then(r => { if (r && r.ok) CX.cat = r; }).catch(() => { });
   if (typeof RP !== 'undefined' && !RP.datos) cxCargarAnimales();
 }
@@ -3632,11 +3633,13 @@ async function cxLeer() {
   const btn = document.getElementById('cxLeerBtn'); btn.disabled = true; btn.textContent = 'Leyendo… (puede tardar unos segundos)';
   try {
     const cuerpo = { texto: CX.texto, respuestaAclaracion: CX.aclar || undefined };
+    if (!CX.fotos.length) cuerpo.permitirConsulta = true;
     if (CX.fotos.length && (!CX.imgs.length || CX._fotosDe !== CX.fotos.map(f => f.name + f.size).join('|'))) { CX.imgs = await Promise.all(CX.fotos.map(capReducir)); CX._fotosDe = CX.fotos.map(f => f.name + f.size).join('|'); }
     if (!CX.fotos.length) CX.imgs = [];
     if (CX.imgs.length) cuerpo.fotos = CX.imgs.map(i => ({ tipo: i.tipo, datos: i.datos }));
     const r = await cxPost(CX_LEER, cuerpo);
     if (r.error) { cxEntrada(); cxMsg(r.error); return; }
+    if (r.tipo === 'consulta') { cqIniciar(CX.texto); return; }
     if (r.aclaracion) { cxEntrada(r.aclaracion); return; }
     CX.aclar = ''; CX.res = r; CX.tipo = r.tipo; if (!CX.idCap) CX.idCap = 'CAP-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
     CX.rolImg = (r.datos && r.datos.tipo_imagen) || 'Detalle';
@@ -4279,7 +4282,96 @@ function cxListo(r) {
   cxCuerpo('<div style="font-size:18px;font-weight:600;margin-bottom:8px;">Listo</div><div style="white-space:pre-line;margin-bottom:14px;">' + cxE(m + ev) + '</div><button type="button" onclick="cxNueva()" style="' + CX_BTN + 'width:100%;">Capturar otra cosa</button>');
   RP.datos = null; inventarioCompletoCache = null; invAplicar(); CX.cat = null; cxPost(CX_API, { accion: 'CATALOGOS' }).then(c => { if (c && c.ok) CX.cat = c; }).catch(() => { }); cxCargarAnimales();
 }
-function cxNueva() { CX.bajas = null; CX.res = null; CX.tipo = ''; CX.fotos = []; CX.imgs = []; CX.idCap = ''; CX.texto = ''; CX.d = null; CX.aclar = ''; CX.imgsGuardadas = false; CX._conf = false; cxEntrada(); }
+function cxNueva() { cqReset(); CX.bajas = null; CX.res = null; CX.tipo = ''; CX.fotos = []; CX.imgs = []; CX.idCap = ''; CX.texto = ''; CX.d = null; CX.aclar = ''; CX.imgsGuardadas = false; CX._conf = false; cxEntrada(); }
+
+// ============================================================
+// CONSULTA CON CLAUDE: la misma caja. Si lo que escribes es una pregunta, Claude busca en la app (solo lectura),
+// te responde, te lo lee en voz alta (si activas el altavoz) y te muestra los datos exactos en bloques que puedes mostrar u ocultar.
+// ============================================================
+let CQ = { activo: false, msgs: [], cargando: false, voz: false };
+try { CQ.voz = localStorage.getItem('cqVoz') === '1'; } catch (e) { }
+function cqReset() { CQ.activo = false; CQ.msgs = []; CQ.cargando = false; try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { } }
+function cqIniciar(texto) { CQ.activo = true; CQ.msgs = []; CQ.cargando = false; CX.texto = ''; cqEnviar(texto); }
+function cqFmt(v, f) {
+  if (v == null || v === '') return '—';
+  if (f === 'q') return cxQ(v); if (f === 'lb') return cxL(v) + ' lb'; if (f === 'n') return cxL(v);
+  if (f === 'fecha') return cxE(cxFmt(v) || v);
+  return cxE(v);
+}
+function cqHablar(t) {
+  if (!CQ.voz || !window.speechSynthesis || !t) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(t)), vs = speechSynthesis.getVoices();
+    const v = vs.find(x => /^es[-_](GT|MX|US|419)/i.test(x.lang)) || vs.find(x => /^es/i.test(x.lang));
+    u.lang = v ? v.lang : 'es-MX'; if (v) u.voice = v; u.rate = 1;
+    speechSynthesis.speak(u);
+  } catch (e) { }
+}
+function cqVoz() {
+  CQ.voz = !CQ.voz; try { localStorage.setItem('cqVoz', CQ.voz ? '1' : '0'); } catch (e) { }
+  if (!CQ.voz) { try { speechSynthesis.cancel(); } catch (e) { } }
+  cqRender();
+}
+function cqRepetir(i) { const m = CQ.msgs[i]; if (!m || !window.speechSynthesis) return; const antes = CQ.voz; CQ.voz = true; cqHablar(m.voz || m.resumen); CQ.voz = antes; }
+function cqTog(mi, bi) { const b = CQ.msgs[mi].bloques[bi]; b.visible = !b.visible; cqRender(true); }
+function cqDoc(mi, bi, di) { const d = CQ.msgs[mi].bloques[bi].filas[di]; d.abierto = !d.abierto; cqRender(true); }
+function cqBloque(b, mi, bi) {
+  if (!b.visible) return '';
+  const nota = b.nota ? '<div style="font-size:12px;color:#9A9A9A;margin:4px 0 6px;">' + cxE(b.nota) + '</div>' : '';
+  let cuerpo = '';
+  if (b.tipo === 'kv') {
+    cuerpo = '<table style="width:100%;font-size:13px;border-collapse:collapse;">' + b.filas.map(r => '<tr><td style="color:#9A9A9A;padding:3px 8px 3px 0;vertical-align:top;">' + cxE(r[0]) + '</td><td style="text-align:right;padding:3px 0;">' + cqFmt(r[1], r[2]) + '</td></tr>').join('') + '</table>';
+  } else if (b.tipo === 'docs') {
+    cuerpo = b.filas.map((d, di) => '<div style="border:1px solid #2B2B2B;border-radius:8px;padding:8px 10px;margin-bottom:8px;"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;"><span style="font-size:13px;">' + cxE(d.titulo) + '</span><span style="display:flex;gap:6px;">' +
+      (d.imagen || d.vista ? '<button type="button" onclick="cqDoc(' + mi + ',' + bi + ',' + di + ')" style="' + CX_BTN2 + 'padding:5px 10px;font-size:13px;">' + (d.abierto ? 'Ocultar' : 'Ver aquí') + '</button>' : '') +
+      '<a href="' + cxE(d.url) + '" target="_blank" rel="noopener" style="' + CX_BTN2 + 'padding:5px 10px;font-size:13px;text-decoration:none;display:inline-block;">Abrir</a></span></div>' +
+      (d.abierto ? (d.imagen ? '<img src="' + cxE(d.url) + '" style="max-width:100%;margin-top:8px;border-radius:6px;" alt="' + cxE(d.titulo) + '">' : '<iframe src="' + cxE(d.vista) + '" style="width:100%;height:420px;border:0;margin-top:8px;border-radius:6px;background:#fff;"></iframe>') : '') + '</div>').join('') || '<div style="font-size:13px;color:#9A9A9A;">Sin documentos.</div>';
+  } else {
+    const cols = b.columnas || [];
+    cuerpo = b.filas.length ? '<div style="overflow-x:auto;"><table style="width:100%;font-size:12.5px;border-collapse:collapse;white-space:nowrap;"><thead><tr>' + cols.map(c => '<th style="text-align:' + (c.f ? 'right' : 'left') + ';color:#9A9A9A;font-weight:500;padding:4px 8px;border-bottom:1px solid #2B2B2B;">' + cxE(c.n) + '</th>').join('') + '</tr></thead><tbody>' +
+      b.filas.map(r => '<tr>' + cols.map((c, i) => '<td style="text-align:' + (c.f ? 'right' : 'left') + ';padding:4px 8px;border-bottom:1px solid #1E1E1E;">' + cqFmt(r[i], c.f) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' : '<div style="font-size:13px;color:#9A9A9A;">Sin resultados.</div>';
+  }
+  return '<div style="background:#0F0F0F;border:1px solid #2B2B2B;border-radius:10px;padding:10px 12px;margin-top:10px;"><div style="font-size:11px;letter-spacing:.08em;color:#9A9A9A;text-transform:uppercase;">' + cxE(b.titulo) + '</div>' + nota + cuerpo + '</div>';
+}
+function cqMsg(m, mi) {
+  if (m.rol === 'user') return '<div id="cqm' + mi + '" style="display:flex;justify-content:flex-end;margin:10px 0;"><div style="background:#262626;border-radius:12px;padding:9px 13px;max-width:85%;white-space:pre-line;font-size:15px;">' + cxE(m.texto) + '</div></div>';
+  if (m.error) return '<div style="margin:10px 0;color:#F28B82;font-size:14px;">' + cxE(m.error) + '</div>';
+  const bl = m.bloques || [];
+  let h = '<div id="cqm' + mi + '" style="margin:10px 0;"><div style="font-size:15px;white-space:pre-line;line-height:1.45;">' + cxE(m.resumen) + '</div>';
+  if (window.speechSynthesis) h += '<button type="button" onclick="cqRepetir(' + mi + ')" style="background:none;border:0;color:#9A9A9A;font-size:13px;padding:4px 0;text-decoration:underline;">🔈 Escuchar</button>';
+  if (bl.length > 1) h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' + bl.map((b, bi) => '<button type="button" onclick="cqTog(' + mi + ',' + bi + ')" style="border-radius:999px;padding:5px 11px;font-size:12.5px;border:1px solid ' + (b.visible ? '#EDEDED' : '#2B2B2B') + ';background:' + (b.visible ? '#EDEDED' : '#1E1E1E') + ';color:' + (b.visible ? '#0A0A0A' : '#9A9A9A') + ';">' + cxE(b.titulo.replace(/ \(.*\)$/, '')) + '</button>').join('') + '</div>';
+  h += bl.map((b, bi) => cqBloque(b, mi, bi)).join('');
+  if (m.aclaracion) h += '<div style="border:1px solid #2B2B2B;border-radius:10px;padding:12px;margin-top:10px;"><div style="font-size:15px;margin-bottom:8px;">' + cxE(m.aclaracion.pregunta) + '</div><div style="display:flex;gap:8px;flex-wrap:wrap;">' + (m.aclaracion.opciones || []).map((o, i) => '<button type="button" style="' + CX_BTN2 + '" onclick="cqEnviar(CQ.msgs[' + mi + '].aclaracion.opciones[' + i + '])">' + cxE(o) + '</button>').join('') + '</div></div>';
+  if ((m.sugerencias || []).length && mi === CQ.msgs.length - 1) h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">' + m.sugerencias.map((s, i) => '<button type="button" onclick="cqEnviar(CQ.msgs[' + mi + '].sugerencias[' + i + '])" style="background:none;border:1px dashed #4A4A4A;color:#CFCFCF;border-radius:999px;padding:5px 11px;font-size:12.5px;">' + cxE(s) + '</button>').join('') + '</div>';
+  return h + '</div>';
+}
+function cqRender(conservar) {
+  const t = document.getElementById('cxTexto'); if (t) CX.texto = t.value;
+  const sc = document.getElementById('cqLista'), pos = sc ? sc.scrollTop : 0;
+  const _SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  cxCuerpo('<div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;"><button type="button" onclick="cxNueva()" style="' + CX_BTN2 + 'padding:7px 12px;font-size:14px;">← Registrar algo</button>' +
+    (window.speechSynthesis ? '<button type="button" onclick="cqVoz()" style="' + CX_BTN2 + 'padding:7px 12px;font-size:14px;' + (CQ.voz ? 'border-color:#EDEDED;' : '') + '">' + (CQ.voz ? '🔊 Voz activada' : '🔇 Voz apagada') + '</button>' : '') + '</div>' +
+    '<div id="cqLista" style="max-height:58vh;overflow-y:auto;padding-right:2px;">' + CQ.msgs.map(cqMsg).join('') + (CQ.cargando ? '<div style="margin:12px 0;color:#9A9A9A;font-size:14px;">Buscando en la aplicación…</div>' : '') + '</div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:end;gap:8px;margin-top:10px;"><label style="' + CX_LBL + '">Pregunta (escribe o dicta)</label>' + (_SR ? '<button type="button" id="cxMic" onclick="cxDictar()" style="' + CX_BTN2 + 'padding:6px 12px;margin-bottom:4px;">🎤 Dictar</button>' : '') + '</div>' +
+    '<textarea id="cxTexto" rows="2" placeholder="Ej. Dame toda la información del animal con ID interno 88" style="' + CX_IN + 'width:100%;margin-bottom:8px;">' + cxE(CX.texto) + '</textarea>' +
+    '<button type="button" onclick="cqEnviar(document.getElementById(\'cxTexto\').value)" ' + (CQ.cargando ? 'disabled ' : '') + 'style="' + CX_BTN + 'width:100%;">Preguntar</button>');
+  const l = document.getElementById('cqLista');
+  if (l) { if (conservar) l.scrollTop = pos; else { let u = -1; CQ.msgs.forEach((m, i) => { if (m.rol === 'user') u = i; }); const e = document.getElementById('cqm' + u); l.scrollTop = e ? Math.max(0, e.offsetTop - l.offsetTop - 4) : 0; } }
+}
+async function cqEnviar(texto) {
+  texto = String(texto || '').trim(); if (!texto || CQ.cargando) return;
+  if (CX_REC) { try { CX_REC.stop(); } catch (e) { } }
+  try { if (CQ.voz && window.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) { }
+  const hist = CQ.msgs.map(m => ({ rol: m.rol, texto: m.rol === 'user' ? m.texto : (m.resumen || '') })).filter(h => h.texto).slice(-8);
+  CQ.msgs.push({ rol: 'user', texto }); CQ.cargando = true; CX.texto = ''; { const t0 = document.getElementById('cxTexto'); if (t0) t0.value = ''; } cqRender();
+  try {
+    const r = await cxPost(CX_CONSULTA, { accion: 'CONSULTAR', pregunta: texto, historial: hist });
+    if (r.error) CQ.msgs.push({ rol: 'claude', error: r.error });
+    else { CQ.msgs.push({ rol: 'claude', resumen: r.resumen, voz: r.voz, bloques: (r.bloques || []).map(b => ({ ...b, visible: true })), aclaracion: r.aclaracion, sugerencias: r.sugerencias }); cqHablar(r.voz || r.resumen); }
+  } catch (e) { CQ.msgs.push({ rol: 'claude', error: (e && e.message) || 'Sin conexión. Intenta de nuevo.' }); }
+  CQ.cargando = false; cqRender();
+}
 </script>
 </body>
 </html>
